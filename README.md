@@ -1,15 +1,16 @@
-# Blast Corps
+# DozerEncore
 
-- This repo contains a matching decompilation of Blast Corps `(Japan)`, `(USA)`, `(USA) (Rev 1)` and `(Europe) (En,De)`, and a working PC port built from it that plays all four.
+- DozerEncore is a PC port of Blast Corps (Blastdozer in Japan), built from a matching decompilation of the game.
+- This repo contains that decompilation, of Blast Corps `(Japan)`, `(USA)`, `(USA) (Rev 1)` and `(Europe) (En,De)`, and the port, which plays all four.
 - The port runs on:
   - **Linux** (x86-64 and arm64; also builds for i386, PowerPC, MIPS and ARM)
   - **Windows** (x86-64)
   - **macOS** (Apple silicon; builds, not yet tested on a Mac)
-  - **the browser** (WebAssembly, at https://doridian.github.io/BlastCorps/)
+  - **the browser** (WebAssembly, at https://doridian.github.io/DozerEncore/)
 - It plays the whole game, including a full replay of a TAS (below), and adds widescreen, high frame rates, high-resolution text, model icons, a free camera, and mouse and touch controls.  More enhancements are still being added.
 - Naming and documentation of the source code and data structures are ongoing.
 
-[![Blast Corps port: TAS run](https://img.youtube.com/vi/wQkqY01qK9I/hqdefault.jpg)](https://www.youtube.com/watch?v=wQkqY01qK9I)
+[![DozerEncore, the Blast Corps port: TAS run](https://img.youtube.com/vi/wQkqY01qK9I/hqdefault.jpg)](https://www.youtube.com/watch?v=wQkqY01qK9I)
 
 The port playing through the TAS (tool-assisted speedrun) of WarHippy's
 "all platinum medals" run, TASVideos submission
@@ -20,7 +21,7 @@ checks against ("The TAS").
 # Documentation
 
 The WebAssembly build of the port runs in the browser at
-https://doridian.github.io/BlastCorps/ (bring your own ROM; see
+https://doridian.github.io/DozerEncore/ (bring your own ROM; see
 [Build it](#build-it) below for building it yourself).
 
 | Page | What it covers |
@@ -51,7 +52,7 @@ A prior copy of the game is required to extract the assets.
 Clone recursivley to initialize the splat submodule.
 
 ```
-git clone https://github.com/Doridian/BlastCorps.git --recursive
+git clone https://github.com/Doridian/DozerEncore.git --recursive
 ```
 
 If you cloned it without `--recursive`, you can initialize the submodule later.
@@ -63,7 +64,7 @@ git submodule update
 
 # The PC port
 
-The port runs the decompiled C natively, and Rare's handwritten engine code
+DozerEncore, the port, runs the decompiled C natively, and Rare's handwritten engine code
 as C rewritten from it (`port/engine`); it needs your own copy of the ROM
 (`us.v11` by default; `us.v10`, `jp`, Blastdozer, and `eu`, the PAL version, too).  It is built from the decompilation, so
 the steps are: set up the tools, build the decompilation once, then the port.
@@ -153,7 +154,7 @@ whole port):
 ```
 emcmake cmake -S port -B build/wasm-web -G Ninja -DPORT_WASM_TARGET=web
 cmake --build build/wasm-web
-cd build/wasm-web && python3 -m http.server 8000   # then open http://localhost:8000/blastcorps.html
+cd build/wasm-web && python3 -m http.server 8000   # then open http://localhost:8000/dozerencore.html
 ```
 
 The page asks for your ROM once and keeps it, and the save, in the
@@ -170,8 +171,8 @@ frame's work runs over it shows each picture a frame later rather than
 late (`?env=PORT_QUEUE=0` turns that off, `2` keeps it on);
 `?env=PORT_PERF=600` logs where the time goes to the browser's console
 (docs/PORT.md, "Performance").
-Without `-DPORT_WASM_TARGET=web` it builds `blastcorps.js` for node:
-`node build/wasm-node/blastcorps.js --headless --frames 600 --screenshot shot
+Without `-DPORT_WASM_TARGET=web` it builds `dozerencore.js` for node:
+`node build/wasm-node/dozerencore.js --headless --frames 600 --screenshot shot
 baserom.us.v11.z64` (docs/PORT.md, "WebAssembly").
 
 For `us.v10`, `jp` or `eu`, put `baserom.<version>.z64` in the root and run
@@ -185,7 +186,7 @@ retraces a second, as on a PAL console (docs/PORT.md, "Other versions").
 ## Run it
 
 ```
-build/port-us.v11/blastcorps baserom.us.v11.z64      # port/build.py's; build/port/ by hand
+build/port-us.v11/dozerencore baserom.us.v11.z64      # port/build.py's; build/port/ by hand
 ```
 
 The window's title shows the frame rate once a second: the pictures shown
@@ -200,8 +201,9 @@ built for (its sha1, above, is checked at startup).  The executable still
 carries the game's initialized data (the ROM's, about 260 K), so don't
 publish a binary (docs/PORT.md, "The build"; docs/DISTRIBUTION.md).
 
-The save (the 4 Kbit EEPROM) goes to `blastcorps.eep` in the current
-directory, or wherever `--save PATH` says.
+The save (the 4 Kbit EEPROM) goes to `dozerencore.eep` in the current
+directory, or wherever `--save PATH` says (a `blastcorps.eep` there, from
+before the port was called DozerEncore, is used while it is the only one).
 
 The keys follow what's on the screen.  Driving:
 
@@ -268,8 +270,8 @@ The ROM's assets can be turned into editable files (textures as PNGs, levels
 as YAML, the sound banks and sequences) and played from instead of the ROM:
 
 ```
-port/make_pack.py baserom.us.v11.z64                  # blastcorps-us.v11-pack.zip
-build/port-us.v11/blastcorps blastcorps-us.v11-pack.zip   # or --pack FILE, or the unzipped folder
+port/make_pack.py baserom.us.v11.z64                  # dozerencore-us.v11-pack.zip
+build/port-us.v11/dozerencore dozerencore-us.v11-pack.zip   # or --pack FILE, or the unzipped folder
 ```
 
 A pack made from an unmodified ROM plays exactly as the ROM does.  Change a
@@ -308,7 +310,7 @@ decompilation (and is what CI builds there):
 ```
 brew install sdl2 libepoxy pkgconf cmake ninja python
 port/build.py --release
-build/port-us.v11-release/blastcorps baserom.us.v11.z64
+build/port-us.v11-release/dozerencore baserom.us.v11.z64
 ```
 
 Other versions take the same build with the system's clang:
@@ -316,7 +318,7 @@ Other versions take the same build with the system's clang:
 ```
 brew install sdl2 libepoxy pkgconf cmake ninja python
 port/tools/macos_build.sh build/port-macos -DPORT_VERSION=us.v11
-build/port-macos/blastcorps baserom.us.v11.z64
+build/port-macos/dozerencore baserom.us.v11.z64
 ```
 
 `macos_build.sh` runs CMake with `cc` as the compiler (Homebrew's LLVM
@@ -346,7 +348,7 @@ build.  In MSYS2's CLANG64 shell:
 ```
 pacman -S mingw-w64-clang-x86_64-{clang,llvm-tools,cmake,ninja,pkgconf,python,SDL2,libepoxy}
 python3 port/build.py --release
-build/port-us.v11-release/blastcorps.exe baserom.us.v11.z64
+build/port-us.v11-release/dozerencore.exe baserom.us.v11.z64
 ```
 
 (SDL2 and libepoxy are linked in, `PORT_STATIC`, the default on Windows:

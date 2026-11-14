@@ -4,7 +4,7 @@
 //   node port/tools/web_perf.mjs BUILD_DIR ROM [options]
 //
 // Serves BUILD_DIR (a -DPORT_WASM_TARGET=web build) and ROM on a free local
-// port, opens blastcorps.html in headless Chromium or Firefox (Playwright),
+// port, opens dozerencore.html in headless Chromium or Firefox (Playwright),
 // presses Play and lets PORT_AUTOSTART=3 drive into Simian Acres.  It prints
 // the port's PORT_PERF lines (the work per retrace and its parts, see
 // port/host/perf.c) and, every 5 s, what reached the display: the page's
@@ -141,7 +141,7 @@ await page.addInitScript(() => {
 page.on('console', m => say(m.text()));
 page.on('pageerror', e => say('[pageerror] ' + e.message));
 const q = new URLSearchParams({ rom: '/rom.z64', env: opt.env, args: opt.args });
-await page.goto(`http://127.0.0.1:${srv.address().port}/blastcorps.html?${q}`);
+await page.goto(`http://127.0.0.1:${srv.address().port}/dozerencore.html?${q}`);
 if (opt.browser === 'chromium' && +opt.throttle > 1) {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: +opt.throttle });

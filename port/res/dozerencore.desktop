@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DozerEncore
+Comment=A PC port of Blast Corps (needs your own ROM)
+Exec=dozerencore %f
+Icon=dozerencore
+Categories=Game;
+Terminal=false

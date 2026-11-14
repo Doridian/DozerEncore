@@ -185,7 +185,7 @@ static void piece(FILE *f, const char *name, const void *p, size_t size) {
 }
 
 void port_dump_game(FILE *f) {
-    fprintf(f, "# blastcorps game dump 1: \"name size\\n\" and size bytes, a region or a variable each\n");
+    fprintf(f, "# dozerencore game dump 1: \"name size\\n\" and size bytes, a region or a variable each\n");
     for (unsigned i = 0; i < port_nregions; i++)
         piece(f, port_regions[i].name, port_regions[i].p, port_regions[i].size);
     for (unsigned i = 0; i < sizeof vars / sizeof vars[0]; i++)

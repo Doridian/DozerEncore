@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A node --cpu-prof profile (the WebAssembly build) as self time by function.
 
-  node --cpu-prof --cpu-prof-interval 200 --cpu-prof-dir DIR build/wasm/blastcorps.js ROM --headless ...
+  node --cpu-prof --cpu-prof-interval 200 --cpu-prof-dir DIR build/wasm/dozerencore.js ROM --headless ...
   cpuprofile_report.py DIR/*.cpuprofile [--top N] [--area] [--only AREA]
   cpuprofile_report.py PAGE.cpuprofile --kinds [--list KIND]
 

@@ -5,10 +5,10 @@ also builds the us.v11 port from the committed snapshot (docs/PORT.md, "The snap
 Linux (x86-64, arm64), Windows (x86-64), macOS (arm64) and the browser, on every push: the run's artifacts, and
 for a `v*` tag the files of that tag's GitHub release (docs/PORT.md, "Packages": an AppImage, a static `.exe`,
 an app in a `.dmg`, the page's zip).  The WebAssembly page is deployed to GitHub Pages
-(https://doridian.github.io/BlastCorps/) on every push to `main`.  The AppImage and the app carry `LICENSE`,
+(https://doridian.github.io/DozerEncore/) on every push to `main`.  The AppImage and the app carry `LICENSE`,
 `NOTICES.md` and the font's and gzip's license texts inside, with SDL2 and libepoxy (in the app SDL2 is linked in, libepoxy is Homebrew's);
 the `.exe` has SDL2 and libepoxy linked in, and the release has the license texts, MSYS2's packages' among
-them, as `blastcorps-licenses.zip`.  These are publications in the
+them, as `dozerencore-licenses.zip`.  These are publications in the
 sense of the list below.  This file records what a built port contains. It is an inventory by origin, not legal advice. Sizes were measured on us.v10 builds (32-bit,
 LP64, movable 64-bit, wasm web) on 2026-09-30, before P10 made the port one build; us.v11's are
 near-identical, and the one build's differ only where this file says so; they are from before P11, which

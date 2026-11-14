@@ -1,6 +1,7 @@
 # The PC port
 
-The PC build (`port/`, milestone 1 of ROADMAP Phase 5).  It runs the
+DozerEncore, the PC port of Blast Corps (`port/`, milestone 1 of ROADMAP
+Phase 5).  It runs the
 decompiled C natively and Rare's handwritten engine as C written from it
 (`port/engine`, "Replacing the engine"), all of it ordinary C compiled by
 the host's compiler into an ordinary program ("The build").  The
@@ -14,7 +15,7 @@ engine was verified.
 make VERSION=us.v11 -C blastcorps          # the N64 build: the port reads its ELFs and asm/
 cmake -S port -B build/port -G Ninja -DCMAKE_C_COMPILER=clang
 cmake --build build/port
-build/port/blastcorps baserom.us.v11.z64   # the user's own ROM
+build/port/dozerencore baserom.us.v11.z64   # the user's own ROM
 ```
 
 `port/build.py ROM` does all of it, the decompilation included, for a
@@ -54,7 +55,7 @@ everywhere; an SDL game controller works too.  On the name entry the
 keyboard types ("Typing the name", below).  `--help` lists
 the options: `--headless`, `--deterministic` (virtual time: as fast as the
 host can, identical every run), `--frames N`, `--screenshot PREFIX`,
-`--save PATH` (the 4 Kbit EEPROM, default `blastcorps.eep`; runs meant to
+`--save PATH` (the 4 Kbit EEPROM, default `dozerencore.eep`; runs meant to
 be compared should each start from the same one, or none),
 `--renderer gl|sw` (default: OpenGL with a window, software headless),
 `--scale N` (OpenGL: render at 320x240 times N; by default it follows the
@@ -145,7 +146,7 @@ Backspace), in any run, headless too; with `PORT_AUTOSTART` its taps of A
 and B are dropped on that screen, so its Start confirms what was typed:
 
 ```
-PORT_AUTOSTART=1 PORT_TYPE='blXy<<ast' build/port-us.v10/blastcorps --headless \
+PORT_AUTOSTART=1 PORT_TYPE='blXy<<ast' build/port-us.v10/dozerencore --headless \
     --deterministic --frames 2000 --save /tmp/t.eep
 port/tools/tas_check.py /tmp/t.eep            # name 'BLAST'
 ```
@@ -915,7 +916,7 @@ of every kind's scenarios against the references (every kind must give
 the references' hashes, `=`); `--tas` then replays the TAS on all of them
 in parallel.  `--no-build` uses the directories as they are.  `quick` and
 `tas` take a WebAssembly build directory like any other (they run
-`blastcorps.js` with the node CMake found).  A quick or tas run on a
+`dozerencore.js` with the node CMake found).  A quick or tas run on a
 sanitized build sets `ASAN_OPTIONS=detect_leaks=0` (and quick's, which are
 strict, `detect_stack_use_after_return=0`: a list built in a local would be
 on ASan's fake stack, which strict mode can't tell from a stray pointer)
@@ -1051,10 +1052,10 @@ textures, levels and sounds without the Python tooling, and the port shows
 that it needs the ROM's bytes only through those formats.
 
 ```
-port/make_pack.py baserom.us.v10.z64            # blastcorps-us.v10-pack.zip (17 s, 12 MB, 8,413 files)
+port/make_pack.py baserom.us.v10.z64            # dozerencore-us.v10-pack.zip (17 s, 12 MB, 8,413 files)
 port/make_pack.py baserom.us.v10.z64 --no-code  # ... without the code modules
 port/make_pack.py baserom.us.v10.z64 --dir mypack   # the tree, unzipped
-build/port-us.v10/blastcorps blastcorps-us.v10-pack.zip   # or --pack FILE; a directory works too
+build/port-us.v10/dozerencore dozerencore-us.v10-pack.zip   # or --pack FILE; a directory works too
 ```
 
 A file is a pack when it starts with a zip's signature or is a directory
@@ -1526,7 +1527,7 @@ fixed widths, and pointers are `__UINTPTR_TYPE__`.  What differs:
 - **Strict mode** has no image bounds there, as on macOS.
 
 Checked by cross-building with llvm-mingw on Linux and running under wine
-(`-DCMAKE_CROSSCOMPILING_EMULATOR=wine`; `test.py` finds `blastcorps.exe`
+(`-DCMAKE_CROSSCOMPILING_EMULATOR=wine`; `test.py` finds `dozerencore.exe`
 and copies the DLLs beside it with it): `test.py quick` passes, the
 references' saves, sounds, screenshots and gameplay digests, with the
 software renderer; the OpenGL renderer runs in a window under wine (SDL's
@@ -1539,14 +1540,14 @@ What `.github/workflows/build.yml` makes of the us.v11 port from the
 snapshot, one file each: an AppImage for Linux (linuxdeploy: SDL2 and
 libepoxy inside, libGL and the base libraries the system's; built on the
 oldest Ubuntu LTS still supported, 22.04, with apt.llvm.org's clang 18, so
-it needs that glibc or newer; named `blastcorps-<arch>.AppImage`, as the
+it needs that glibc or newer; named `dozerencore-<arch>.AppImage`, as the
 AppImage catalog wants), the static `.exe` for Windows, and
-for macOS `Blast Corps.app` (`port/res/Info.plist`; SDL2 built from source
+for macOS `DozerEncore.app` (`port/res/Info.plist`; SDL2 built from source
 and linked in, `PORT_STATIC`, since Homebrew's `sdl2` is sdl2-compat, which
 loads SDL3 at run time; Homebrew's libepoxy in `Contents/Frameworks` by
 dylibbundler; signed ad hoc, not notarized) in a `.dmg`.  The AppImage and the app carry `LICENSE`,
 `NOTICES.md` and the license texts; the release has them for the `.exe` as
-`blastcorps-licenses.zip`.  The icon (`port/res/icon.png`, `icon.ico`) is
+`dozerencore-licenses.zip`.  The icon (`port/res/icon.png`, `icon.ico`) is
 the project's own: "BC" in the bundled Stardos Stencil.
 
 A package is started from its icon, with no arguments and no telling what
@@ -1556,9 +1557,11 @@ and a window to come, the port asks for it with the system's file dialog
 (Windows' open dialog, osascript's `choose file` on macOS, zenity or
 kdialog on Linux), checks its sha1 (another file is refused and it asks
 again), and keeps the path in the player's data directory
-(`SDL_GetPrefPath`: `~/.local/share/BlastCorps`, `%APPDATA%\BlastCorps`,
-`~/Library/Application Support/BlastCorps`), where the save goes too
-unless `--save` says otherwise.  It asks again only if that file is gone.
+(`SDL_GetPrefPath`: `~/.local/share/DozerEncore`, `%APPDATA%\DozerEncore`,
+`~/Library/Application Support/DozerEncore`), where the save goes too
+unless `--save` says otherwise (what the `BlastCorps` directory of the
+port's earlier name holds, `rom-path.txt` and `blastcorps.eep`, is copied
+over once).  It asks again only if that file is gone.
 Nothing else is looked at.  Where Linux has neither zenity nor kdialog
 (a minimal system, or a sandbox like the AppImage catalog's test), a
 window of its own asks for the ROM to be dropped on it instead, its text
@@ -1585,10 +1588,10 @@ TAS replayed read for read, below).
 source /path/to/emsdk/emsdk_env.sh
 emcmake cmake -S port -B build/wasm -G Ninja -DPORT_VERSION=us.v10
 cmake --build build/wasm
-node build/wasm/blastcorps.js --headless --deterministic --frames 3000 --screenshot shot baserom.us.v10.z64
+node build/wasm/dozerencore.js --headless --deterministic --frames 3000 --screenshot shot baserom.us.v10.z64
 
 emcmake cmake -S port -B build/wasm-web -G Ninja -DPORT_VERSION=us.v10 -DPORT_WASM_TARGET=web
-cmake --build build/wasm-web          # blastcorps.html, .js, .wasm: serve them over HTTP
+cmake --build build/wasm-web          # dozerencore.html, .js, .wasm: serve them over HTTP
 ```
 
 (`port/build.py --wasm ROM` does the same from the ROM, `--install-emsdk`
@@ -1649,7 +1652,7 @@ offscreen driver there): the software renderer draws, and screenshots,
 `--wav`, `--save`, `PORT_DUMP`/`PORT_REPLAY_DUMP` and `--replay` work as
 on Linux.
 
-**In a browser** (`PORT_WASM_TARGET=web`): `blastcorps.html` from
+**In a browser** (`PORT_WASM_TARGET=web`): `dozerencore.html` from
 `port/web/shell.html`.  The ROM comes from a file picker (or `?rom=URL`,
 fetched) and is kept in IndexedDB with the save (IDBFS at `/save`,
 synced after the game writes the EEPROM), so the next visit only needs
@@ -4083,7 +4086,7 @@ last write, and those are never last.  `ENGINE_BLK` stayed then (the
     slot with the call site that put it there, through the restores and
     frame stores that copy it, and logs every read with the chain of sites
     it saw (`ENGINE_TAINT=DIR`; `ENGINE_LWLOG=FILE` logs the words
-    `engine_frame_lw` reads).  `port/tools/taint.py BUILD/blastcorps DIR`
+    `engine_frame_lw` reads).  `port/tools/taint.py BUILD/dozerencore DIR`
     lists the readers and their chains, `--live` the sites some reader
     depends on.
   - `-DCMAKE_C_FLAGS=-DPORT_PROV` records the same per read as one record:
@@ -4794,7 +4797,7 @@ directory; `blastcorps/` holds one version at a time, and CMake refuses a
 mismatch).  Then
 
 ```
-build/port/blastcorps --headless --replay build/tas/run/polls.csv --save run.eep baserom.us.v10.z64
+build/port/dozerencore --headless --replay build/tas/run/polls.csv --save run.eep baserom.us.v10.z64
 port/tools/tas_check.py run.eep --platinum 57
 ```
 

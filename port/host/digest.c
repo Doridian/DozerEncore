@@ -255,7 +255,7 @@ void host_digest_poll(unsigned poll) {
         if (p && *p && !(out = fopen(p, "w")))
             host_log("digest: can't write %s\n", p);
         if (out) {
-            fprintf(out, "# blastcorps gameplay digest 1: poll mode level frame [*] key=value...\n");
+            fprintf(out, "# dozerencore gameplay digest 1: poll mode level frame [*] key=value...\n");
             atexit(finish);
         }
     }

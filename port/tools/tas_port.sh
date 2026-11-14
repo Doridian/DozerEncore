@@ -13,7 +13,7 @@ OUT=$ROOT/build/tas/port
 [ -f "$ROOT/build/tas/run/polls.csv" ] || { echo "no log: run port/tools/tas.sh first" >&2; exit 1; }
 rm -rf "$OUT"
 mkdir -p "$OUT"
-"$BUILD/blastcorps" --headless --replay "$ROOT/build/tas/run/polls.csv" --save "$OUT/save.eep" \
+"$BUILD/dozerencore" --headless --replay "$ROOT/build/tas/run/polls.csv" --save "$OUT/save.eep" \
     "$ROOT/baserom.us.v10.z64" > "$OUT/log.txt" 2>&1
 grep "^replay: [0-9]* reads," "$OUT/log.txt"
 python3 "$ROOT/port/tools/tas_check.py" "$OUT/save.eep" --platinum 57

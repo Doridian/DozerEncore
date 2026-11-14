@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Turn your ROM into a resource pack: its assets as editable files, zipped.
 
-    port/make_pack.py ROM                 writes blastcorps-<version>-pack.zip
+    port/make_pack.py ROM                 writes dozerencore-<version>-pack.zip
     port/make_pack.py ROM -o FILE.zip
     port/make_pack.py ROM --dir DIR       the unpacked tree instead of a zip
 
-The port plays from the pack instead of the ROM (`blastcorps PACK.zip`, or
+The port plays from the pack instead of the ROM (`dozerencore PACK.zip`, or
 `--pack`; the page takes it like a ROM).  A pack from an unmodified ROM
 makes the same game byte for byte.  Edit the files (a texture's PNG, a
 level's YAML, a sound bank, a sequence) and zip them up again, or point the
@@ -56,7 +56,7 @@ Everything here comes from the ROM: keep it to yourself.
   layout.yaml the order of it all in the ROM; pack.yaml and rom/: what isn't an asset
 
 Edit a file, zip the folder again (or point the port at the folder), and play it:
-    blastcorps --pack mypack.zip
+    dozerencore --pack mypack.zip
 A PNG may be replaced by one the same size, or 2, 3, 4... times as wide and high.
 docs/ASSETS.md ("The pack") in the source has the details.
 """
@@ -164,7 +164,7 @@ def zip_tree(tree, path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("rom")
-    ap.add_argument("-o", "--out", help="the zip (default blastcorps-<version>-pack.zip)")
+    ap.add_argument("-o", "--out", help="the zip (default dozerencore-<version>-pack.zip)")
     ap.add_argument("--dir", help="write the unpacked tree here instead of a zip")
     ap.add_argument("--no-code", action="store_true",
                     help="leave out the code modules (rom/): the game plays without them, but the ROM's "
@@ -189,7 +189,7 @@ def main():
         make_tree(rom, version, out, not args.no_code)
         print(f"make_pack.py: {version}'s pack in {out}/")
         return
-    zpath = Path(args.out or f"blastcorps-{version}-pack.zip")
+    zpath = Path(args.out or f"dozerencore-{version}-pack.zip")
     with tempfile.TemporaryDirectory() as td:
         tree = Path(td) / "pack"
         make_tree(rom, version, tree, not args.no_code)

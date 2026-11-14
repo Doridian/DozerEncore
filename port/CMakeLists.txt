@@ -1,4 +1,4 @@
-# The PC port of Blast Corps.  See docs/PORT.md.
+# DozerEncore, the PC port of Blast Corps.  See docs/PORT.md.
 #
 # Needs a built stage 2 of PORT_VERSION (default us.v11; us.v10, jp and eu
 # build too):
@@ -12,7 +12,7 @@
 # program (a PIE): a pointer is a host pointer and a variable is wherever
 # the linker puts it.
 cmake_minimum_required(VERSION 3.20)
-project(blastcorps_pc C)
+project(dozerencore C)
 
 # PORT_STRIP: the release build's name for itself (strip, below), without the
 # paths that __FILE__ (the stb headers' asserts) and the debug info would name
@@ -675,14 +675,14 @@ add_dependencies(host romtab)
 target_include_directories(host PRIVATE ${GEN})
 
 # ---- link ----------------------------------------------------------------------
-add_executable(blastcorps $<TARGET_OBJECTS:game_c> $<TARGET_OBJECTS:libaudio_c> $<TARGET_OBJECTS:port_n64>
+add_executable(dozerencore $<TARGET_OBJECTS:game_c> $<TARGET_OBJECTS:libaudio_c> $<TARGET_OBJECTS:port_n64>
     $<TARGET_OBJECTS:engine_c> $<TARGET_OBJECTS:game_data> $<TARGET_OBJECTS:fe_c> $<TARGET_OBJECTS:host>)
-set_target_properties(blastcorps PROPERTIES LINKER_LANGUAGE C)
-target_link_libraries(blastcorps PRIVATE ${SDL2_LDFLAGS} ${EPOXY_LDFLAGS} Threads::Threads m)
+set_target_properties(dozerencore PROPERTIES LINKER_LANGUAGE C)
+target_link_libraries(dozerencore PRIVATE ${SDL2_LDFLAGS} ${EPOXY_LDFLAGS} Threads::Threads m)
 if(EMSCRIPTEN)
     # (-O2 at the link too: without it emcc runs no wasm-opt, and Asyncify's
     # instrumentation stays as slow as it was made)
-    target_link_options(blastcorps PRIVATE -O2 -sINITIAL_MEMORY=256MB -sSTACK_SIZE=1MB)
+    target_link_options(dozerencore PRIVATE -O2 -sINITIAL_MEMORY=256MB -sSTACK_SIZE=1MB)
     # Binaryen inlines every function that has one caller, whatever its
     # size: the game's main loop (func_80244930) took in most of the game,
     # 300,000 lines of wat, and main() most of the host.  Under Asyncify a
@@ -690,58 +690,58 @@ if(EMSCRIPTEN)
     # rewinding one of those walks its body to the call: the game's C ran
     # 2-3 times slower than with them left apart (docs/PORT.md,
     # "Performance")
-    target_link_options(blastcorps PRIVATE -sBINARYEN_EXTRA_PASSES=--one-caller-inline-max-function-size=200)
+    target_link_options(dozerencore PRIVATE -sBINARYEN_EXTRA_PASSES=--one-caller-inline-max-function-size=200)
     if(WASM_PTHREAD)
         # the game's threads are host threads (fiber_pthread.c), and the
         # loop one too (PROXY_TO_PTHREAD), so that the page's own thread is
         # free to start them
-        target_link_options(blastcorps PRIVATE -pthread -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SIZE=24
+        target_link_options(dozerencore PRIVATE -pthread -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SIZE=24
             -sDEFAULT_PTHREAD_STACK_SIZE=1MB)
     else()
         # emscripten's fibers (fiber_asyncify.c), and the loop's sleeps
         # hand the page its thread back (main.c)
-        target_link_options(blastcorps PRIVATE -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536)
+        target_link_options(dozerencore PRIVATE -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536)
         # (the renderer never switches fibers: web/asyncify_remove.txt)
         if(NOT PORT_WASM_ASYNCIFY_ALL)
-            target_link_options(blastcorps PRIVATE
+            target_link_options(dozerencore PRIVATE
                 -sASYNCIFY_REMOVE=@${CMAKE_CURRENT_SOURCE_DIR}/web/asyncify_remove.txt)
-            set_property(TARGET blastcorps APPEND PROPERTY LINK_DEPENDS
+            set_property(TARGET dozerencore APPEND PROPERTY LINK_DEPENDS
                 ${CMAKE_CURRENT_SOURCE_DIR}/web/asyncify_remove.txt)
         endif()
     endif()
     if(PORT_WASM_TARGET STREQUAL "node")
         if(WASM_PTHREAD)
-            target_link_options(blastcorps PRIVATE -sENVIRONMENT=node,worker)
+            target_link_options(dozerencore PRIVATE -sENVIRONMENT=node,worker)
         else()
-            target_link_options(blastcorps PRIVATE -sENVIRONMENT=node)
+            target_link_options(dozerencore PRIVATE -sENVIRONMENT=node)
         endif()
-        target_link_options(blastcorps PRIVATE -sNODERAWFS -sEXIT_RUNTIME)
+        target_link_options(dozerencore PRIVATE -sNODERAWFS -sEXIT_RUNTIME)
     else()
         # a page (port/web/shell.html): the ROM from a file picker, the save
         # in IndexedDB (IDBFS), WebGL 2, main() once the ROM is there
-        target_link_options(blastcorps PRIVATE -sENVIRONMENT=web -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
+        target_link_options(dozerencore PRIVATE -sENVIRONMENT=web -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
             -lidbfs.js -sFORCE_FILESYSTEM -sINVOKE_RUN=0 -sEXIT_RUNTIME=0
             -sEXPORTED_RUNTIME_METHODS=callMain,FS,ENV
             --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
-        set_target_properties(blastcorps PROPERTIES SUFFIX ".html")
-        set_property(TARGET blastcorps APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
+        set_target_properties(dozerencore PROPERTIES SUFFIX ".html")
+        set_property(TARGET dozerencore APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
         target_compile_definitions(host PRIVATE PORT_WASM_WEB PORT_HAVE_GL)     # (gfx_gl.c on WebGL 2)
     endif()
 elseif(WIN32)
     # clock_gettime and nanosleep are winpthreads', linked in so that the
     # executable needs no DLL of MinGW's
-    target_link_libraries(blastcorps PRIVATE -l:libwinpthread.a comdlg32)
+    target_link_libraries(dozerencore PRIVATE -l:libwinpthread.a comdlg32)
     # the icon (port/res: the packages' icon, docs/PORT.md "Packages")
     enable_language(RC)
-    target_sources(blastcorps PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/res/blastcorps.rc)
-    set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/res/blastcorps.rc APPEND PROPERTY
+    target_sources(dozerencore PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/res/dozerencore.rc)
+    set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/res/dozerencore.rc APPEND PROPERTY
         OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/res/icon.ico)
     if(PORT_STATIC)
-        target_link_options(blastcorps PRIVATE -static)
+        target_link_options(dozerencore PRIVATE -static)
     endif()
 elseif(NOT APPLE)
     # (a PIE is all arm64 macOS runs, and ld64's default)
-    target_link_options(blastcorps PRIVATE -pie)
+    target_link_options(dozerencore PRIVATE -pie)
 endif()
 
 # A release binary is stripped of its symbols and debug information, which
@@ -755,11 +755,11 @@ if(PORT_STRIP AND NOT EMSCRIPTEN)
     if(NOT PORT_STRIP_TOOL)
         message(FATAL_ERROR "PORT_STRIP: no llvm-strip or strip on the PATH")
     endif()
-    add_custom_command(TARGET blastcorps POST_BUILD
-        COMMAND ${PORT_STRIP_TOOL} $<TARGET_FILE:blastcorps>
+    add_custom_command(TARGET dozerencore POST_BUILD
+        COMMAND ${PORT_STRIP_TOOL} $<TARGET_FILE:dozerencore>
         VERBATIM)
 endif()
-target_link_options(blastcorps PRIVATE ${PORT_SAN_FLAGS})
+target_link_options(dozerencore PRIVATE ${PORT_SAN_FLAGS})
 
 # The test suite (port/tools/test.py; docs/PORT.md, "Testing the port"):
 #   ctest --test-dir build/port -L quick -V        deterministic runs against the references

@@ -636,7 +636,7 @@ static void usage(const char *argv0) {
             "  --frames N           quit after N retraces\n"
             "  --screenshot PREFIX  save the last frame as PREFIXnnnnn.bmp\n"
             "                       (PORT_SHOT_EVERY=N: every N frames too)\n"
-            "  --save PATH          EEPROM file (default blastcorps.eep)\n"
+            "  --save PATH          EEPROM file (default dozerencore.eep)\n"
             "  --renderer gl|sw     OpenGL or the software renderer (default: gl with a\n"
             "                       window, sw headless)\n"
             "  --scale N            gl: internal resolution 320x240 times N (default: the\n"
@@ -865,6 +865,17 @@ int main(int argc, char **argv) {
         rom_path = host_find_rom(ROM_DEFAULT, windowed, &save);
         if (save && !save_set)
             host_save_path = save;
+    }
+    if (windowed && !save_set && !strcmp(host_save_path, "dozerencore.eep")) {
+        /* the save's name from before the port was DozerEncore, kept where
+           it is still the only one */
+        FILE *f = fopen(host_save_path, "rb");
+        if (f)
+            fclose(f);
+        else if ((f = fopen("blastcorps.eep", "rb"))) {
+            fclose(f);
+            host_save_path = "blastcorps.eep";
+        }
     }
     load_rom(rom_path);
     fatal_box = 0;

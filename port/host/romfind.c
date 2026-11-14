@@ -6,8 +6,10 @@
  * on macOS, zenity or kdialog on Linux), or, where there is none of
  * those, a window of the port's own takes it dropped on it.  The choice
  * is kept in the player's data directory (SDL_GetPrefPath:
- * ~/.local/share/BlastCorps, %APPDATA%\BlastCorps, ~/Library/Application
- * Support/BlastCorps), and the save goes there too.  Nothing else is looked at.
+ * ~/.local/share/DozerEncore, %APPDATA%\DozerEncore, ~/Library/Application
+ * Support/DozerEncore), and the save goes there too.  Nothing else is looked
+ * at, but for the directory the port had before it was DozerEncore
+ * (BlastCorps, beside it): what that holds is copied over once.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +29,7 @@
 #endif
 
 void host_error_box(const char *msg) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Blast Corps", msg, NULL);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "DozerEncore", msg, NULL);
 }
 
 static int readable(const char *path) {
@@ -128,9 +130,9 @@ static void drop_draw(SDL_Window *win, const char *err) {
         float px;
         uint8_t r, g, b;
     } lines[] = {
-        { "BLAST CORPS", 44, 0xF0, 0xC0, 0x20 },
+        { "DOZERENCORE", 44, 0xF0, 0xC0, 0x20 },
         { "Drop your Blast Corps ROM (" PORT_VERSION_NAME ") on this window", 26, 0xE8, 0xE8, 0xE8 },
-        { "(.z64, .v64 or .n64), or start blastcorps with it as its argument.", 20, 0xA0, 0xA0, 0xA0 },
+        { "(.z64, .v64 or .n64), or start dozerencore with it as its argument.", 20, 0xA0, 0xA0, 0xA0 },
     };
     int n = (int)(sizeof lines / sizeof lines[0]);
     uint8_t *cov = calloc((size_t)s->w * (size_t)s->h, 1);
@@ -171,7 +173,7 @@ static char *drop(const char *err) {
         return NULL;
     }
     SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
-    SDL_Window *win = SDL_CreateWindow("Blast Corps", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+    SDL_Window *win = SDL_CreateWindow("DozerEncore", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                        DROP_W, DROP_H, 0);
     char *got = NULL;
     if (win) {
@@ -199,6 +201,34 @@ static char *drop(const char *err) {
     return got;
 }
 
+#ifndef __EMSCRIPTEN__
+/* the data directory's FILE from before the port was DozerEncore
+   (".../BlastCorps/FILE", beside DIR) copied to TO, if TO isn't there yet */
+static void from_old_name(const char *dir, const char *file, const char *to) {
+    if (readable(to))
+        return;
+    size_t n = strlen(dir);
+    const char *name = "DozerEncore";
+    size_t k = strlen(name);
+    if (n < k + 1 || strncmp(dir + n - k - 1, name, k) != 0)
+        return;
+    char old[4096];
+    snprintf(old, sizeof old, "%.*sBlastCorps%c%s", (int)(n - k - 1), dir, dir[n - 1], file);
+    FILE *in = fopen(old, "rb");
+    if (!in)
+        return;
+    FILE *out = fopen(to, "wb");
+    if (out) {
+        char buf[4096];
+        size_t got;
+        while ((got = fread(buf, 1, sizeof buf, in)) > 0)
+            fwrite(buf, 1, got, out);
+        fclose(out);
+    }
+    fclose(in);
+}
+#endif
+
 const char *host_find_rom(const char *def, int windowed, const char **save) {
     if (readable(def) || !windowed)
         return def;
@@ -206,13 +236,15 @@ const char *host_find_rom(const char *def, int windowed, const char **save) {
     (void)save;
     return def;
 #else
-    char *dir = SDL_GetPrefPath("", "BlastCorps");
+    char *dir = SDL_GetPrefPath("", "DozerEncore");
     if (!dir)
         return def;
     size_t n = strlen(dir) + 32;
     char *kept = malloc(n), *sv = malloc(n);
     snprintf(kept, n, "%srom-path.txt", dir);
-    snprintf(sv, n, "%sblastcorps.eep", dir);
+    snprintf(sv, n, "%sdozerencore.eep", dir);
+    from_old_name(dir, "rom-path.txt", kept);
+    from_old_name(dir, "blastcorps.eep", sv);
     SDL_free(dir);
     *save = sv;
     char path[4096] = "";

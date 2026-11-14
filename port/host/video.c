@@ -117,7 +117,7 @@ void host_video_init(void) {
         ww = host_window_w;
         wh = host_window_h;
     }
-    win = SDL_CreateWindow("Blast Corps", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh,
+    win = SDL_CreateWindow("DozerEncore", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh,
                            SDL_WINDOW_RESIZABLE | (host_renderer == 1 ? gfx_gl_window_flags() : 0));
     if (!win)
         host_fatal("SDL_CreateWindow: %s", SDL_GetError());
@@ -220,10 +220,10 @@ static void title_fps(int new_image, int new_frame) {
         return;
     char t[96];
     if (gfx_interp)
-        snprintf(t, sizeof t, "Blast Corps - %.0f fps (game %.0f)", images * 1000.0 / (now - since),
+        snprintf(t, sizeof t, "DozerEncore - %.0f fps (game %.0f)", images * 1000.0 / (now - since),
                  frames * 1000.0 / (now - since));
     else
-        snprintf(t, sizeof t, "Blast Corps - %.0f fps", frames * 1000.0 / (now - since));
+        snprintf(t, sizeof t, "DozerEncore - %.0f fps", frames * 1000.0 / (now - since));
     if (win)
         SDL_SetWindowTitle(win, t);
     images = frames = 0;
@@ -701,7 +701,7 @@ void host_input(int n, uint16_t *buttons, int8_t *x, int8_t *y) {
 
 /* ---- the rest of the "hardware" (stubs for now) --------------------------- */
 
-const char *host_save_path = "blastcorps.eep";
+const char *host_save_path = "dozerencore.eep";
 static uint8_t eeprom[512];
 static int eeprom_loaded;
 

@@ -21,4 +21,4 @@ done
 [ -z "$missing" ] || { echo "macos_build.sh: brew install$missing"; exit 1; }
 cmake -S port -B "$B" -G Ninja -DCMAKE_C_COMPILER=cc "$@"
 cmake --build "$B"
-echo "built $B/blastcorps"
+echo "built $B/dozerencore"

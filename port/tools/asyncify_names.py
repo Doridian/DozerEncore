@@ -8,7 +8,7 @@ Names from the libraries (libc's printing, SDL's) aren't in the build's
 objects: those are looked for in the linked module instead.
 
 With binaryen's wasm-dis (emsdk's, in upstream/bin) it also reads the
-linked module (BUILD_DIR/blastcorps.wasm, linked with --profiling-funcs to
+linked module (BUILD_DIR/dozerencore.wasm, linked with --profiling-funcs to
 have the names): how many functions Asyncify instruments (those that read
 its state), and any listed one that still is.
 
@@ -41,7 +41,7 @@ for o in objs:
 
 # the linked module, as text: its functions, and which read Asyncify's state
 funcs = {}
-wasm = os.path.join(sys.argv[1], 'blastcorps.wasm')
+wasm = os.path.join(sys.argv[1], 'dozerencore.wasm')
 dis = shutil.which('wasm-dis')
 if dis and os.path.exists(wasm):
     with tempfile.TemporaryDirectory() as tmp:

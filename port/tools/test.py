@@ -293,7 +293,7 @@ def save_refs(refs):
 class Build:
     def __init__(self, path):
         self.path = os.path.abspath(path)
-        self.exe = os.path.join(self.path, "blastcorps")
+        self.exe = os.path.join(self.path, "dozerencore")
         if not os.path.exists(self.exe) and os.path.exists(self.exe + ".exe"):    # (Windows)
             self.exe += ".exe"
         cache = {}
@@ -336,7 +336,7 @@ class Build:
         self.ucontext = cache.get("PORT_UCONTEXT_FOUND", "") == "1"
         self.node = None
         if self.wasm:       # (wasm32, under node)
-            self.exe = os.path.join(self.path, "blastcorps.js")
+            self.exe = os.path.join(self.path, "dozerencore.js")
             self.node = cache.get("CMAKE_CROSSCOMPILING_EMULATOR") or shutil.which("node")
         self.name = os.path.relpath(self.path, ROOT) if self.path.startswith(ROOT) else self.path
 
@@ -560,7 +560,7 @@ def pack_for(version, kind="pack"):
         rom = os.path.join(ROOT, f"baserom.{version}.z64")
         d = os.path.join(ROOT, "build", "pack")
         nocode = kind == "nocode"
-        path = os.path.join(d, f"blastcorps-{version}-pack{'-nocode' if nocode else ''}.zip")
+        path = os.path.join(d, f"dozerencore-{version}-pack{'-nocode' if nocode else ''}.zip")
         lib = os.path.join(ROOT, "tools", "assetlib")
         tools = [rom, os.path.join(ROOT, "port", "make_pack.py"), os.path.join(ROOT, "tools", "assets.py")] + \
             [os.path.join(lib, f) for f in os.listdir(lib)]
@@ -578,7 +578,7 @@ def pack_for(version, kind="pack"):
             else:
                 os.replace(path + ".tmp", path)
         if res[0] and kind in ("edit", "hires"):
-            edit = os.path.join(d, f"blastcorps-{version}-pack-{kind}.zip")
+            edit = os.path.join(d, f"dozerencore-{version}-pack-{kind}.zip")
             if not os.path.exists(edit) or os.path.getmtime(edit) < os.path.getmtime(path):
                 paint_texture(path, edit + ".tmp", EDIT_TEXTURE, EDIT_COLOUR, 4 if kind == "hires" else 1)
                 os.replace(edit + ".tmp", edit)

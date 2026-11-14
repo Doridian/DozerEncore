@@ -59,26 +59,26 @@ jobs:
       - name: Package (AppImage)
         timeout-minutes: 10
         run: |
-          out=blastcorps-${{ matrix.arch }}.AppImage
+          out=dozerencore-${{ matrix.arch }}.AppImage
           curl -sSLfo linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${{ matrix.arch }}.AppImage
           chmod +x linuxdeploy
-          doc=AppDir/usr/share/doc/blastcorps
+          doc=AppDir/usr/share/doc/dozerencore
           mkdir -p $doc
           cp LICENSE NOTICES.md $doc/
           cp port/fonts/OFL.txt $doc/StardosStencil-OFL.txt
           cp port/third_party/gzip-1.2.4/COPYING $doc/gzip-COPYING
-          cp port/res/icon.png blastcorps.png
+          cp port/res/icon.png dozerencore.png
           # SDL2 and libepoxy (and what they link) go in; libGL and the
           # system's base libraries stay the host's (linuxdeploy's excludelist)
-          LDAI_OUTPUT=$out ./linuxdeploy --appdir AppDir -e build/port-$VERSION-release/blastcorps \
-              -d port/res/blastcorps.desktop -i blastcorps.png --output appimage
+          LDAI_OUTPUT=$out ./linuxdeploy --appdir AppDir -e build/port-$VERSION-release/dozerencore \
+              -d port/res/dozerencore.desktop -i dozerencore.png --output appimage
           # (it starts: the libraries are all there)
           { ./$out --help 2>&1 || true; } | grep "usage:"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: blastcorps-${{ matrix.arch }}.AppImage
-          path: blastcorps-${{ matrix.arch }}.AppImage
+          name: dozerencore-${{ matrix.arch }}.AppImage
+          path: dozerencore-${{ matrix.arch }}.AppImage
 
   windows:
     runs-on: windows-latest
@@ -110,13 +110,13 @@ jobs:
         timeout-minutes: 10
         run: |
           # one file: SDL2 and libepoxy are linked in (PORT_STATIC)
-          cp build/port-$VERSION-release/blastcorps.exe blastcorps-windows-x86_64.exe
-          if ldd blastcorps-windows-x86_64.exe | grep -i /clang64/; then exit 1; fi
+          cp build/port-$VERSION-release/dozerencore.exe dozerencore-windows-x86_64.exe
+          if ldd dozerencore-windows-x86_64.exe | grep -i /clang64/; then exit 1; fi
           # (it starts)
-          { ./blastcorps-windows-x86_64.exe --help 2>&1 || true; } | grep "usage:"
+          { ./dozerencore-windows-x86_64.exe --help 2>&1 || true; } | grep "usage:"
           # every package's licenses, for the release (the AppImage and the
           # macOS app carry theirs inside)
-          d=blastcorps-licenses
+          d=dozerencore-licenses
           mkdir -p $d
           cp LICENSE NOTICES.md $d/
           cp port/fonts/OFL.txt $d/StardosStencil-OFL.txt
@@ -128,13 +128,13 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: blastcorps-windows-x86_64
-          path: blastcorps-windows-x86_64.exe
+          name: dozerencore-windows-x86_64
+          path: dozerencore-windows-x86_64.exe
 
       - uses: actions/upload-artifact@v7
         with:
-          name: blastcorps-licenses
-          path: blastcorps-licenses.zip
+          name: dozerencore-licenses
+          path: dozerencore-licenses.zip
 
   macos:
     runs-on: macos-26
@@ -164,38 +164,38 @@ jobs:
       - name: Package (app in a dmg)
         timeout-minutes: 10
         run: |
-          app="dmg/Blast Corps.app"
+          app="dmg/DozerEncore.app"
           c="$app/Contents"
           mkdir -p "$c/MacOS" "$c/Resources/licenses" "$c/Frameworks"
-          cp build/port-$VERSION-release/blastcorps "$c/MacOS/"
+          cp build/port-$VERSION-release/dozerencore "$c/MacOS/"
           v=0.0.0
           case "$GITHUB_REF" in refs/tags/v*) v=${GITHUB_REF_NAME#v} ;; esac
           sed "s/@VERSION@/$v/" port/res/Info.plist > "$c/Info.plist"
           # the icon, from port/res/icon.png
-          mkdir blastcorps.iconset
+          mkdir dozerencore.iconset
           for n in 16 32 128 256 512; do
-              sips -z $n $n port/res/icon.png --out blastcorps.iconset/icon_${n}x${n}.png > /dev/null
+              sips -z $n $n port/res/icon.png --out dozerencore.iconset/icon_${n}x${n}.png > /dev/null
               if [ $n -le 256 ]; then
-                  sips -z $((n * 2)) $((n * 2)) port/res/icon.png --out blastcorps.iconset/icon_${n}x${n}@2x.png > /dev/null
+                  sips -z $((n * 2)) $((n * 2)) port/res/icon.png --out dozerencore.iconset/icon_${n}x${n}@2x.png > /dev/null
               fi
           done
-          iconutil -c icns blastcorps.iconset -o "$c/Resources/blastcorps.icns"
+          iconutil -c icns dozerencore.iconset -o "$c/Resources/dozerencore.icns"
           cp LICENSE NOTICES.md "$c/Resources/licenses/"
           cp port/fonts/OFL.txt "$c/Resources/licenses/StardosStencil-OFL.txt"
           cp port/third_party/gzip-1.2.4/COPYING "$c/Resources/licenses/gzip-COPYING"
           # libepoxy from Homebrew, in the bundle
-          dylibbundler -od -b -x "$c/MacOS/blastcorps" -d "$c/Frameworks" -p @executable_path/../Frameworks/ < /dev/null
-          otool -L "$c/MacOS/blastcorps"
+          dylibbundler -od -b -x "$c/MacOS/dozerencore" -d "$c/Frameworks" -p @executable_path/../Frameworks/ < /dev/null
+          otool -L "$c/MacOS/dozerencore"
           codesign --force --deep -s - "$app"
           # (it starts: the libraries are all there)
-          { "$c/MacOS/blastcorps" --help 2>&1 || true; } | grep "usage:"
+          { "$c/MacOS/dozerencore" --help 2>&1 || true; } | grep "usage:"
           ln -s /Applications dmg/Applications
-          hdiutil create -volname "Blast Corps" -srcfolder dmg -ov -format UDZO blastcorps-macos-arm64.dmg
+          hdiutil create -volname "DozerEncore" -srcfolder dmg -ov -format UDZO dozerencore-macos-arm64.dmg
 
       - uses: actions/upload-artifact@v7
         with:
-          name: blastcorps-macos-arm64
-          path: blastcorps-macos-arm64.dmg
+          name: dozerencore-macos-arm64
+          path: dozerencore-macos-arm64.dmg
 
   web:
     runs-on: ubuntu-26.04
@@ -218,9 +218,9 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir _site
-          cp build/web-$VERSION/blastcorps.{html,js,wasm} _site/
-          cp build/web-$VERSION/blastcorps.html _site/index.html
-          d=blastcorps-web
+          cp build/web-$VERSION/dozerencore.{html,js,wasm} _site/
+          cp build/web-$VERSION/dozerencore.html _site/index.html
+          d=dozerencore-web
           mkdir -p $d/licenses
           cp _site/* $d/
           cp LICENSE NOTICES.md $d/
@@ -230,8 +230,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: blastcorps-web
-          path: blastcorps-web.zip
+          name: dozerencore-web
+          path: dozerencore-web.zip
 
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5

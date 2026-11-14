@@ -2,8 +2,8 @@
  * A sampling profiler for the port where perf and valgrind aren't there:
  *
  *   cc -m32 -O2 -shared -fPIC -o sprof.so port/tools/sprof.c   (-m32 for the 32-bit build)
- *   LD_PRELOAD=./sprof.so SPROF_OUT=prof build/x/blastcorps ROM ...
- *   port/tools/sprof_report.py build/x/blastcorps prof.<pid>
+ *   LD_PRELOAD=./sprof.so SPROF_OUT=prof build/x/dozerencore ROM ...
+ *   port/tools/sprof_report.py build/x/dozerencore prof.<pid>
  *
  * Every 1 ms (SPROF_US microseconds) of the process's CPU time (ITIMER_PROF) it notes the
  * interrupted program counter and thread (and, outside the executable,

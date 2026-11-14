@@ -50,12 +50,12 @@ sections (`hd_code`, `hd_code_data`, `hd_code_bss`, and the same for
 exists because stale output from another version otherwise links in silently and
 surfaces only as a confusing sha1 mismatch.
 
-The PC port (docs/PORT.md) is a separate CMake build over the same source,
+The PC port, DozerEncore (docs/PORT.md; executable `dozerencore`), is a separate CMake build over the same source,
 after the N64 build:
 
 ```
 cmake -S port -B build/port -G Ninja -DCMAKE_C_COMPILER=clang
-cmake --build build/port && build/port/blastcorps baserom.us.v11.z64
+cmake --build build/port && build/port/dozerencore baserom.us.v11.z64
 ```
 
 `port/build.py ROM` (or `--wasm ROM`) does all of the above for a user in one

@@ -177,7 +177,7 @@ def find_emsdk(args):
 
 
 def serve(d, port):
-    say(f"serving {d} on http://localhost:{port}/blastcorps.html (Ctrl-C stops it)")
+    say(f"serving {d} on http://localhost:{port}/dozerencore.html (Ctrl-C stops it)")
     handler = lambda *a: http.server.SimpleHTTPRequestHandler(*a, directory=str(d))
     with socketserver.TCPServer(("127.0.0.1", port), handler) as s:
         try:
@@ -244,7 +244,7 @@ def main():
              f"-DPORT_VERSION={v}"] + extra + args.cmake, env)
         run(["cmake", "--build", str(out), "-j", str(args.jobs)], env)
         rel = out.relative_to(ROOT)
-        say(f"done: run it with\n   {rel}/blastcorps {romname}\n(from the repo's root; README, \"Run it\", has the keys and options)")
+        say(f"done: run it with\n   {rel}/dozerencore {romname}\n(from the repo's root; README, \"Run it\", has the keys and options)")
         return
 
     target = "node" if args.node else "web"
@@ -258,13 +258,13 @@ def main():
     run(source + f"cmake --build {out} -j {args.jobs}", env, shell=True)
     rel = out.relative_to(ROOT)
     if args.node:
-        say(f"done: run it with\n   node {rel}/blastcorps.js --headless --frames 600 --screenshot shot {romname}")
+        say(f"done: run it with\n   node {rel}/dozerencore.js --headless --frames 600 --screenshot shot {romname}")
         return
     if args.serve:
         serve(out, args.serve)
     else:
         say(f"done: serve {rel} over HTTP, e.g.\n   python3 -m http.server -d {rel} 8000\n"
-            f"and open http://localhost:8000/blastcorps.html (the page asks for your ROM once);\n"
+            f"and open http://localhost:8000/dozerencore.html (the page asks for your ROM once);\n"
             f"or run this again with --serve")
 
 
