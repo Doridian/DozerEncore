@@ -2,7 +2,7 @@
 #include "asm_data.h"
 
 TexCacheEntry D_803B8570[250];
-struct TexCacheEntry *D_803B8D40;
-struct TextureEntry *D_803B8D44;
-asm_D_803B8D48 D_803B8D48[144];
-u8 D_803B9888[8];
+TexCacheEntry *D_803B8D40;
+TextureEntry *D_803B8D44;
+OSIoMesg D_803B8D48[144];
+u8 D_803B9888;
