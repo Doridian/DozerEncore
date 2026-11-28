@@ -38,6 +38,6 @@ struct huft *huft_heap;
 ulg bb;
 unsigned bk;
 unsigned hufts;
-u8 D_8039CAF0[0xA000];
+u8 D_8039CAF0[0x50][0x200];
 
 #include "src/gzip_inflate.inc.c"

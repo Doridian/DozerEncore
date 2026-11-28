@@ -60,16 +60,8 @@
 
 #include "port.h"
 #include "host.h"
-#include "host_game_vars.h"
+#include "game.h"
 
-/* where the game's structures have what is read here: the N64 side's numbers
-   (port.h's host_layout, port/src/layout.c), the game's own layouts */
-#define L(x) host_layout(PORT_LAYOUT_##x)
-#define S32(base, field) ((int32_t)GAME_FIELD(uint32_t, base, field))
-#define U32(base, field) GAME_FIELD(uint32_t, base, field)
-#define U16(base, field) GAME_FIELD(uint16_t, base, field)
-#define S16(base, field) ((int16_t)GAME_FIELD(uint16_t, base, field))
-#define U8(base, field) GAME_FIELD(uint8_t, base, field)
 #define FRONT_END_MODES (0xC9FD8FE7DBFF8080ull | 0x4000 | 0x20000000 | 0x30)   /* hd.c's loop */
 
 /* ---- the line's fields, and what the last line had ------------------------ */
@@ -102,17 +94,16 @@ static void finish(void) {
 }
 
 /* one vehicle module's state: x,y,z,heading,heading2,speed */
-static void put_vehicle3(const char *key, const uint8_t *vs, const int32_t *pos, const int32_t *py, const int32_t *pz) {
-    put(key, "%d,%d,%d,%u,%u,%d", *pos, *py, *pz, U16(vs, L(VSTATE_HEADING)), U16(vs, L(VSTATE_HEADING2)),
-        S16(vs, L(VSTATE_SPEED)));
+static void put_vehicle3(const char *key, const VehicleState *vs, const s32 *pos, const s32 *py, const s32 *pz) {
+    put(key, "%d,%d,%d,%u,%u,%d", *pos, *py, *pz, vs->unk4C, vs->unk4E, vs->unk76);
 }
 
 static void vehicles(void) {
     /* the types, and their modules' states and positions (vehicle.h's table) */
     static const uint8_t types[] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
                                     0x09, 0x0A, 0x0D, 0x0E, 0x0F, 0x10, 0xFE, 0xFF};
-    static const struct { const uint8_t *vs; const int32_t *x, *y, *z; } tab[] = {
-#define VEH(vs, x, y, z) { vs, (const int32_t *)&x, (const int32_t *)&y, (const int32_t *)&z }
+    static const struct { const VehicleState *vs; const s32 *x, *y, *z; } tab[] = {
+#define VEH(vs, x, y, z) { &vs, &x, &y, &z }
         VEH(D_803ED760, D_803ED808, D_803ED80C, D_803ED810), VEH(D_803EDB40, D_803EDBE8, D_803EDBEC, D_803EDBF0),
         VEH(D_803EDF10, D_803EDFB8, D_803EDFBC, D_803EDFC0), VEH(D_803EE2E0, D_803EE38C, D_803EE390, D_803EE394),
         VEH(D_803EE6C0, D_803EE768, D_803EE76C, D_803EE770), VEH(D_803EEA90, D_803EEB38, D_803EEB3C, D_803EEB40),
@@ -128,12 +119,11 @@ static void vehicles(void) {
     int seen[N] = {0}, barge = 0;
     unsigned i;
 
-    uint32_t size = L(VEHICLE_SIZE);
-    const uint8_t *first = D_80364460, *end = D_803649D0;
-    if (end < first || end > first + 12 * size)
+    const Vehicle *first = D_80364460, *end = D_803649D0;
+    if (end < first || end > first + 12)
         end = first;
-    for (const uint8_t *a = first; a < end; a += size) {
-        uint32_t type = U32(a, L(VEHICLE_TYPE));
+    for (const Vehicle *a = first; a < end; a++) {
+        uint32_t type = (uint32_t)a->type;
         if (type == 0x0B || type == 0x11 || type == 0x12) {
             barge = 1;
             continue;
@@ -152,39 +142,38 @@ static void vehicles(void) {
         for (i = 0; i < 3; i++) {
             char key[8];
             snprintf(key, sizeof key, "vB.%u", i);
-            put_vehicle3(key, D_803F8550 + L(VSTATE_SIZE) * i, &D_803F8748[3 * i], &D_803F8748[3 * i + 1],
+            put_vehicle3(key, &D_803F8550[i], &D_803F8748[3 * i], &D_803F8748[3 * i + 1],
                          &D_803F8748[3 * i + 2]);
         }
 }
 
 static void buildings(void) {
-    uint32_t size = L(BUILDING_SIZE);
-    const uint8_t *first = D_803F4030, *end = D_803F7654;
-    if (end < first || end > first + 0x100 * size)
+    const Building *first = D_803F4030, *end = D_803F7654;
+    if (end < first || end > first + 0x100)
         end = first;
     uint32_t k = 0;
-    for (const uint8_t *b = first; b < end; b += size, k++) {
+    for (const Building *b = first; b < end; b++, k++) {
         char key[8], dmg[2 * 0x10 + 1];
-        unsigned groups = U8(b, L(BUILDING_GROUPS)), j;
+        unsigned groups = b->unkE9, j;
         if (groups > 0x10)
             groups = 0x10;
         for (j = 0; j < groups; j++)
-            snprintf(dmg + 2 * j, 3, "%02X", U8(b, L(BUILDING_DAMAGE) + j));
+            snprintf(dmg + 2 * j, 3, "%02X", b->damage[j]);
         dmg[2 * j] = 0;
         snprintf(key, sizeof key, "b%u", k);
-        put(key, "%u/%d,%d,%d/%s", U8(b, L(BUILDING_GONE)), S32(b, L(BUILDING_X)), S32(b, L(BUILDING_Y)),
-            S32(b, L(BUILDING_Z)), dmg);
+        put(key, "%u/%d,%d,%d/%s", b->unkEA, b->x, b->y, b->z, dmg);
     }
 }
 
-/* the bits of n records' byte at `off`, as hex */
-static void bits(const char *key, const uint8_t *base, uint32_t n, uint32_t stride, uint32_t off) {
+/* the bits of n records' byte (the RDUs' or the ammo boxes' `collected`), as hex */
+#define BITS(key, base, n) bits(key, &(base)->collected, n, sizeof *(base))
+static void bits(const char *key, const u8 *first, uint32_t n, size_t stride) {
     char s[VALLEN];
     unsigned len = 0, nib = 0, i;
     if (n > 4 * (VALLEN - 2))
         n = 4 * (VALLEN - 2);
     for (i = 0; i < n; i++) {
-        nib |= (U8(base, i * stride + off) != 0) << (i & 3);
+        nib |= (first[i * stride] != 0) << (i & 3);
         if ((i & 3) == 3 || i == n - 1) {
             s[len++] = "0123456789ABCDEF"[nib];
             nib = 0;
@@ -195,34 +184,33 @@ static void bits(const char *key, const uint8_t *base, uint32_t n, uint32_t stri
 }
 
 static void level(void) {
-    const uint8_t *st = D_8036EA70;
-    put("t", "%u", SCHED_LEVEL_TIME);
+    const LevelStats *st = &D_8036EA70;
+    put("t", "%u", D_80315440.unk280);
     put("fc", "%u", D_80358060);
     put("pv", "%X", D_80364456);
     put("p", "%d,%d,%d", D_803643E0, D_803643E4, D_803643E8);
     put("won", "%u", D_803643DA);
     put("lost", "%u", D_803643D9);
-    put("st", "%u,%u,%u,%u,%u", U32(st, L(STATS_IP)), U8(st, L(STATS_BD)), U8(st, L(STATS_CR)),
-        U16(st, L(STATS_RT)), U8(st, L(STATS_COIN)));
-    put("tc", "%u", U32(st, L(STATS_TC)));
+    put("st", "%u,%u,%u,%u,%u", st->ip, st->bd, st->cr, st->rt, st->coin);
+    put("tc", "%u", st->tc);
     put("of", "%u,%u,%u", D_8036EB92, D_8036EB93, D_8036EB90);
     put("dmg", "%u", D_803649F0);
     put("ammo", "%d,%d", D_803F8B72, D_803EDC00);
     vehicles();
     buildings();
     uint32_t n = D_8036EB90;
-    const uint8_t *rdus = D_8036BED8;
+    const Rdu *rdus = D_8036BED8;
     if (rdus && n)
-        bits("rdu", rdus, n, L(RDU_SIZE), L(RDU_COLLECTED));
+        BITS("rdu", rdus, n);
     n = (uint32_t)D_8039B610;
     if (n <= 20) {
         char s[VALLEN];
         unsigned len = 0;
         s[0] = 0;
         for (uint32_t i = 0; i < n; i++) {
-            const uint8_t *c = D_8039B070 + L(TNT_SIZE) * i;
-            len += snprintf(s + len, sizeof s - len, "%s%u,%d,%d,%d,%d", i ? "/" : "", U8(c, L(TNT_ACTIVE)),
-                            S32(c, L(TNT_X)), S32(c, L(TNT_Y)), S32(c, L(TNT_Z)), S16(c, L(TNT_TIMER)));
+            const TntCrate *c = &D_8039B070[i];
+            len += snprintf(s + len, sizeof s - len, "%s%u,%d,%d,%d,%d", i ? "/" : "", c->active, c->x, c->y,
+                            c->z, c->timer);
         }
         if (n)
             put("tnt", "%s", s);
@@ -233,16 +221,15 @@ static void level(void) {
         unsigned len = 0;
         s[0] = 0;
         for (uint32_t i = 0; i < n; i++) {
-            const uint8_t *k = D_8039C550 + L(BLOCK_SIZE) * i;
-            len += snprintf(s + len, sizeof s - len, "%s%d,%d,%d,%u", i ? "/" : "", S32(k, L(BLOCK_X)),
-                            S32(k, L(BLOCK_Y)), S32(k, L(BLOCK_Z)), U8(k, L(BLOCK_IN_HOLE)));
+            const Block *k = &D_8039C550[i];
+            len += snprintf(s + len, sizeof s - len, "%s%d,%d,%d,%u", i ? "/" : "", k->x, k->y, k->z, k->unk11);
         }
         if (n)
             put("blk", "%s", s);
     }
     n = (uint32_t)D_8039B068;
     if (n && n <= 15)
-        bits("box", D_8039AF00, n, L(AMMOBOX_SIZE), L(AMMOBOX_COLLECTED));
+        BITS("box", D_8039AF00, n);
 }
 
 void host_digest_poll(unsigned poll) {
@@ -267,10 +254,10 @@ void host_digest_poll(unsigned poll) {
 
     ncur = 0;
     put("rng", "%08X", D_8036B968);
-    put("clk", "%u", SCHED_FRAMECOUNT);
+    put("clk", "%u", D_80315440.frameCount);
     {
         uint8_t who = D_80364AE8;
-        const HostPlayerInfo *pl = &D_80364AF0[who & 3];
+        const PlayerInfo *pl = &D_80364AF0[who & 3];
         char med[2 * 60 + 1];
         for (int i = 0; i < 60; i++)
             snprintf(med + 2 * i, 3, "%02X", pl->medal[i]);

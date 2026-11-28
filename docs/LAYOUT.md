@@ -46,12 +46,13 @@ went in these ways:
 - **A `T x[1]` or a too-small array got its real size**, and a list's end
   pointer is `&x[n]`.
 - **The asm data's names inside its variables are variables of their
-  own** (`port/tools/asm2c.py`, `n64_labels`; `LABEL_TYPES` types the
-  tables), and the engine's walks across labels say which table they
+  own** (`port/tools/asm2c.py`, `n64_labels`; the headers' declarations
+  type the tables), and the engine's walks across labels say which table they
   go to next.
-- **The host reads the game through its variables** (`port/host/sched_vars.h`
-  for the scheduler's frame count and level time; the player's and the
-  vehicles' coordinates by their own names).
+- **The host reads the game through its variables**, declared by the
+  game's own headers (`port/host/game.h`): the scheduler's `Sched`
+  fields for the frame count and level time, the player's and the
+  vehicles' coordinates by their own names.
 - **Reads past an end that the N64 makes too** are fixed where they
   were found: `func_8026BCE0` drew two entries whose colour indices were
   never set (stale bytes, up to 0xFF); the entries get theirs now, and

@@ -33,26 +33,15 @@
    (func_802A467C runs once a frame) */
 #define VIS_NODES_PER_FRAME 1
 
-typedef struct QuadNode {
-    s16 x, z, w, h;     /* in cells */
-} QuadNode;
+/* QuadNode: game/level.h */
 
 /* TerrainGroup, TerrainSpan, SPAN_NEXT(): game/level.h */
 
-typedef struct TexAnim {        /* 8 + 4 n bytes */
-    /* 0x00 */ s32 key;
-    /* 0x04 */ u8 n;            /* frames */
-    /* 0x05 */ u8 cur;
-    /* 0x06 */ u8 blend;        /* blends into the next frame */
-    /* 0x07 */ u8 lodFrac;      /* by this much, 0..ANIM_LOD_MAX */
-    /* 0x08 */ u16 period;      /* game frames per animation frame */
-    /* 0x0A */ u16 count;       /* game frames into the current one */
-    /* 0x0C */ u32 tex1[1];     /* frames 1 .. n - 1, their numbers (frame 0 is the list's own) */
-} TexAnim;
-#define ANIM_LOD_MAX 0xFF
-/* frame i's texture (i >= 1: tex1[i - 1]), its physical address */
-#define ANIM_TEX(a, i) tex_phys(*(u32 *)((u8 *)(a) + 8 + (i) * 4))
-#define ANIM_NEXT(a) ((TexAnim *)((u8 *)(a) + 8 + (a)->n * 4))
+/* LevelTexAnim: game/level.h */
+/* frame i's texture (i >= 1), its physical address */
+#define ANIM_TEX(a, i) tex_phys((a)->tex1[(i) - 1])
+/* the record after a (its frames 1 .. n - 1 end there) */
+#define ANIM_NEXT(a) ((LevelTexAnim *)&(a)->tex1[(a)->n - 1])
 /* the level file at header offset `off` */
 #define AT(h, off) ((u8 *)(h) + (off))
 
@@ -62,34 +51,8 @@ typedef struct TexAnim {        /* 8 + 4 n bytes */
 #define TERRAIN_GROUPS  0       /* unkA0[0..4]: four lists' groups */
 #define TERRAIN_SPANS   4       /* unkA0[4..8]: and spans */
 
-/* the visibility task and its DRAM stack (D_803BE780), one variable
-   (asm2c.py's LABEL_TYPES): a SchedTask whose last 0x20 bytes are the
-   stack's first */
-typedef union VisTask {
-    SchedTask task;
-    struct {
-        u8 head[0x40];
-        u64 stack[0x80];
-    } s;
-} VisTask;
-extern VisTask D_803BE740;
-extern u32 D_803BEB80[0x1000];  /* the task's output */
-extern u32 D_803C2B80;          /* ... its size */
-extern QuadNode *D_803C2B88;            /* the node stack's top */
-extern QuadNode D_803C2B90[100];        /* the node stack */
-extern s16 D_803C2EB0[0xFC];    /* the keys drawn (terrain_dl) */
-extern s16 D_803C30A8[100];     /* the visible cells, ascending, -1 at the end */
-extern s16 *D_803C3170;         /* the end of ... */
-extern s16 D_803C3178[100];     /* ... the cells found visible in this walk */
-extern uintptr_t D_803C3240;    /* the animation's texture (0: the list's own), as a G_SETTIMG has it */
-extern uintptr_t D_803C3244;    /* ... the one it blends into */
-extern u16 D_803C3248;          /* game frames before the walk's next step */
-extern u8 D_803C324A;           /* the animation blends */
-extern u8 D_803C324B;           /* ... by this much */
+/* VisTask, D_803BE740: game/sched.h */
 extern u8 D_802E6820[0xD0], D_802E68F0[], D_802E77B0[], D_8030EE60[];
-extern u64 D_8036AFB0[];
-extern OSMesgQueue D_803153D8;
-extern SchedClient D_803156D8;
 
 #define VIS_TASK_MSG 0x4D3              /* the visibility task's done message */
 #define VIS_NOTHING_DRAWN 0xE8000000    /* its output's first word when the box
@@ -337,8 +300,8 @@ void func_802A467C(LevelHeader *h, Gfx *dl, Vtx *vtx, s32 size) {
 
 /* (802A5020) every texture animation a game frame on */
 static void tex_anims_tick(LevelHeader *h) {
-    TexAnim *a = (TexAnim *)AT(h, h->animTextures);
-    TexAnim *end = (TexAnim *)AT(h, h->terrain);
+    LevelTexAnim *a = (LevelTexAnim *)AT(h, h->animTextures);
+    LevelTexAnim *end = (LevelTexAnim *)AT(h, h->terrain);
 
     for (;; a = ANIM_NEXT(a)) {
         u32 count;
@@ -359,7 +322,7 @@ static void tex_anims_tick(LevelHeader *h) {
             count = 0;
         }
         if (a->blend != 0) {
-            a->lodFrac = (ANIM_LOD_MAX * count) / a->period;
+            a->lodFrac = (LEVEL_TEXANIM_LOD_MAX * count) / a->period;
         }
         a->count = count;
     }
@@ -368,8 +331,8 @@ static void tex_anims_tick(LevelHeader *h) {
 /* (802A50DC) animation `key`'s textures for the patches below; whether
    there is anything to patch */
 static s32 tex_anim_find(LevelHeader *h, s32 key) {
-    TexAnim *a = (TexAnim *)AT(h, h->animTextures);
-    TexAnim *end = (TexAnim *)AT(h, h->terrain);
+    LevelTexAnim *a = (LevelTexAnim *)AT(h, h->animTextures);
+    LevelTexAnim *end = (LevelTexAnim *)AT(h, h->terrain);
     u32 cur;
     s32 patch;
 

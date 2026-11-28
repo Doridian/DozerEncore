@@ -49,7 +49,7 @@
 #include "host.h"
 #include "gfx.h"
 
-#include "host_game_vars.h"
+#include "game.h"
 
 /* (us.v11's names, docs/PORT.md has what they are) */
 static uint64_t mode(void) {
@@ -59,18 +59,18 @@ static uint64_t mode(void) {
 /* ---- what is on the screen ------------------------------------------------ */
 
 /* the slot's PlayerInfo (D_80364AF0[D_80364AE8]) */
-static HostPlayerInfo *player(void) { return &D_80364AF0[D_80364AE8 & 3]; }
+static PlayerInfo *player(void) { return &D_80364AF0[D_80364AE8 & 3]; }
 
 enum { UI_OTHER, UI_NAME, UI_MENU, UI_MAP, UI_DRIVE };
 
-static HostYoshiWindow *yoshi_window(int w) { return &D_802F8BDC[w]; }
+static YoshiWindow *yoshi_window(int w) { return &D_802F8BDC[w]; }
 
 /* the window taking input (yoshi.c's state 2, a window with input), or -1 */
 static int menu_window(void) {
     int w = D_8036BB18;
     if (w < 0 || w >= 0x6C || D_8036BB1C != 2)
         return -1;
-    return yoshi_window(w)->flags & 0x20 ? w : -1;
+    return yoshi_window(w)->unk8 & 0x20 ? w : -1;
 }
 
 static int name_up(void) {
@@ -355,33 +355,33 @@ static uint16_t pulse_take(uint16_t last_out) {
    y in it, and the ones that scroll by D_8036BB30; the text's cells unk6
    wide, 0.6 of that apart).  A list's entries take its whole width. */
 static int menu_hit(int w, float x, float y) {
-    const HostYoshiWindow *win = yoshi_window(w);
-    int32_t wflags = win->flags;
+    const YoshiWindow *win = yoshi_window(w);
+    int32_t wflags = win->unk8;
     if (wflags & 0x8000)                        /* a list the front end sorts (D_8036BB24) */
         return -1;
-    const HostYoshiEntry *table = wflags & 0x800 ? D_8020C070 : D_802F5804;
-    int wx = win->x, wy = win->y;
-    int ww = win->w, wh = win->h;
+    const YoshiEntry *table = wflags & 0x800 ? D_8020C070 : D_802F5804;
+    int wx = win->unk4, wy = win->unk6;
+    int ww = win->unk0, wh = win->unk2;
     int first = win->first, count = win->count;
     int scroll = D_8036BB30;
     int best = -1;
     float best_d = 6;
     for (int i = first; i < first + count; i++) {
-        const HostYoshiEntry *e = &table[i];
+        const YoshiEntry *e = &table[i];
         int ef = e->flags;
         if (!(ef & 1) || (ef & 0x800))
             continue;
         float ex = wx + e->x, ey = wy + e->y;
-        float cw = e->w, chh = e->h, ew;
+        float cw = e->unk6, chh = e->unk8, ew;
         if (ef & 0x1000) {
             ey += scroll;
             if (fabsf(ey - (wy + wh / 2.0f)) >= wh / 3.0f)  /* faded out */
                 continue;
         }
         if (ef & 0x400) {                       /* an icon (YoshiIcon's offset; about 64x32) */
-            const HostYoshiIcon *icon = &D_802F49F4[e->icon];
-            ex += icon->x;
-            ey += icon->y;
+            const YoshiIcon *icon = &D_802F49F4[e->unk14];
+            ex += icon->unk0;
+            ey += icon->unk2;
             ew = 64;
             chh = 32;
         } else {
@@ -420,7 +420,7 @@ static uint16_t menu_poll(uint16_t last_out) {
     }
     if (w < 0)
         return 0;
-    const HostYoshiWindow *win = yoshi_window(w);
+    const YoshiWindow *win = yoshi_window(w);
     for (unsigned i = 0; i < evq_n; i++) {
         if (evq[i].kind == EV_BACK) {
             pulse(B_B);
@@ -433,7 +433,7 @@ static uint16_t menu_poll(uint16_t last_out) {
             menu.target = hit;
             menu.press = 1;
             menu.reads = 0;
-        } else if (!(win->flags & 0x10000000)) {
+        } else if (!(win->unk8 & 0x10000000)) {
             pulse(B_A);                         /* a message box: on to the next page */
         }
     }
@@ -447,7 +447,7 @@ static uint16_t menu_poll(uint16_t last_out) {
     }
     if (menu.target < 0)
         return 0;
-    int sel = win->selected;
+    int sel = win->unk18;
     if (host_verbose > 1)
         host_log("ui: window %#x: entry %d, to %d%s\n", w, sel, menu.target, menu.press ? ", then A" : "");
     if (++menu.reads > 90) {                    /* it doesn't get there */
@@ -515,16 +515,16 @@ static uint16_t name_poll(void) {
    unk24..2C, radius 250) through the frame's matrices for Earth (11530.c
    passes them).  The frame the game drew last: D_8035805C has gone on to
    the next one by the time it reads the pad. */
-static void mtx_read(const HostMtx *m, float f[4][4]) {
+static void mtx_read(const Mtx *m, float f[4][4]) {
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++) {
             int k = i * 4 + j;
-            uint32_t v = (uint32_t)host_mtx_half(m, k) << 16 | host_mtx_half(m, 16 + k);
+            uint32_t v = (uint32_t)gfx_mtx_half(m, k) << 16 | gfx_mtx_half(m, 16 + k);
             f[i][j] = (int32_t)v / 65536.0f;
         }
 }
 
-static void mtx_xf(const HostMtx *m, float v[4]) {
+static void mtx_xf(const Mtx *m, float v[4]) {
     float f[4][4], o[4];
     mtx_read(m, f);
     for (int j = 0; j < 4; j++)
@@ -534,15 +534,15 @@ static void mtx_xf(const HostMtx *m, float v[4]) {
 
 static int globe_project(float x, float y, float z, float *sx, float *sy) {
     int fb = D_8035805C ^ 1;
-    const HostMtx *frame = (const HostMtx *)(D_803156F8 + fb * host_layout(PORT_LAYOUT_FRAME_SIZE));
+    const Mtx *mtx = D_803156F8[fb].buf.mtx;
     float v[4] = { x, y, z, 1 };
-    mtx_xf(frame + 0x1280 / sizeof(HostMtx), v);
-    mtx_xf(&D_80217B70[3 * 4 + fb + 2], v);
-    mtx_xf(&D_80217B70[3 * 4 + fb], v);
-    mtx_xf(frame + 0x140 / sizeof(HostMtx), v);
+    mtx_xf(&mtx[0x4A], v);
+    mtx_xf(&D_80217B70[3][fb + 2], v);
+    mtx_xf(&D_80217B70[3][fb], v);
+    mtx_xf(&mtx[5], v);
     if (v[2] >= 0)
         return 0;                               /* behind the camera */
-    mtx_xf(frame + 0x80 / sizeof(HostMtx), v);
+    mtx_xf(&mtx[2], v);
     float pn = D_8035807C / 65535.0f;
     if (v[3] * pn == 0)
         return 0;
@@ -567,8 +567,8 @@ static int level_done(int i) {
 /* func_801FE760: a level the routes don't open yet (a later game state's,
    or one of five behind a particular other level) */
 static int level_held(int i) {
-    const HostLevelInfo *li = &D_802E8F94[i];
-    int held = li->gameState > player()->gameState && ((li->flags & 0x81) || (i >= 0x2B && i < 0x2F));
+    const LevelInfo *li = &D_802E8F94[i];
+    int held = li->gameState > player()->gameState && ((li->unk0 & 0x81) || (i >= 0x2B && i < 0x2F));
     static const signed char behind[][2] = { { 10, 55 }, { 15, 28 }, { 58, 53 }, { 5, 7 }, { 16, 19 } };
     for (unsigned k = 0; k < sizeof behind / sizeof behind[0]; k++)
         if (i == behind[k][0] && !level_done(behind[k][1]))
@@ -595,12 +595,12 @@ static int map_level_open(int i) {
     for (int j = 0; j < 60; j++) {
         if (!level_done(j))
             continue;
-        const HostMapLevel *l = &D_8020D810[j];
-        for (int k = 0; k < 8 && l->next_a[k] != -1; k++)
-            if (l->next_a[k] == i && !level_held(i))
+        const UnkStruct_8020D810 *l = &D_8020D810[j];
+        for (int k = 0; k < 8 && l->unk1C[k] != -1; k++)
+            if (l->unk1C[k] == i && !level_held(i))
                 return 1;
-        for (int k = 0; k < 4 && l->next_b[k] != -1; k++)
-            if (l->next_b[k] == i && (player()->routes[j] & (1 << k)))
+        for (int k = 0; k < 4 && l->unk18[k] != -1; k++)
+            if (l->unk18[k] == i && (player()->unk54[j] & (1 << k)))
                 return 1;
     }
     return 0;
@@ -614,8 +614,8 @@ static int map_hit(float x, float y) {
     for (int i = 0; i < 60; i++) {
         if (!map_level_open(i))
             continue;
-        const HostMapLevel *l = &D_8020D810[i];
-        float px = l->x, py = l->y, pz = l->z, sx, sy;
+        const UnkStruct_8020D810 *l = &D_8020D810[i];
+        float px = l->unk24, py = l->unk28, pz = l->unk2C, sx, sy;
         if ((px * cx + py * cy + pz * cz) / (250.0f * 925) < 0.3f)
             continue;                           /* round the back, or at the edge */
         if (!globe_project(px, py, pz, &sx, &sy))
@@ -751,8 +751,8 @@ static void mapcheck(int earth, int idle, int sel) {
     float px[60], py[60];
     int vis[60] = { 0 };
     for (int i = 0; i < 60; i++) {
-        const HostMapLevel *l = &D_8020D810[i];
-        float x = l->x, y = l->y, z = l->z;
+        const UnkStruct_8020D810 *l = &D_8020D810[i];
+        float x = l->unk24, y = l->unk28, z = l->unk2C;
         float dot = (x * cx + y * cy + z * cz) / (250.0f * 925);
         if (map_level_open(i) && globe_project(x, y, z, &px[i], &py[i]) && px[i] >= 0 && px[i] < 320 &&
             py[i] >= 0 && py[i] < 240 && dot > 0)
@@ -820,8 +820,8 @@ static void mapcheck(int earth, int idle, int sel) {
     if (mode == 3) {
         /* =turn: the globe turned first (as a drag leaves it) to a little
            off the level, by an amount that changes from click to click */
-        const HostMapLevel *l = &D_8020D810[next];
-        float x = l->x, y = l->y, z = l->z;
+        const UnkStruct_8020D810 *l = &D_8020D810[next];
+        float x = l->unk24, y = l->unk28, z = l->unk2C;
         float r = 180 / (float)M_PI;
         globe.on = 1;
         globe.lat = asinf(y / 250) * r + (float)(steps % 5 - 2) * 4;
@@ -850,8 +850,8 @@ static int map_poll(int *sx, int *sy, int last_stick) {
         host_log("ui: map: selected %d, camera %.1f %.1f, globe %d\n", D_8021A905, D_8021A920,
                  D_8021A91C, globe.on);
         for (int i = 0; i < 60; i++) {
-            const HostMapLevel *l = &D_8020D810[i];
-            float px = l->x, py = l->y, pz = l->z, lx, ly;
+            const UnkStruct_8020D810 *l = &D_8020D810[i];
+            float px = l->unk24, py = l->unk28, pz = l->unk2C, lx, ly;
             if (map_level_open(i) && (px * cx + py * cy + pz * cz) / (250.0f * 925) >= 0.3f &&
                 globe_project(px, py, pz, &lx, &ly))
                 host_log("ui: map: level %d at %.0f, %.0f\n", i, lx, ly);
@@ -871,8 +871,8 @@ static int map_poll(int *sx, int *sy, int last_stick) {
                 float cx = D_8021A90C, cy = D_8021A910, cz = D_8021A914, best_d = 1e9f;
                 int near = -1;
                 for (int j = 0; j < 60; j++) {
-                    const HostMapLevel *l = &D_8020D810[j];
-                    float px = l->x, py = l->y, pz = l->z, lx, ly;
+                    const UnkStruct_8020D810 *l = &D_8020D810[j];
+                    float px = l->unk24, py = l->unk28, pz = l->unk2C, lx, ly;
                     if (map_level_open(j) && (px * cx + py * cy + pz * cz) > 0 && globe_project(px, py, pz, &lx, &ly) &&
                         (lx - evq[i].x) * (lx - evq[i].x) + (ly - evq[i].y) * (ly - evq[i].y) < best_d) {
                         best_d = (lx - evq[i].x) * (lx - evq[i].x) + (ly - evq[i].y) * (ly - evq[i].y);

@@ -84,7 +84,6 @@ void func_80277B84(void);
 
 
 
-extern FrameBuf D_02000000;
 extern u8 D_803643D6;
 extern u8 D_803643DB;
 extern UnkStruct_8036C8D0 D_8036C8D0[50];
@@ -457,8 +456,8 @@ void func_80278324(Gfx **arg0, Frame *arg1, u8 arg2) {
         } else {
             D_8036CB51 = 0;
         }
-        gSPMatrix(gfx++, &D_02000000.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-        gSPMatrix(gfx++, &D_02000000.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gDPPipeSync(gfx++);
         gDPSetCycleType(gfx++, G_CYC_2CYCLE);
         gDPSetRenderMode(gfx++, G_RM_OPA_SURF, G_RM_OPA_SURF2);

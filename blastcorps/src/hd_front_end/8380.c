@@ -33,10 +33,8 @@ f32 D_802159E0;
 u8 D_8021AED4_eu;
 u8 D_8021AED5_eu;
 f32 D_802159E4;
-u8 D_802159E8[4];
 #else
 f32 D_802159E4;
-u8 D_802159E8[8];
 #endif
 
 extern u8 D_0048F5A0[];

@@ -52,7 +52,7 @@
 
 /* the scheduler's retrace count, the game's frame count, the mode and the
    random number generator's state */
-#include "host_game_vars.h"
+#include "game.h"
 
 typedef struct {
     uint32_t retraces, frames, pad, rng;
@@ -437,7 +437,7 @@ void host_replay_read_started(void) {
         }
         if (reads >= from && reads <= to)
             host_log("replay: read %u: mode %016llX frame %u retraces %u, the log's read %d (pad %08X)\n", reads,
-                     (unsigned long long)mode, frames, SCHED_FRAMECOUNT, found + 1,
+                     (unsigned long long)mode, frames, D_80315440.frameCount, found + 1,
                      found >= 0 ? log_reads[found].pad : 0);
     }
     if (mode != last_mode) {
@@ -545,7 +545,7 @@ unsigned int port_counter(int timer, const char *func) {
             host_log("replay: the log's read %d: %s reads the %s, which the log's frame doesn't\n", matched + 1,
                      func, timer ? "level timer" : "retrace count");
     }
-    return timer ? SCHED_LEVEL_TIME : SCHED_FRAMECOUNT;
+    return timer ? D_80315440.unk280 : D_80315440.frameCount;
 }
 
 /* alCSPGetState and alCSeqGetLoc (replay_audio.c): in a matched frame, what
@@ -646,9 +646,9 @@ void port_replay_mode_switch(void) {
        of it are the movie's (port_counter). */
     static uint32_t level_start;
     if (log_reads && (want == 0x2000 || want == 0x800))
-        level_start = SCHED_LEVEL_TIME;
+        level_start = D_80315440.unk280;
     if (log_reads && mode_now() == 4 && want != 4) {
-        uint32_t t = SCHED_LEVEL_TIME - level_start;
+        uint32_t t = D_80315440.unk280 - level_start;
         host_log("replay: level %u ends at the log's read %d: %u frames, %u retraces, time %u.%u s\n",
                  (uint32_t)D_802E8BDC, matched + 1, (uint32_t)D_80358064, t, t / PORT_RETRACE_HZ, t * 10 / PORT_RETRACE_HZ % 10);
     }
@@ -740,7 +740,7 @@ int host_replay_save_due(int sync) {
        receive; this one, waking every millisecond, can. */
     if (si_waiting)
         return 0;
-    if (host_receiving(D_80370BF8)) {
+    if (host_receiving(&D_80370BF8)) {
         if (saves_held_si++ < 5 || host_verbose)
             host_log("replay: the save thread's command %u waits for the game's pad read (the log's read %d)\n",
                      saves, matched + 1);

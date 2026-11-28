@@ -5,12 +5,6 @@
 #include "game/frame.h"
 #include "functions.h"
 
-/* 12-byte sort records: a u16 key, a quad index and a texture address. */
-typedef struct {
-    /* 0x0 */ u16 unk0;
-    /* 0x4 */ s32 unk4;
-    /* 0x8 */ u8 *unk8;
-} UnkStruct_80365340; /* size = 0xC on the N64 */
 
 
 void func_802597D8(u8 *arg0, u8 *arg1, s32 arg2);

@@ -31,10 +31,6 @@ typedef struct {
 } UnkStruct_80367D60; /* size = 0x24 */
 
 /* ALSynConfig, with a u8 fxType. */
-typedef struct {
-    /* 0x00 */ u8 unk0[0x12];
-    /* 0x12 */ u8 unk12;
-} UnkStruct_80267614;
 
 
 void func_80265428(void);
@@ -624,11 +620,9 @@ void func_802661EC(void) {
     D_80368038 = 2000;
 }
 
-/* The segment 2 buffer as this function uses it. */
-extern FrameGame D_02000000;
 extern f32 D_80364414;
 
-s32 func_80267614(UnkStruct_80267614 *arg0);
+s32 func_80267614(UnkStruct_80367D60 *arg0);
 
 void func_80266248(Gfx **gfxp, Frame *arg1) {
     Gfx *gfx;
@@ -661,7 +655,7 @@ void func_80266248(Gfx **gfxp, Frame *arg1) {
     gDPSetCombineMode(gfx++, G_CC_MODULATEIA, G_CC_MODULATEIA);
     gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     for (i = 0; i < 20; i++) {
-        if (func_80267614((UnkStruct_80267614 *)&D_80367D60[i]) &&
+        if (func_80267614(&D_80367D60[i]) &&
             (D_80367D60[i].unk15 == 1 || D_80367D60[i].unk15 == 2 ||
              (D_80367D60[i].unk15 == 4 && D_80367D60[i].unk1C == 0))) {
             D_80367D60[i].unk14++;
@@ -702,7 +696,7 @@ void func_80266248(Gfx **gfxp, Frame *arg1) {
                 arg1->game.unk1900[vtxIdx + j].v.ob[1] = y[j] + D_80367D60[i].unk2;
                 arg1->game.unk1900[vtxIdx + j].v.ob[2] = z[j] + D_80367D60[i].unk4;
             }
-            gSPVertex(gfx++, &D_02000000.unk1900[vtxIdx], 4, 0);
+            gSPVertex(gfx++, &D_02000000.game.unk1900[vtxIdx], 4, 0);
             vtxIdx += 4;
             gSP1Triangle(gfx++, 0, 1, 2, 0);
             gSP1Triangle(gfx++, 0, 2, 3, 0);
@@ -710,7 +704,7 @@ void func_80266248(Gfx **gfxp, Frame *arg1) {
     }
     for (i = 0; i < 20; i++) {
         if (((D_80367D60[i].unk15 == 4 && D_80367D60[i].unk1C != 0) || D_80367D60[i].unk15 == 5) &&
-            func_80267614((UnkStruct_80267614 *)&D_80367D60[i])) {
+            func_80267614(&D_80367D60[i])) {
             D_80367D60[i].unk14 += D_80367D60[i].unk1C;
             if (D_80367D60[i].unk14 >= 11) {
                 D_80367D60[i].unk13++;
@@ -854,7 +848,7 @@ void func_80266248(Gfx **gfxp, Frame *arg1) {
                 arg1->game.unk1900[vtxIdx + j].v.ob[1] = y[j] + D_80367D60[i].unk2;
                 arg1->game.unk1900[vtxIdx + j].v.ob[2] = z[j] + D_80367D60[i].unk4;
             }
-            gSPVertex(gfx++, &D_02000000.unk1900[vtxIdx], 4, 0);
+            gSPVertex(gfx++, &D_02000000.game.unk1900[vtxIdx], 4, 0);
             vtxIdx += 4;
             gSP1Triangle(gfx++, 0, 1, 2, 0);
             gSP1Triangle(gfx++, 0, 2, 3, 0);
@@ -877,8 +871,8 @@ void func_80266248(Gfx **gfxp, Frame *arg1) {
                     arg1->game.unk1900[vtxIdx + j].v.ob[2] = z[j];
                 }
                 guTranslate(&arg1->game.unk0[8], D_803EF310 / 32.0f, D_803EF314 / 32.0f, D_803EF318 / 32.0f);
-                gSPMatrix(gfx++, &D_02000000.unk0[8], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
-                gSPVertex(gfx++, &D_02000000.unk1900[vtxIdx], 4, 0);
+                gSPMatrix(gfx++, &D_02000000.game.unk0[8], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+                gSPVertex(gfx++, &D_02000000.game.unk1900[vtxIdx], 4, 0);
                 vtxIdx += 4;
                 gSP1Triangle(gfx++, 0, 1, 2, 0);
                 gSP1Triangle(gfx++, 0, 2, 3, 0);
@@ -892,7 +886,7 @@ void func_80266248(Gfx **gfxp, Frame *arg1) {
     *gfxp = gfx;
 }
 
-s32 func_80267614(UnkStruct_80267614 *arg0) {
+s32 func_80267614(UnkStruct_80367D60 *arg0) {
     s32 i;
     u8 id;
 

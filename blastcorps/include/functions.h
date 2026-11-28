@@ -39,8 +39,7 @@ struct SndState;
 struct SynConfig;
 struct TntCrate;
 struct UnkStruct_8020BD30;
-struct UnkStruct_8026F644;
-struct UnkStruct_803ED460;
+struct Anim;
 struct YoshiEntry;
 struct YoshiWindow;
 struct huft;
@@ -173,9 +172,9 @@ s32 func_80201E80(void);
 
 /* hd_front_end 1B100, handwritten (port/engine/1B100.c) */
 void func_80202100(s32, void *, u8 **, Gfx **);
-void func_802021FC(struct UnkStruct_803ED460 *, u8 *, u8 *);
-void func_80202270(void *, u8 **, struct UnkStruct_803ED460 *);
-void func_802022EC(struct UnkStruct_803ED460 *, s32, s32, s32, f32, s32, s32);
+void func_802021FC(struct Anim *, u8 *, u8 *);
+void func_80202270(void *, u8 **, struct Anim *);
+void func_802022EC(struct Anim *, s32, s32, s32, f32, s32, s32);
 void func_80202380(s32);
 void func_802025D0(u8, u32);
 
@@ -342,7 +341,7 @@ void func_8026BA7C(struct YoshiWindow *);
 Gfx *func_8026BBD0(Gfx *, union Frame *, s32 *);
 void func_8026EF70(struct YoshiWindow *);
 void *func_8026F004(struct YoshiWindow *, u16, u8);
-u8 func_8026F644(struct UnkStruct_8026F644 *, u16 *, s16);
+u8 func_8026F644(struct YoshiWindow *, u16 *, s16);
 u16 func_8026F82C(u16, u16, u16);
 u16 func_8026F8A8(u16, u16, u16, u16);
 s32 func_8026F92C(u64);

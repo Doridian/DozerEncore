@@ -16,8 +16,8 @@
  *   0x1580 to 0x3C00 in runs that each drawing file owns, and the display
  *   list space split into several lists (0x48B0, 0xA4E0, 0xA580, 0xA918,
  *   0x21410, 0x21478);
- * - a few files still treat segment 2 as a plain Mtx[] (17E10.c, 39050.c,
- *   3E4C0.c, 42240.c, 48D00.c), some with indices past the matrices.
+ * - a few files reach segment 2's matrices only by index (17E10.c, 39050.c,
+ *   3E4C0.c, 42240.c, 48D00.c: FrameBuf's mtx[]).
  *
  * The byte offsets some callers still add to &D_803156F8[i * 0x21498] are
  * these fields.
@@ -70,7 +70,9 @@ typedef union Frame {
 } Frame;
 SIZE_CHECK_C(Frame, 0x21498);
 
-extern Frame D_803156F8[];
+extern Frame D_803156F8[2];
+/* segment 2: the one of D_803156F8's two the display lists being run were built in */
+extern Frame D_02000000;
 
 /*
  * 0x1040-byte records that hd_code 13A70.c fills and draws (hd.c aligns the
@@ -92,11 +94,23 @@ typedef struct UnkStruct_803643C8 {
     /* 0x1020 */ s16 unk1020;
     /* 0x1022 */ u8 unk1022;
     /* 0x1023 */ u8 unk1023;
-    /* 0x1024 */ u8 unk1024[0x1C];
+    /* 0x1024 */ u8 pad1024[0x1C]; /* never touched: the records are 64-byte aligned */
 } UnkStruct_803643C8;
 SIZE_CHECK(UnkStruct_803643C8, 0x1040);
 
 extern UnkStruct_803643C8 *D_803643C8;
 extern UnkStruct_803643C8 *D_803643CC;
+
+/* hd_code 14B30.c's (drawtext.c): the text's quads, sorted by these
+   12-byte records (a u16 key, a quad index and a texture address) */
+typedef struct UnkStruct_80365340 {
+    /* 0x0 */ u16 unk0;
+    /* 0x4 */ s32 unk4;
+    /* 0x8 */ u8 *unk8;
+} UnkStruct_80365340;
+SIZE_CHECK_C(UnkStruct_80365340, 0xC);
+extern UnkStruct_80365340 *D_80365340;
+extern Vtx *D_80365348[2];      /* the HUD text's vertices, a frame's each (port/host/gfx.c reads them) */
+extern s32 D_80365350;
 
 #endif

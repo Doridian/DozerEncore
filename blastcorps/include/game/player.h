@@ -22,7 +22,6 @@ typedef struct PlayerInfo {
     /* 0x09 */ u8 unk9;
     /* 0x0A */ u16 units;         /* hd_front_end 7800.c prints it as "units %d"; at most 360 */
     /* 0x0C */ u8 unkC;           /* units / 12, at most 30 */
-    /* 0x0D */ u8 padD[3];
     /* 0x10 */ u32 unk10;         /* bit flags, 1 << n */
     /* 0x14 */ s32 unk14;
     /* 0x18 */ u8 medal[60];      /* per level, MEDAL_* (LevelStats.coin when it was saved) */
@@ -33,7 +32,6 @@ typedef struct PlayerInfo {
     /* 0xCE */ u8 hintShown[0x20]; /* per hint window from 70 (func_8026AD30): how often it was shown, up to
                                      D_802F49E0[hint - 70] */
     /* 0xEE */ u8 unkEE;          /* bit flags */
-    /* 0xEF */ u8 padEF;
     /* 0xF0 */ s32 unkF0;         /* bit flags, 1 << n */
     /* 0xF4 */ u8 unkF4[8];
     /* 0xFC */ u8 checksum[4];    /* func_801F75A4/func_801F76E4: __osContDataCrc of each 32 bytes */
@@ -99,7 +97,7 @@ extern u8 D_802E8BF8;
 typedef struct EepromSave {
     /* 0x000 */ PlayerInfo player;      /* osEepromLongWrite at block 0 */
     /* 0x100 */ u16 times[60][2];       /* per level: time, time ^ 0x55AA (func_801F67E4) */
-    /* 0x1F0 */ u8 pad1F0[8];
+    /* 0x1F0 */ u64 lang;              /* eu: block 0x3E, the language (func_801F7120_eu); unused elsewhere */
     /* 0x1F8 */ u64 semaphore;          /* block 0x3F, see SAVE_SEMAPHORE_* */
 } EepromSave;
 SIZE_CHECK(EepromSave, 0x200);
@@ -133,44 +131,37 @@ SIZE_CHECK(EepromSave, 0x200);
 #endif
 
 /*
+ * A level's 0x40 bytes in the pak file (PAK_LEVEL_DATA_OFFSET): its
+ * buildings' and RDUs' status as a bit stream (port/engine 80280's
+ * func_802C4A40 writes it, func_802C4BF0 reads it back; 409D0.c's
+ * func_802C4E58 writes the one a medal wants), or, where there is none, the
+ * marker PAK_LEVEL_EMPTY in its first bytes (hd_front_end 1AE80.c).
+ */
+typedef union PakLevelBlock {
+    u64 empty;
+    u8 bits[0x40];
+} PakLevelBlock;
+#define PAK_LEVEL_EMPTY 0x1234567887654321
+
+/*
  * The Controller Pak state, in 48D00.c's .bss though pfsHandler.c (E7B0.c)
  * and hd.c use it: D_8039C4B4 receives pfsHandler's replies (osRecvMesg),
- * D_8039C4B8 is a 0x40-byte block read from and written to the pak (a u64
- * 0x1234567887654321 first when it's valid), D_8039C53C[4] the level each
- * player still has to save, plus one.
+ * D_8039C4B8 is the level block read from and written to the pak,
+ * D_8039C53C[4] the level each player still has to save, plus one.
  */
 extern u8 D_8039C4B0;           /* 1 once pfsHandler.c has the pak */
 extern s32 D_8039C4B4;
-/* pfsHandler.c's (E7B0.c) pak: its file numbers by player, and the save
+extern PakLevelBlock D_8039C4B8;
+/* pfsHandler.c's (E7B0.c) pak, its file numbers by player, and the save
  * file's image, which stands in for the pak with D_802E8BF8 set. */
-typedef struct PakState {
-    u8 unk0[8];
-    OSPfs pfs;          /* 0x08 */
-    s32 fileNo[4];      /* 0x70 */
-    u8 unk80[8];
-    u8 file[0xE00];     /* 0x88 */
-} PakState;
-extern PakState D_8039B628;
-/* IDO adds a field's offset to &D_8039B628 in an instruction of its own,
- * where the N64's code has each field's address in one lui/addiu. */
-#ifndef TARGET_PC
 extern OSPfs D_8039B630;
 extern s32 D_8039B698[4];
-extern u8 D_8039B6B0[0xE00];
-#else
-#define D_8039B630 (D_8039B628.pfs)
-#define D_8039B698 (D_8039B628.fileNo)
-#define D_8039B6B0 (D_8039B628.file)
-#endif
-/* D_8039C4F8[0x40]: the players below it get pak commands (E7B0.c sets 4
- * and lowers it to a player whose pak is full, 1C40.c reads it); the 0x40
- * before it a copy of D_8039C4B8 (hd_code 00000.c). */
-extern u8 D_8039C4F8[0x44];
-#ifndef TARGET_PC   /* the same for D_8039C4F8[0x40] */
+extern u8 D_8039B6B0[PFS_FILE_SIZE];
+/* hd.c's copy of D_8039C4B8 (00000.c); the players below D_8039C538 get pak
+ * commands (E7B0.c sets 4 and lowers it to a player whose pak is full,
+ * 1C40.c reads it). */
+extern PakLevelBlock D_8039C4F8;
 extern u8 D_8039C538;
-#else
-#define D_8039C538 (D_8039C4F8[0x40])
-#endif
 extern u8 D_8039C540;           /* a level to save, plus one (1C40.c) */
 extern u8 D_8039C541;
 

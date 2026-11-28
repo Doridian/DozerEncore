@@ -44,7 +44,6 @@ typedef struct {
 void func_8027D350(s16 x0, s16 y0, s16 z0, s16 x1, s16 y1, s16 z1, Vtx *vtx, s32 i);
 void func_8027D5AC(void);
 
-extern FrameGame D_02000000;
 
 /* .bss, 0x8036D3D0-0x8036DCA0 (tools/bss_c.py) */
 UnkStruct_8036D3D0 D_8036D3D0[80];
@@ -306,7 +305,7 @@ void func_8027C4C8(Gfx **arg0, Frame *arg1) {
             }
             p = c;
             c = 4 - p;
-            gSPVertex(sub++, &D_02000000.unk1900[0x70 + 4 * idx], n, c);
+            gSPVertex(sub++, &D_02000000.game.unk1900[0x70 + 4 * idx], n, c);
             if (!first) {
                 gSP1Triangle(sub++, p, p + 1, c, 0);
                 gSP1Triangle(sub++, p + 1, c, c + 1, 0);
@@ -328,7 +327,7 @@ void func_8027C4C8(Gfx **arg0, Frame *arg1) {
         }
     }
     if (sub != &arg1->game.unk3C20[2]) {
-        gSPDisplayList(gfx++, &D_02000000.unk3C20[2]);
+        gSPDisplayList(gfx++, &D_02000000.game.unk3C20[2]);
         gSPEndDisplayList(sub++);
     }
     gDPPipeSync(gfx++);
@@ -386,7 +385,7 @@ void func_8027C4C8(Gfx **arg0, Frame *arg1) {
             done = TRUE;
         }
         if (start != end) {
-            gSPDisplayList(gfx++, &D_02000000.unk3C20[2 + subCount]);
+            gSPDisplayList(gfx++, &D_02000000.game.unk3C20[2 + subCount]);
             minX = 0x7FFF, minY = 0x7FFF, minZ = 0x7FFF;
             maxX = -0x8000, maxY = -0x8000, maxZ = -0x8000;
             vtxIdx = vtxStart;
@@ -504,7 +503,7 @@ void func_8027C4C8(Gfx **arg0, Frame *arg1) {
             }
             if (count > 40) {
                 func_8027D350(minX, minY, minZ, maxX, maxY, maxZ, &arg1->game.unk1900[0x70], vtxIdx);
-                gSPVertex(sub++, &D_02000000.unk1900[0x70 + vtxIdx], 8, 0);
+                gSPVertex(sub++, &D_02000000.game.unk1900[0x70 + vtxIdx], 8, 0);
                 gSPCullDisplayList(sub++, 0, 7);
                 subCount += 2;
                 vtxIdx += 8;
@@ -515,7 +514,7 @@ void func_8027C4C8(Gfx **arg0, Frame *arg1) {
                 } else {
                     n = count;
                 }
-                gSPVertex(sub++, &D_02000000.unk1900[0x70 + vtxStart], n, 0);
+                gSPVertex(sub++, &D_02000000.game.unk1900[0x70 + vtxStart], n, 0);
                 k = 0;
                 vtxStart += n - 2;
                 subCount++;

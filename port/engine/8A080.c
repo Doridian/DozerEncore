@@ -8,19 +8,7 @@
 #include "engine.h"
 #include "collision.h"
 
-#define N_COLLISION_OBJECTS 25  /* D_803FB8B8's entries */
-#define KEY_FREE (-1)           /* an entry no object has */
-#define N_HOLE_TRIS 100         /* D_803F9330's triangles */
-
-typedef struct CollisionObject {
-    /* 0x00 */ s32 key;         /* KEY_FREE: free */
-    /* 0x04 */ s32 x, y, z;
-    /* 0x10 */ s32 unk10;
-} CollisionObject;
-SIZE_CHECK(CollisionObject, 0x14);
-
-extern CollisionObject D_803FB8B8[N_COLLISION_OBJECTS];
-extern CollisionTri D_803F9330[N_HOLE_TRIS];
+/* CollisionObject, D_803FB8B8, D_803F9330: game/collision.h */
 
 /* func_802CE840 (00000.c's): empty the table */
 void func_802CE840(void) {
@@ -82,7 +70,7 @@ void func_802CE880(s32 key, s32 x, s32 y, s32 z, s32 arg4) {
     o->x = x;
     o->y = y;
     o->z = z;
-    o->unk10 = arg4;
+    o->r = arg4;
 }
 
 /* func_802CE90C: free object `key`'s entry */

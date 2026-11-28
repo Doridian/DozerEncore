@@ -276,7 +276,7 @@ static void conv_vehicle(void) {
  *   0x24  {s16 x 9, u8, u8}: triangles
  *   0x28  animated textures {u32 texture; u8 n ...; u32 texture[n - 1]}
  *   0x2C  {s16 x, y, z, u8, u8}
- *   0x30, 0x34  0x38-byte records: s32 x, y, z (<< 16 then), ... s32 at 0x28
+ *   0x30, 0x34  Effect: s32 x, y, z (<< 16 then), ... s32 at 0x28
  *   0x38  {u32 n; n x {u16, u8, u8}; u32 [4]} (func_802BD1F8)
  *   0x3C  u16[]                                         func_802BD1F8
  *   0x40  s16[] (y values)
@@ -305,12 +305,10 @@ static void conv_model(void) {
         o += 0x10 + 4 * (n ? n - 1 : 0);
     }
     o = offs[7]; e = offs[8]; if (e > o) recs(o, e, "hhhbb");               /* 0x2C..0x30 */
-    /* 0x30..0x38: the effect records func_802C04F0 copies into D_803F3968:
-       s32 x 11, u16 0x2C and 0x2E, then bytes, kept as fourteen words (the
-       handwritten code reaches the halves and bytes at the address ^ 2 and
-       ^ 3, tools/recomp/native_sites.txt) */
-    o = offs[8]; e = offs[9]; if (e > o) recs(o, e, "wwwwwwwwwwwwww");
-    o = offs[9]; e = offs[10]; if (e > o) recs(o, e, "wwwwwwwwwwwwww");
+    /* 0x30..0x38: the effect records (Effect, game/buildings.h) func_802C04F0
+       copies into D_803F3968: s32 x 11, u16 x 2, then bytes */
+    o = offs[8]; e = offs[9]; if (e > o) recs(o, e, "wwwwwwwwwwwhhbbbbbbbb");
+    o = offs[9]; e = offs[10]; if (e > o) recs(o, e, "wwwwwwwwwwwhhbbbbbbbb");
     /* 0x38..0x3C: the damage states (func_802BD1F8, func_802C09B8): {u32 n;
        n x {u16 index; u8, u8}; u32 [4] (display list offsets)} */
     o = offs[10]; e = offs[11];
@@ -355,8 +353,8 @@ static void conv_level(void) {
     vtx(0xC8, offs[0]);
     /* fixed records.  Fields the handwritten code reads as big-endian byte
        pairs (lb/lbu, where a record may be unaligned) stay bytes: the
-       vehicles (9 bytes), the carrier (10), the buildings' first eight
-       (func_802A1D54), the collision triangles (func_802A41B0) */
+       vehicles (9 bytes), the carrier (10), the collision triangles
+       (func_802A41B0) */
     static const struct { int field; const char *fmt; } secs[] = {
         {0x20, "hhhh"},                 /* ammo boxes (479D0.c) */
         {0x24, "hhhhhhhhhh"},           /* collision fixes: 9 s16 and a pad (62740) */
@@ -368,7 +366,7 @@ static void conv_level(void) {
         {0x48, "hh"},                   /* (5FD50) */
         {0x4C, "hhhh"},                 /* the level's bounds (5CB60) */
         {0x58, "hbbbbbb"},              /* LevelUnk58 (32E00.c: s16, then bytes) */
-        {0x5C, "bbbbbbbbbbhh"},         /* buildings: x, y, z, type as byte pairs */
+        {0x5C, "hhhhbbhh"},             /* buildings (LevelBuilding, func_802A1D54) */
     };
     for (size_t k = 0; k < sizeof secs / sizeof secs[0]; k++) {
         LSEC(secs[k].field);

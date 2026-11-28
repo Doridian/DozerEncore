@@ -409,13 +409,11 @@ and movable ones) are in "History", at its end.
   allocated, and the boot words (`osTvType`, `osMemSize`...) are
   libultra's variables (`port/src/ultra.c`).
 - **The host interface takes pointers** (`host_*(const void *)`), and the
-  host reads the game's variables by name, `host_game_vars.h` (each
-  declared with the type the game's C gives it) and the structures it
-  reads field by field as `host_game_types.h`'s (`HostYoshiEntry`,
-  `HostGfx`, `HostVtx`...), laid out as this build's compiler does and
-  checked against the game's at compile time (`port/src/layout.c`).  The
-  big structures (`Vehicle`, `Building`...) are `host_layout` entries,
-  `sizeof`/`offsetof` of what the host reads.  The bytes of the RDP's
+  host includes the game's own headers (`port/host/game.h`: `common.h`,
+  `game/handwritten.h`, `game/globals.h`), so it reads the game's
+  variables and structures (`YoshiEntry`, `Gfx`, `Vtx`, `Vehicle`...) as
+  the game's C declares them, each structure defined once, field by
+  field, with this build's compiler and ABI.  The bytes of the RDP's
   and the AI's side (framebuffers, TMEM, texels, samples) stay in the
   N64's order and are read with `be16`/`wbe16`/`be32`; the ROM's are
   `rd16`/`rd32`.
@@ -508,9 +506,7 @@ shift and mask, `buildings.h`'s `FX_B`/`FX_H`, `be16`/`be_put16`...), so
 it gives the same result in either byte order: the build runs unchanged
 on a big-endian host.  The C needed few changes of its own:
 `func_80200714` (hd_front_end 196F0.c) tints big-endian texels a byte at a
-time (`IMG_RD`/`IMG_WR`), and `YoshiIcon.unk6` (declared bytes, read as
-`u16`s) is put into host order at boot (`port_native_fixups`,
-`port/src/loads.c`: its one remaining fixup).
+time (`IMG_RD`/`IMG_WR`).
 
 **The ROM's assets in the game's data are filled, not carried.**  The images
 and palettes the C declares (as `u16` arrays, mostly), the vertices and the
@@ -519,8 +515,8 @@ executable has none of them (docs/DISTRIBUTION.md, "What a built port
 contains"): `blastcorps/src` defines them under `ASSET_INIT` and the port
 builds the zero variant, asm2c writes zeros for its three, and
 `port_rom_fill` (`port/host/romdata.c`) fills them at startup, first in
-`port_boot` (`src/boot.c`), before `port_native_fixups` and
-`port_overlay_init`, which would copy what they find.  The source is
+`port_boot` (`src/boot.c`), before `port_overlay_init`, which would copy
+what it finds.  The source is
 `pack_data_source()` (a pack's module data, which a pack without the code
 has) or else hd_code and hd_front_end inflated from the ROM by the port's own
 inflate.  The table is `gen/rom_fill.c` and `.tsv`, made by
@@ -581,8 +577,8 @@ pointer variable more than one file uses is declared once, in a header.
 A function that writes a pointer through an out-parameter needs every
 caller's local retyped.  An allocation sized with an N64 literal is too
 small for a native struct: size it with `sizeof`.  A struct the host reads
-goes into `host_game_types.h` (checked in `layout.c`) or `layout.c`'s
-entries, not as an offset in the host.
+is read through its game header's fields (`port/host/game.h`), never as
+an offset or a copy of the structure in the host.
 
 **The tools** (all on the one build; `test.py quick` runs the first three
 on a native build whose pointers are 8 bytes):
@@ -644,8 +640,7 @@ zeros is a plain zero-initialized one, in no section of its own.
   types, `ASM_DATA_LAYOUTS` the records the engine names and the VI modes,
   `ASM_DATA_TEXT16` makes hd_code BC8E0's 555 labels the `u16` text they
   are.  What stays bytes: text (C strings, the 0xFF-terminated text), the
-  dome's texture, data read only as bytes, the chance records the code
-  reads both ways (`ASM_DATA_BE`), the islands' byte runs, and the RSP
+  dome's texture, data read only as bytes, the islands' byte runs, and the RSP
   microcode's text (zeros, `RSP_TEXT`: nothing reads it).
 - **Zeros.**  The remakeable assets in the asm data are zeros of their size:
   the carrier's explosion's texture, vertices and display list
@@ -658,8 +653,8 @@ zeros is a plain zero-initialized one, in no section of its own.
 - **Pointers.**  A symbolic `.word` is a pointer initializer: `(T *)&D_X`,
   `&D_8030xxxx` of a member, `(u8 *)&D_X + n` for a name inside a
   variable, a function's name for a function.  A pointer is native, as the
-  C that reads it declares it (`POINTERS`: the words the C has as pointers,
-  tables to a sentinel included).  A display list is typed by its kind,
+  C that reads it declares it (the headers' declarations, through the
+  inventory: tables to a sentinel included).  A display list is typed by its kind,
   `Gfx` (`asm_Gfx`: two words as wide as a pointer), and a word of it that
   holds an address is the symbol's pointer value, a `uintptr_t`, its
   segmented ones tagged ("Memory model"): `D_802F46C0`, `D_802F4780`,
@@ -673,8 +668,8 @@ zeros is a plain zero-initialized one, in no section of its own.
   order gives way to the directives' runs
   (`gen/data_c/asm_data_report.txt` lists them: three).
 - **What code walks across.**  A table the code reads across labels is
-  one variable (`LABEL_TYPES`): the first label's type runs over the
-  others, which are names inside it: the chance records of `D_80306344`,
+  one variable: the header declares the first label with a type and
+  count that run over the others, which are names inside it: the chance records of `D_80306344`,
   `D_80306350` and `D_803063D4`, walked into `D_803063E0`, the wheels'
   words and bytes (62740's `D_803ED398`...), the barges' (83910's
   `D_803F8748`...) and the visibility task with its stack (5FD50's
@@ -1804,7 +1799,7 @@ the intro story ran about 3% slower than `--deterministic` here.
   from the microcode's own data in RDRAM (`D_8030EB90 + 0xD0`).
 - **The command lists.**  An `Acmd` is `abi.h`'s two `uintptr_t` words,
   as a `Gfx` is: 8 bytes where pointers are 4, 16 in the LP64 builds
-  (`port_layout()`'s `ACMD_SIZE`, which `aspmain.c` steps by).  An
+  (`sizeof(Gfx)`, which `aspmain.c` steps by).  An
   address argument is the pointer, as wide as the word (`abi.h`'s macros
   take it as a pointer-wide integer): libaudio passes its state, delay
   lines and ROM DMA buffers to them directly, `OutStage.dram` is a
@@ -2027,8 +2022,8 @@ interface between them.
   `PORT_RDP_SCALE` is set (see "Timing").
 - **Commands and addresses.**  A command is two words, `gbi.h`'s `Gwords`
   (`uintptr_t`s): the N64's 8 bytes where pointers are 4, and 16 where
-  they are 8, which the host reads as `HostGfx`, two pointer-wide words
-  (`host_game_types.h`).  The renderer takes the size from `sizeof(Gfx)`
+  they are 8, which the host reads as the game's `Gfx` (`GfxCmd`,
+  `gfx.h`).  The renderer takes the size from `sizeof(Gfx)`
   (`gfx_cmd`: the interpreter, the HUD's scan, the texture rectangle's two
   extra commands, the model icons), and every address it holds, the
   segment table's entries, the images, a vertex load's, the TMEM sources
@@ -2064,7 +2059,7 @@ interface between them.
   * sizeof(Gfx)` for a list at `B`, which is right for an end and for the
   offset one past a list that two logos have, and leaves an offset below
   `B` (into the header) alone.  The readers (`LEVEL_PTR`, `MODEL_PTR`,
-  `VMODEL_PTR`, the terrain's, `B_SECTION`) stay as they were.
+  `VMODEL_PTR`, the terrain's, buildings.h's `B_SECTION`) stay as they were.
   `static_data`'s second list, `D_01000038`, is five commands after
   `D_01000010` in the port's units.  The C's static lists in `.data`
   are initializers of `Gfx`, whatever its size.  With 8-byte commands the
@@ -2956,7 +2951,7 @@ instead, at the internal resolution (`port/host/micons.c`).
   is all the renderer's: gfx.c reads the three frames' addresses as each
   task starts (on the world map, mode 0x4000, only: elsewhere the front
   end's memory is something else; they are pointers, read as
-  `host_game_vars.h` declares them), skips the quad's two triangles and runs a
+  the game's headers declare them), skips the quad's two triangles and runs a
   list of micons.c's under the game's modelview, the quad's middle (from
   its vertices, in the frame's own buffer) and the scheduler's retrace
   count (`D_803156C4`) moving it on once a frame.  The globe draws
@@ -4201,11 +4196,11 @@ level's status, 8AEE0 the hotrod and the Cyclone Suit, 83910 the barges,
   `M_MOVES`, ...), its sections (`MS_*`, each up to the next), a group's
   looks (`GroupDl`: the conditions on other groups' damage that hide it,
   `GroupCond`, then its two lists, `GroupDls`), the animated textures
-  (`AnimTex`), what a group rests on (`MS_SUPPORTS`), a building's
+  (`AnimTex`), what a group rests on (`B_SUPPORTS`), a building's
   per-group state past objects.h's fields (`B_FALLING`, `B_FALL_T`,
-  `B_SPIN_X..Z`), the effect records' fields (`FX_*`; still read through
-  `FX_W/H/B`, whose halves and bytes native-endian memory keeps at their
-  N64 places), the delayed-damage queue (`DelayedHit`), the smoke, dust and
+  `B_SPIN_X..Z`), the effect records (game/buildings.h's `Effect`, which
+  the host's model conversion puts in host order field by field), the
+  chance tables (`ChanceTables`), the delayed-damage queue (`DelayedHit`), the smoke, dust and
   falling-shadow slots (`Smoke`, `Dust`, `FallShadow`), and in 77E20 the
   target objects (`TargetObj`), the level's group sets (`GroupSet`: each
   holds its building's index in `D_803F4030`, + 1, not its address) and the
@@ -4296,7 +4291,7 @@ charges are the same on every path the TAS takes.
 vehicle.h): 80280's J-Bomb, 8AEE0 (the other hotrod, `STARSKI_`, and the
 Cyclone Suit), 853D0 (Ballista), 88160 (A-Team van), 772A0 (train) and
 83910 (barges) are written as the vehicles agent wrote theirs: the
-`VS_*` accessors, `SET_WHEELS`/`SET_GEARS`, `FRAME_BUF`/`MODEL_AT`, the
+`VS_*` accessors, `SET_WHEELS`/`SET_GEARS`, `FRAME_BUF`/`VMODEL_PTR`, the
 frame's tail an `if` between the bounce (a function in each module) and
 `turn_along_wall`, `PLAYER_FROM`; the van is 86F60's police car with its
 own numbers, the hotrod 72B80's, the suit 6C5E0's Thunderfist with a third
@@ -4372,9 +4367,9 @@ for poll.
 - 5CB60 reads the level file and the models by `LevelHeader`, `Model`
   and `VehicleModel` field (`LEVEL_PTR()`, `MODEL_PTR()`, `VMODEL_PTR()`),
   with structs for the file's records and the tables they become
-  (level_tables.h's `TargetObj` and `LevelLight`, `MovingGroup`/`MovingTri`,
-  `FileVehicle`, `FileCarrier`, `FileBuilding`, `BuildingTri`,
-  `ModelEffect`); 8A080's `CollisionObject`, 60D50's `HeightBox`; 5FD50's
+  (level_tables.h's `TargetObj` and `LevelLight`; the game headers'
+  `SectionGroup`/`SectionTri`, `LevelVehicle`, `LevelCarrier`,
+  `LevelBuilding`, `BuildingTri`, `Effect`); 8A080's `CollisionObject`, 60D50's `HeightBox`; 5FD50's
   `QuadNode`, `TerrainGroup`, `TerrainSpan`, `TexAnim` and the header's
   display lists by index.  Their copies of the same code are helpers
   (`tri_grid`, `load_gz_model`, `tex_load_now`, `highest_box`, 5FD50's

@@ -35,13 +35,6 @@ s32 func_802AA460(s32 x, s32 z, s32 x1, s32 z1, s32 x2, s32 z2, s32 x3, s32 z3);
 REGS(a1, t3, t4, t5, t6)
 void func_802C18D4(s32 a1, s32 x, s32 y, s32 z, s32 t6);
 /* 39050.c's */
-extern s16 D_8036E4C8;
-
-extern s32 D_803EF6DC, D_803EF6E0, D_803EF6E4;
-extern s32 D_802E8BDC;
-extern u8 D_80364412;
-extern u8 D_802C2A5C[];
-extern s32 D_803ED420[16];
 
 void func_802AC6FC(s32 x, s32 y, s32 z, s32 kind, s32 t1);
 
@@ -104,7 +97,7 @@ s32 func_802AC4C4(s32 x, s32 z, s32 x1, s32 z1, s32 x2, s32 z2, s32 x3, s32 z3) 
 
 /* effects at a point (whole units): one of D_802C2A5C's */
 void func_802AC544(s32 x, s32 y, s32 z) {
-    func_802A6274(D_802C2A5C, 0x28488, 0, x << 16, y << 16, z << 16, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    func_802A6274(&D_802C2A5C, 0x28488, 0, x << 16, y << 16, z << 16, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /* effects at a position (<< 5), of kind `kind` (D_802C3FFC) */
@@ -116,11 +109,6 @@ void func_802AC61C(s32 x, s32 y, s32 z, s32 kind, s32 t1) {
 void func_802AC6FC(s32 x, s32 y, s32 z, s32 kind, s32 t1) {
     func_802A6274(D_802C3FFC[kind], t1, 0, x << 11, y << 11, z << 11, 0, 0, 0, 0, 0, 0, 0, 0, 1);
 }
-
-/* an unaligned word, as swl/swr and lwl/lwr move it */
-typedef struct {
-    u32 v;
-} __attribute__((packed)) UnalignedWord;
 
 /* func_802AC7DC: 0xA6 bytes from src, then three words, to dst (0xB2
    bytes).  (The original takes one pointer to the words, a vehicle's x, y

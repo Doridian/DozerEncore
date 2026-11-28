@@ -30,7 +30,6 @@ typedef struct {
     /* 0x28 */ u8 unk28;
 } UnkStruct_802FF150;
 
-extern FrameGame D_02000000;
 
 void func_80295394(s32 *arg0, s32 *arg1, s32 *arg2, s16 *arg3, s16 *arg4, s16 *arg5);
 s16 func_80295924(s16 arg0, s16 arg1, f32 arg2);
@@ -132,13 +131,13 @@ void func_80295120(Gfx **arg0, Frame *arg1) {
         func_802AA6D0(x, y, z, rx, ry, rz, D_802FF0D0[D_8039CA7C], (s32 *)&arg1->game.unk11C0[12]);
         gSPSegment(gfx++, 6, osVirtualToPhysical(D_803BDB04));
         gSPSegment(gfx++, 7, osVirtualToPhysical(D_803BDB00));
-        gSPMatrix(gfx++, &D_02000000.unk11C0[12], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.game.unk11C0[12], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_NOPUSH);
         gDPPipeSync(gfx++);
         gDPSetEnvColor(gfx++, 0, 0, 0, 255);
         gDPSetPrimColor(gfx++, 0, 0, 255, 255, 255, 100);
         gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
         gSPDisplayList(gfx++, osVirtualToPhysical(D_803BDB08));
-        gSPMatrix(gfx++, &D_02000000.unk0[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.game.unk0[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gDPPipeSync(gfx++);
     }
     *arg0 = gfx;

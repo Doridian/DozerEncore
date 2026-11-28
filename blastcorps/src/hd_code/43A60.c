@@ -7,29 +7,7 @@
 #undef TXL2WORDS_4b
 #define TXL2WORDS_4b(txls) ((txls) / 16)
 
-typedef struct UnkStruct_8036EC30 {
-    /* 0x00 */ s16 *unk0;
-    /* 0x04 */ s16 *unk4;
-    /* 0x08 */ s16 *unk8;
-    /* 0x0C */ s32 unkC;
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ u8 unk14;
-    /* 0x15 */ u8 unk15;
-    /* 0x16 */ u8 unk16;
-    /* 0x17 */ u8 unk17;
-    /* 0x18 */ s8 unk18;
-    /* 0x19 */ u8 unk19;
-    /* 0x1A */ u8 unk1A;
-    /* 0x1B */ u8 unk1B;
-    /* 0x1C */ u8 unk1C;
-    /* 0x1D */ u8 unk1D;
-    /* 0x1E */ u8 unk1E;
-    /* 0x1F */ u8 unk1F;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 unk21;
-    /* 0x22 */ u8 unk22;
-} UnkStruct_8036EC30;
+/* UnkStruct_8036EC30: game/game.h */
 
 typedef struct {
     /* 0x00 */ u8 unk0;

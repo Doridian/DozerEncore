@@ -23,46 +23,20 @@
 #include "buildings.h"
 
 /* Skyfall's .bss (asm/data/hd_code/6E200.bss.s) */
-extern Part D_803EDFE0[32];
-extern VS D_803EE2E0;
-extern SndState *D_803EE388;                    /* its boost's sound, while it plays */
-extern s32 D_803EE38C, D_803EE390, D_803EE394;  /* x, y, z */
-extern u8 *D_803EE398;                          /* its model file */
-extern u8 *D_803EE39C;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803EE3A0;
-extern f32 D_803EE3A4;                          /* part 3's lift, 0..1 */
-extern u16 D_803EE3A8;                          /* its turn rate (func_802A7FD8) */
-extern u16 D_803EE3AA;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s16 D_803EE3AC;                          /* the dust's size after a boost */
-extern u8 D_803EE3AE;                           /* frames until the next sparks */
-extern u8 D_803EE3AF;                           /* part 2's lever, 0..100 */
-extern s8 D_803EE3B0;                           /* turning to D_803EE3AA */
-extern u8 D_803EE3B2;                           /* frames without the throttle or the boost after a hit */
-extern u8 D_803EE3B3;                           /* boosting */
-
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80364A69;
-extern u16 D_803F7840;                          /* (Ramdozer's speed at its frame's start; 0 here) */
-extern u8 D_80305D00[];                         /* Skyfall's parts' collision (56040's func_8029A800) */
-extern u8 D_802C2314[];                         /* the flame's part record (56040's list) */
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-extern u8 D_802C37C0[];                         /* the boost's effect record */
 
 static void skyfall_frame(void);
 REGS()
 void func_802B30B0(void);
 REGS(gp)
-void func_802B37B0(VS *vs);
+void func_802B37B0(VehicleState *vs);
 REGS(gp)
-void func_802B3C68(VS *vs);
+void func_802B3C68(VehicleState *vs);
 REGS(gp)
-void func_802B3E40(VS *vs);
+void func_802B3E40(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802B3F78(VS *vs);
+s32 func_802B3F78(VehicleState *vs);
 REGS(gp)
-void func_802B3FF0(VS *vs);
+void func_802B3FF0(VehicleState *vs);
 
 
 /* ---- Skyfall -------------------------------------------------------------- */
@@ -104,8 +78,8 @@ void func_802B3FF0(VS *vs);
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802B29C0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EE2E0;
+void func_802B29C0(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EE2E0;
     s32 avg;
 
     SKY_MODEL = model;
@@ -144,7 +118,7 @@ void func_802B29C0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803EE3AE = 0;
     D_803EE3B0 = 0;
     D_803EE388 = NULL;
-    func_8029C354(VEHICLE_BUGGY, MODEL_AT(SKY_MODEL, 4), MODEL_AT(SKY_MODEL, 8), SKYFALL_SCALE);
+    func_8029C354(VEHICLE_BUGGY, VMODEL_PTR(SKY_MODEL, unk0[1]), VMODEL_PTR(SKY_MODEL, unk0[2]), SKYFALL_SCALE);
     func_80258230(VEHICLE_BUGGY, 0x50, 0x1F, 0x1F);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -156,7 +130,7 @@ void func_802B29C0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's: the player gets in: the doors shut, the flame out */
 void func_802B2D7C(void) {
-    Part *p = SKY;
+    Anim *p = SKY;
 
     VS_TURNING(&D_803EE2E0) = 0;
     func_802A039C(1, 0, p);
@@ -171,10 +145,10 @@ void func_802B2D7C(void) {
     func_802A03D4(3, 0, p);
     func_802A040C(3, 1, p);
     func_802A0290(3, -1, p);
-    func_802A05D0(D_802C2314, 0);
-    func_802A05F8(D_802C2314, 0);
-    func_802A0620(D_802C2314, 0);
-    func_802A0508(D_802C2314, -1);
+    func_802A05D0(&D_802C2314, 0);
+    func_802A05F8(&D_802C2314, 0);
+    func_802A0620(&D_802C2314, 0);
+    func_802A0508(&D_802C2314, -1);
     D_8036444C = 0xD48;
     D_80364450 = 0x3E8;
     func_802C4310(0x8C);
@@ -194,7 +168,7 @@ void func_802B2F54(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802B2FA0(void) {
-    VS *vs = &D_803EE2E0;
+    VehicleState *vs = &D_803EE2E0;
 
     func_802A9A60(VS_WHEELS(vs), SKY_Y, SKY_X, SKY_Z, VS_WHEEL_H(vs), &SKY_Y, (s16 *)&VS_HEADING(vs), VEHICLE_BUGGY,
                   vs, 0);
@@ -211,7 +185,7 @@ void func_802B30B0(void) {
 /* hit something: back to where it was at the frame's start (and its
    vertices), the throttle off a while, the speed turned round and halved
    (at least `min` before) */
-static void bounce_back(VS *vs, Part *parts, s32 *x, s32 *y, s32 *z, u8 *buf0, u8 *buf1, u8 *off_frames, s32 min) {
+static void bounce_back(VehicleState *vs, Anim *parts, s32 *x, s32 *y, s32 *z, u8 *buf0, u8 *buf1, u8 *off_frames, s32 min) {
     s32 v;
 
     func_802A768C(parts, x, y, z, (u32 *)OTHER_BUF(buf0, buf1), (u32 *)FRAME_BUF(buf0, buf1), 0x800, vs);
@@ -228,7 +202,7 @@ static void bounce_back(VS *vs, Part *parts, s32 *x, s32 *y, s32 *z, u8 *buf0, u
 
 /* each frame */
 static void skyfall_frame(void) {
-    VS *vs = &D_803EE2E0;
+    VehicleState *vs = &D_803EE2E0;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -295,8 +269,8 @@ void func_802B327C(void) {
    flame and effect; otherwise the fuel comes back and the speed above
    SKYFALL_TOP_SPEED goes. */
 REGS(gp)
-void func_802B37B0(VS *vs) {
-    Part *p = SKY;
+void func_802B37B0(VehicleState *vs) {
+    Anim *p = SKY;
     s32 s;
 
     if (D_803EE3AE != 0) {
@@ -304,8 +278,8 @@ void func_802B37B0(VS *vs) {
     } else if (VS_TURNING(vs) != 0) {
         D_803EE3AE = 1;
         if (func_802A5ED0() < 0xF) {
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_BUGGY, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_BUGGY, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_BUGGY, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_BUGGY, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         }
     }
     D_803EE3A4 = pad_lift(vs, D_803EE3A4, 10);
@@ -327,8 +301,8 @@ void func_802B37B0(VS *vs) {
             D_803EE3B3 = 1;
             func_80260650(D_80367738, 0x8D, &D_803EE388);
         }
-        func_802A05A4(D_802C2314, 1, 0.0f);
-        func_802A6274(D_802C37C0, 0x186A0, 1, VEHICLE_BUGGY, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0);
+        func_802A05A4(&D_802C2314, 1, 0.0f);
+        func_802A6274(&D_802C37C0, 0x186A0, 1, VEHICLE_BUGGY, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0);
         s = VS_SPEED(vs);
         VS_SPEED(vs) = s < BOOST_TOP_SPEED ? s + BOOST_ACCEL : BOOST_TOP_SPEED;
         func_802B3C68(vs);
@@ -340,7 +314,7 @@ void func_802B37B0(VS *vs) {
     }
     D_803EE3AC = BOOST_DUST;
     D_803EE3B3 = 0;
-    func_802A05A4(D_802C2314, 0, 0.0f);
+    func_802A05A4(&D_802C2314, 0, 0.0f);
     s = VS_SPEED(vs);
     if (s > SKYFALL_TOP_SPEED) {
         s -= BOOST_SLOW;
@@ -359,7 +333,7 @@ void func_802B37B0(VS *vs) {
    with its back wheel down: while turning, or while boosting (shrinking
    after D_803EE3AC's) */
 REGS(gp)
-void func_802B3C68(VS *vs) {
+void func_802B3C68(VehicleState *vs) {
     s32 size;
 
     if (VS_TURNING(vs) != 0) {
@@ -379,26 +353,27 @@ void func_802B3C68(VS *vs) {
 
 /* Skyfall's matrix, its vertices and its collision */
 REGS(gp)
-void func_802B3E40(VS *vs) {
-    u8 *model = SKY_MODEL, *buf = FRAME_BUF(SKY_BUF0, SKY_BUF1);
+void func_802B3E40(VehicleState *vs) {
+    VehicleModel *model = SKY_MODEL;
+    u8 *buf = FRAME_BUF(SKY_BUF0, SKY_BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(SKY_X, SKY_Y, SKY_Z, SKYFALL_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(SKY_X, SKY_Y, SKY_Z, VEHICLE_BUGGY, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_BUGGY, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(SKY_X, SKY_Y, SKY_Z, VEHICLE_BUGGY, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_BUGGY, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over SKYFALL_STEER_DIV, or over
    SKYFALL_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802B3F78(VS *vs) {
+s32 func_802B3F78(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? SKYFALL_STEER_DIV_AIR : SKYFALL_STEER_DIV));
 }
 
 /* the physics' settings for Skyfall: gravity, how its wheels land, and
    its turn rate (a slide with B or Z going forward, A going back) */
 REGS(gp)
-void func_802B3FF0(VS *vs) {
+void func_802B3FF0(VehicleState *vs) {
     D_803EBBF4 = D_803EBBF0 * SKYFALL_GRAVITY;
     D_803ED3F6 = SKYFALL_BOUNCE_MIN;
     D_803ED3F7 = SKYFALL_BOUNCE_DIV;
@@ -433,36 +408,20 @@ void func_802B40D4(u8 *src) {
 /* ---- Ramdozer ------------------------------------------------------------- */
 
 /* Ramdozer's .bss */
-extern Part D_803EE3C0[32];
-extern VS D_803EE6C0;
-extern s32 D_803EE768, D_803EE76C, D_803EE770;  /* x, y, z */
-extern u8 *D_803EE774;                          /* its model file */
-extern u8 *D_803EE778;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803EE77C;
-extern f32 D_803EE780;                          /* part 2's (the blade's) lift, 0..1 */
-extern u16 D_803EE784;                          /* its turn rate (func_802A7FD8) */
-extern u16 D_803EE786;                          /* the heading it turns to against a wall (D_803A7425) */
-extern u8 D_803EE788;                           /* frames until the next sparks */
-extern s8 D_803EE789;                           /* turning to D_803EE786 */
-extern u8 D_803EE78A;                           /* frames without the throttle after a hit */
-
-extern u8 D_80305D10[];                         /* Ramdozer's parts' collision (56040's func_8029A800) */
-extern u8 D_802C2190[], D_802C21A4[];           /* its tracks' part records (56040's list) */
-extern u8 D_802C21B8[];                         /* part 3's */
 
 static void ramdozer_frame(void);
 REGS()
 void func_802B47D4(void);
 REGS(gp)
-void func_802B4EF8(VS *vs);
+void func_802B4EF8(VehicleState *vs);
 REGS(gp)
-void func_802B54EC(VS *vs);
+void func_802B54EC(VehicleState *vs);
 REGS(gp)
-void func_802B568C(VS *vs);
+void func_802B568C(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802B57C4(VS *vs);
+s32 func_802B57C4(VehicleState *vs);
 REGS(gp)
-void func_802B5814(VS *vs);
+void func_802B5814(VehicleState *vs);
 
 #define RAM D_803EE3C0
 #define RAM_X D_803EE768
@@ -489,7 +448,7 @@ void func_802B5814(VS *vs);
 #define RAMDOZER_BOUNCE_DIV 4           /* ... at the speed over this */
 
 /* part i's state: func_802A04BC's first result */
-static s32 part_state(s32 i, Part *parts) {
+static s32 part_state(s32 i, Anim *parts) {
     s32 f11, f12, f14, fC, fE, f13;
     f32 f4;
 
@@ -499,8 +458,8 @@ static s32 part_state(s32 i, Part *parts) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802B4100(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EE6C0;
+void func_802B4100(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EE6C0;
     s32 avg;
 
     RAM_MODEL = model;
@@ -536,7 +495,7 @@ void func_802B4100(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803EE788 = 0;
     D_803F7840 = 0;
     D_803EE780 = 0.5f;
-    func_8029C354(VEHICLE_BULLDOZER, MODEL_AT(RAM_MODEL, 4), MODEL_AT(RAM_MODEL, 8), RAMDOZER_SCALE);
+    func_8029C354(VEHICLE_BULLDOZER, VMODEL_PTR(RAM_MODEL, unk0[1]), VMODEL_PTR(RAM_MODEL, unk0[2]), RAMDOZER_SCALE);
     func_80258230(VEHICLE_BULLDOZER, 0x96, 0x32, 0x32);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -547,22 +506,22 @@ void func_802B4100(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's: the player gets in: its parts back as they start */
 void func_802B448C(void) {
-    Part *p = RAM;
+    Anim *p = RAM;
 
     VS_TURNING(&D_803EE6C0) = 0;
     func_802A03D4(1, 0, p);
-    func_802A05D0(D_802C2190, 0);
-    func_802A05F8(D_802C2190, 0);
-    func_802A0620(D_802C2190, 0);
-    func_802A0508(D_802C2190, -1);
-    func_802A05D0(D_802C21A4, 0);
-    func_802A05F8(D_802C21A4, 0);
-    func_802A0620(D_802C21A4, 0);
-    func_802A0508(D_802C21A4, -1);
-    func_802A05D0(D_802C21B8, 0);
-    func_802A05F8(D_802C21B8, 0);
-    func_802A0620(D_802C21B8, 0);
-    func_802A0508(D_802C21B8, -1);
+    func_802A05D0(&D_802C2190, 0);
+    func_802A05F8(&D_802C2190, 0);
+    func_802A0620(&D_802C2190, 0);
+    func_802A0508(&D_802C2190, -1);
+    func_802A05D0(&D_802C21A4, 0);
+    func_802A05F8(&D_802C21A4, 0);
+    func_802A0620(&D_802C21A4, 0);
+    func_802A0508(&D_802C21A4, -1);
+    func_802A05D0(&D_802C21B8, 0);
+    func_802A05F8(&D_802C21B8, 0);
+    func_802A0620(&D_802C21B8, 0);
+    func_802A0508(&D_802C21B8, -1);
     func_802A039C(2, 0, p);
     func_802A03D4(2, 0, p);
     func_802A040C(2, 1, p);
@@ -582,13 +541,13 @@ void func_802B4658(void) {
     VS_SPEED(&D_803EE6C0) = 0;
     func_802A7764((u32 *)RAM_BUF0, (u32 *)RAM_BUF1, 0x800);
     func_802C444C();
-    func_802A05D0(D_802C2190, 0);
-    func_802A05D0(D_802C21A4, 0);
+    func_802A05D0(&D_802C2190, 0);
+    func_802A05D0(&D_802C21A4, 0);
 }
 
 /* hd.c's: put back on the ground where it is */
 void func_802B46C4(void) {
-    VS *vs = &D_803EE6C0;
+    VehicleState *vs = &D_803EE6C0;
 
     func_802A9A60(VS_WHEELS(vs), RAM_Y, RAM_X, RAM_Z, VS_WHEEL_H(vs), &RAM_Y, (s16 *)&VS_HEADING(vs),
                   VEHICLE_BULLDOZER, vs, 0);
@@ -605,7 +564,7 @@ void func_802B47D4(void) {
 /* pushed back by something: back to where it was at the frame's start
    (and its vertices), the throttle off for RAMDOZER_HIT_FRAMES, the speed
    turned round (0x3E..0x7D forward, 0x2D..0x5A back, before) */
-static void ramdozer_bounce(VS *vs) {
+static void ramdozer_bounce(VehicleState *vs) {
     s32 v;
 
     D_803EE789 = 0;
@@ -629,7 +588,7 @@ static void ramdozer_bounce(VS *vs) {
 
 /* each frame */
 static void ramdozer_frame(void) {
-    VS *vs = &D_803EE6C0;
+    VehicleState *vs = &D_803EE6C0;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -697,8 +656,8 @@ void func_802B49AC(void) {
    from the heading; and part 1 (with a sound) once while it turns along a
    wall. */
 REGS(gp)
-void func_802B4EF8(VS *vs) {
-    Part *p = RAM;
+void func_802B4EF8(VehicleState *vs) {
+    Anim *p = RAM;
     s32 s;
 
     func_802B54EC(vs);
@@ -707,35 +666,35 @@ void func_802B4EF8(VS *vs) {
     } else if (VS_TURNING(vs) != 0) {
         D_803EE788 = 1;
         if (func_802A5ED0() < 0xE)
-            func_802A6274(D_802C2954, 0x30D40, 1, VEHICLE_BULLDOZER, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x30D40, 1, VEHICLE_BULLDOZER, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
     }
     /* starting off (stopped at the last frame's start, moving now) */
     if (D_803F7840 == 0 && VS_SPEED(vs) != 0) {
         func_80260650(D_80367738, 0xA, NULL);
-        func_802A6274(D_802C2954, 0x1D4C0, 1, VEHICLE_BULLDOZER, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+        func_802A6274(&D_802C2954, 0x1D4C0, 1, VEHICLE_BULLDOZER, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
     }
     D_803EE780 = pad_lift(vs, D_803EE780, 0x1E);
     func_802A0360(2, 0, p, D_803EE780);
     /* the tracks */
     s = VS_SPEED(vs);
     if (s != 0) {
-        func_802A05F8(D_802C2190, s < 0 ? 1 : 0);
-        func_802A05F8(D_802C21A4, s < 0 ? 1 : 0);
+        func_802A05F8(&D_802C2190, s < 0 ? 1 : 0);
+        func_802A05F8(&D_802C21A4, s < 0 ? 1 : 0);
         s = (u32)iabs(s) >> 1;
-        func_802A05D0(D_802C2190, s);
-        func_802A05D0(D_802C21A4, s);
+        func_802A05D0(&D_802C2190, s);
+        func_802A05D0(&D_802C21A4, s);
         func_802C4584((u32)s >> 2);
     } else {
         /* standing: turning on the spot with the stick, the tracks opposite */
-        func_802A05F8(D_802C2190, STICK_X >= 0 ? 0 : 1);
-        func_802A05F8(D_802C21A4, STICK_X >= 0 ? 1 : 0);
-        func_802A05D0(D_802C2190, iabs(STICK_X));
-        func_802A05D0(D_802C21A4, iabs(STICK_X));
+        func_802A05F8(&D_802C2190, STICK_X >= 0 ? 0 : 1);
+        func_802A05F8(&D_802C21A4, STICK_X >= 0 ? 1 : 0);
+        func_802A05D0(&D_802C2190, iabs(STICK_X));
+        func_802A05D0(&D_802C21A4, iabs(STICK_X));
     }
     /* part 3 from the heading (0x355..0x8AA) */
     s = (u16)VS_HEADING(vs);
     s = s >= 0x355 && s < 0x8AB ? s - 0x355 : 0;
-    func_802A05A4(D_802C21B8, (u32)s / 0x4C, 0.0f);
+    func_802A05A4(&D_802C21B8, (u32)s / 0x4C, 0.0f);
     if (D_803EE789 != 0 && part_state(1, p) != 1) {
         func_802A039C(1, 9, p);
         func_802A040C(1, 1, p);
@@ -747,7 +706,7 @@ void func_802B4EF8(VS *vs) {
 /* dust behind it while turning on soft ground (grip under 3, not the
    static triangles) with its back wheel down */
 REGS(gp)
-void func_802B54EC(VS *vs) {
+void func_802B54EC(VehicleState *vs) {
     if (VS_TURNING(vs) != 0 && VS_AIRBORNE(vs)[2] != 1 && VS_GRIP(vs) < 3 && VS_ON_STATIC(vs) == 0)
         func_8027BE7C(3, VS_WHEEL_H(vs)[6], 0x190, -0x12C, -0x190, -0x12C, RAM_X, RAM_Z, VS_MOVE_HEADING(vs), 5, 0x32,
                       0x32, 0);
@@ -755,26 +714,27 @@ void func_802B54EC(VS *vs) {
 
 /* Ramdozer's matrix, its vertices and its collision */
 REGS(gp)
-void func_802B568C(VS *vs) {
-    u8 *model = RAM_MODEL, *buf = FRAME_BUF(RAM_BUF0, RAM_BUF1);
+void func_802B568C(VehicleState *vs) {
+    VehicleModel *model = RAM_MODEL;
+    u8 *buf = FRAME_BUF(RAM_BUF0, RAM_BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(RAM_X, RAM_Y, RAM_Z, RAMDOZER_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(RAM_X, RAM_Y, RAM_Z, VEHICLE_BULLDOZER, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_BULLDOZER, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(RAM_X, RAM_Y, RAM_Z, VEHICLE_BULLDOZER, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_BULLDOZER, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: RAMDOZER_STEER, or RAMDOZER_STEER_AIR with a wheel
    in the air */
 REGS(gp -> s3)
-s32 func_802B57C4(VS *vs) {
+s32 func_802B57C4(VehicleState *vs) {
     return ANY_AIRBORNE(vs) ? RAMDOZER_STEER_AIR : RAMDOZER_STEER;
 }
 
 /* the physics' settings for Ramdozer: gravity, how its wheels land, and
    its turn rate (slower with B or Z) */
 REGS(gp)
-void func_802B5814(VS *vs) {
+void func_802B5814(VehicleState *vs) {
     D_803EBBF4 = D_803EBBF0 * RAMDOZER_GRAVITY;
     D_803ED3F6 = RAMDOZER_BOUNCE_MIN;
     D_803ED3F7 = RAMDOZER_BOUNCE_DIV;

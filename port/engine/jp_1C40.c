@@ -16,37 +16,10 @@
 
 #ifdef VERSION_JP
 
-typedef struct {
-    /* 0x00 */ char *unk0[4];
-} UnkStruct_80208358; /* size = 0x10 */
-
-extern UnkStruct_80208358 D_80208358;
-extern UnkStruct_80208358 D_80208368;
-extern u16 D_802082D0_jp[];
-extern u16 D_802082E4_jp[];
-extern u16 D_802082F8_jp[];
-extern u16 D_8020830C_jp[];
-extern u16 D_80208320_jp[];
-extern u16 D_8020832C_jp[];
-extern u16 D_80208330_jp[];
-extern u16 D_80208340_jp[];
-extern u16 D_80208348_jp[];
 /* (jp's line: the second of D_802155A0's 0x300 bytes, 1C40.c's, which
    is all the C defines there) */
-extern u8 D_802155A0[];
 #define D_802156A0 ((u16 *)(D_802155A0 + 0x100))
 extern u16 D_803041B8[];
-extern u8 D_80365060[];
-extern s32 D_80215458;
-extern s16 D_802154D2;
-extern s16 D_802154D4;
-extern s32 D_802154DC;
-extern f32 D_802154E0;
-extern s32 D_802154EC;
-extern s32 D_80215508[];
-extern u8 D_802155A0[];
-extern u8 D_8021592E;
-extern u16 D_80215930[6];
 
 /* the players' menu's scroller for player arg0 (4: none): its name, the
    medals, its money and rank; arg1 or no player, the faster scroll */
@@ -163,10 +136,6 @@ done:
 out:
 }
 
-extern char D_80215470[];
-extern u8 D_80215902[];
-extern s16 D_80215910[];
-extern u8 D_80215914;
 
 /* the medal screen's cups (two players: the two of them) and, for one, the
    time to beat for the next medal, with its shadow */

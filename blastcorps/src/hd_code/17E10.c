@@ -10,8 +10,6 @@
 Gfx *func_8025D2B4(Gfx *gfx, Frame *arg1, s32 *arg2);
 void func_8025E1E0(Gfx **gfxp);
 
-/* Segment 2 base and three ROM addresses, reached through relocations. */
-extern Mtx D_02000000[];
 extern u8 D_00487050[];
 extern u8 D_00489E70[];
 extern u8 D_0048F5A0[];
@@ -165,8 +163,8 @@ Gfx *func_8025C878(Gfx *arg0, Frame *arg1, u8 arg2, s32 *arg3) {
         if (D_80358060 > D_80366A04) {
             if (sp68 < D_80366BBC + 0x78) {
                 gDPPipeSync(gfx++);
-                gSPMatrix(gfx++, &D_02000000[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-                gSPMatrix(gfx++, &D_02000000[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+                gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+                gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
                 gDPSetRenderMode(gfx++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
                 gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
                 gSPSetGeometryMode(gfx++, G_SHADE | G_SHADING_SMOOTH);
@@ -430,9 +428,9 @@ void func_8025E1E0(Gfx **gfxp) {
     Gfx *gfx;
 
     gfx = *gfxp;
-    gSPMatrix(gfx++, &D_02000000[2], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-    gSPMatrix(gfx++, &D_02000000[5], G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
-    gSPMatrix(gfx++, &D_02000000[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.buf.mtx[2], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.buf.mtx[5], G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     func_8024FC2C(&gfx, 0);
     func_8024FC2C(&gfx, 1);
     func_8024FC2C(&gfx, 2);
@@ -572,8 +570,8 @@ void func_8025E67C(Gfx **gfxp, Frame *arg1, u8 arg2) {
                         func_80260650(D_80367738, 0x32, NULL);
                         D_80366BC5 = 1;
                     }
-                    gSPMatrix(gfx++, &D_02000000[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-                    gSPMatrix(gfx++, &D_02000000[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+                    gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+                    gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
                     gDPPipeSync(gfx++);
                     gDPSetRenderMode(gfx++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
                     gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);

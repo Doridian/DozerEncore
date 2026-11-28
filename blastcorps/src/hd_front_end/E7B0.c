@@ -35,7 +35,6 @@ extern char D_8020FF70[];
 extern u8 D_80365060[];
 extern u8 D_8021A7D0[];
 extern u8 D_8021A8F0;
-extern u8 D_8039C4B8[0x40];
 extern s32 D_802FA264;
 #ifdef VERSION_EU
 extern u8 D_80366F70_eu; /* the language: which of text, text2, text3 */
@@ -65,7 +64,7 @@ s32 D_80218D28;
 OSThread D_80218D30;
 SchedClient D_80218EE0;
 s32 D_80218EF0;
-u8 D_80218EF8[0x1000];
+u64 D_80218EF8[0x1000 / sizeof(u64)]; /* pfsHandler's stack */
 OSMesgQueue D_80219EF8;
 OSMesg D_80219F10[8];
 OSMesgQueue D_80219F30;
@@ -76,7 +75,7 @@ s32 D_80219F88;
 #ifdef VERSION_JP
 char D_80219F90[0x40];
 char D_80219FB0[0x40];
-u8 D_80219F00_jp[0x40];
+u16 D_80219F00_jp[0x20]; /* func_801F7410's u16 text (port/engine/jp_E7B0.c) */
 #else
 char D_80219F90[0x20];
 char D_80219FB0[0x20];
@@ -128,7 +127,7 @@ void func_801F57B0(void) {
     s32 sp24;
 
     sp24 = 0xDE0;
-    osCreateThread(&D_80218D30, 2, func_801F58E8, NULL, D_80218EF8 + 0x1000, 0xB);
+    osCreateThread(&D_80218D30, 2, func_801F58E8, NULL, &D_80218EF8[0x1000 / sizeof(u64)], 0xB);
     osCreateMesgQueue(&D_80219EF8, D_80219F10, 8);
     osCreateMesgQueue(&D_80219F30, D_80219F48, 1);
     osCreateMesgQueue(&D_80219F50, D_80219F68, 8);
@@ -656,25 +655,25 @@ s32 func_801F6CA4(u8 arg0, u8 arg1, u8 arg2) {
     }
     sp24 = (sp28 << 6) + 0x880;
     if (arg2 == 1) {
-        func_801F75A4(D_8039C4B8, 0x40);
+        func_801F75A4(D_8039C4B8.bits, sizeof(D_8039C4B8));
     }
     if (D_802E8BF8 != 0) {
         for (sp2C = sp24; sp2C < sp24 + 0x40; sp2C++) {
             if (arg2 == 1) {
-                D_8039B6B0[sp2C] = D_8039C4B8[sp2C - sp24];
+                D_8039B6B0[sp2C] = D_8039C4B8.bits[sp2C - sp24];
             } else {
-                D_8039C4B8[sp2C - sp24] = D_8039B6B0[sp2C];
+                D_8039C4B8.bits[sp2C - sp24] = D_8039B6B0[sp2C];
             }
         }
     } else {
         sp30 = osPfsFindFile(&D_8039B630, PAK_COMPANY_CODE, PAK_GAME_CODE, D_8020C000, D_8020C014, &D_8039B698[arg0]);
         sp34 = sp30;
         if (sp30 == 0) {
-            sp34 = osPfsReadWriteFile(&D_8039B630, D_8039B698[arg0], arg2, sp24, 0x40, D_8039C4B8);
+            sp34 = osPfsReadWriteFile(&D_8039B630, D_8039B698[arg0], arg2, sp24, 0x40, D_8039C4B8.bits);
         }
     }
     if (sp34 == 0 && arg2 == 0) {
-        sp34 = func_801F76E4(D_8039C4B8, 0x40);
+        sp34 = func_801F76E4(D_8039C4B8.bits, sizeof(D_8039C4B8));
     }
     return sp34;
 }
@@ -722,19 +721,11 @@ s32 func_801F6F18(void) {
             if (sp34 < 9) {
                 sprintf(D_80218740[sp44], "%s ", D_80218740[sp44]);
             }
-            /* (in the port, D_8020C488 as what it is: the text of D_8020C070[37] on) */
+            /* (the N64 reaches entry 37's text through a symbol of its own there, D_8020C488) */
 #ifdef VERSION_EU
-#ifdef TARGET_PC
             (&D_8020C070[FE_ENTRY(37) + D_80218D28].text)[D_80366F70_eu] = D_80218740[sp44];
 #else
-            (&D_8020C488[D_80218D28].text)[D_80366F70_eu] = D_80218740[sp44];
-#endif
-#else
-#ifdef TARGET_PC
             D_8020C070[FE_ENTRY(37) + D_80218D28].text = D_80218740[sp44];
-#else
-            D_8020C488[D_80218D28].text = D_80218740[sp44];
-#endif
 #endif
             D_80218D28++;
         }

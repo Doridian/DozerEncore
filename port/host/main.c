@@ -544,7 +544,7 @@ static void queue_account(double late_ms, double work_ms, double pms) {
 }
 
 /* the scheduler's retrace count, the game's frame count and the mode */
-#include "host_game_vars.h"
+#include "game.h"
 
 /* PORT_DUMP=N,M,...: the game's memory to game_N.bin (dump.c) at the Nth controller read */
 void host_controller_poll(void) {
@@ -561,7 +561,7 @@ void host_controller_poll(void) {
     polls++;
     host_digest_poll(polls);    /* PORT_DIGEST=FILE: the gameplay digest (digest.c) */
     if (pace)
-        fprintf(pace, "%u,%u,%u,%016llX,%llu\n", polls, SCHED_FRAMECOUNT,
+        fprintf(pace, "%u,%u,%u,%016llX,%llu\n", polls, D_80315440.frameCount,
                 (uint32_t)D_80358064, (unsigned long long)D_80364A90,
                 (unsigned long long)host_audio_samples());
     if (!spec)

@@ -15,14 +15,14 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "host_game_types.h"
+#include "game.h"
 #include "port.h"
 
 /* ---- display-list commands and the addresses in them ---------------------------
  *
  * A command is the N64 side's Gfx: two words, w0 (the opcode and its
  * fields) and w1 (a field, or an address), each as wide as a pointer
- * (HostGfx, host_game_types.h; port/src/layout.c checks it is the Gfx).
+ * (gbi.h's Gwords).
  * An address word is a host pointer, or a segmented address: a word with
  * the segment tag (GFX_SEG_TAG, gbi.h's G_SEGTAG, bit 0: the N64 side sets
  * it on every segmented address, which no pointer a list holds has) is a
@@ -32,7 +32,7 @@
  * the segment table's entries) is a host pointer, as an integer: GfxAddr.
  * gfx_addr() makes one of a command's word. */
 typedef uintptr_t GfxAddr;
-typedef HostGfx GfxCmd;
+typedef Gfx GfxCmd;
 #define GFX_SEG_TAG 1u
 extern int gfx_strict;          /* PORT_GFX_STRICT=1: a malformed list is fatal (gfx.c) */
 int gfx_strict_known(const void *p);    /* strict mode: could a list hold this pointer? */
@@ -40,8 +40,15 @@ void gfx_init(void);            /* reads PORT_GFX_STRICT (idempotent) */
 
 /* a command of the renderer's own (micons.c) */
 static inline void gfx_put(GfxCmd *c, uintptr_t w0, uintptr_t w1) {
-    c->w0 = w0;
-    c->w1 = w1;
+    c->words.w0 = w0;
+    c->words.w1 = w1;
+}
+/* element k (0..15) of an Mtx's integer part, 16 + k of its fraction: the
+   halves are s16 pairs in its words, element k's word k / 2's high half for
+   even k, its low half for odd (port/src/gu.c) */
+static inline uint16_t gfx_mtx_half(const Mtx *m, int k) {
+    uint32_t w = (uint32_t)m->m[(k >> 1) >> 2][(k >> 1) & 3];
+    return (uint16_t)(w >> ((k & 1) ? 0 : 16));
 }
 /* A word of a list (or an audio command) that is a segmented address, not
    a pointer: the one place that decides it (gfx_addr, aspmain.c's ram).

@@ -5,15 +5,6 @@
 #include "game/player.h"
 #include "functions.h"
 
-typedef struct {
-#ifdef VERSION_EU
-    /* 0x0 */ u8 *unk0[3];            /* eu: English, German, French (NULL) */
-    /* 0xC */ u16 *unk4;              /* eu: NULL */
-#else
-    /* 0x0 */ u8 *unk0;
-    /* 0x4 */ u16 *unk4;
-#endif
-} UnkStruct_802FF188; /* size = 0x8, eu 0x10 */
 
 extern u8 D_8039CAB6;
 
@@ -458,36 +449,27 @@ UnkStruct_802FF188 D_802FF188[7][20] = {
 };
 /*
  * Window 21's selectable rows, per D_8039CAD0 (0 ends a short row): func_802979E0
- * flags the entries listed and starts the cursor on the first.  Two tables,
- * the second at 0x24 (D_802FF60C): us and eu use only the first, jp reads the
- * rows from the second and the cursor from the first.
+ * flags the entries listed and starts the cursor on the first.  Two tables:
+ * us and eu use only the first, jp reads the rows from the second and the
+ * cursor from the first.
  */
-typedef struct {
-    /* 0x00 */ u8 unk0[7][5];
-    /* 0x23 */ u8 pad23;
-    /* 0x24 */ u8 unk24[7][5];
-} UnkStruct_802FF5E8; /* size = 0x47 */
-
-UnkStruct_802FF5E8 D_802FF5E8 = {
-    {
-        { 0x01, 0x05, 0x09, 0x0D, 0x00 },
-        { 0x01, 0x05, 0x09, 0x0E, 0x00 },
-        { 0x01, 0x05, 0x08, 0x0C, 0x00 },
-        { 0x01, 0x05, 0x09, 0x0C, 0x0F },
-        { 0x01, 0x05, 0x09, 0x0D, 0x11 },
-        { 0x01, 0x05, 0x09, 0x0D, 0x00 },
-        { 0x01, 0x05, 0x09, 0x0D, 0x11 },
-    },
-    0x00,
-    {
-        { 0x01, 0x05, 0x09, 0x0D, 0x00 },
-        { 0x01, 0x05, 0x09, 0x0D, 0x00 },
-        { 0x01, 0x05, 0x09, 0x0C, 0x00 },
-        { 0x01, 0x05, 0x08, 0x0B, 0x0E },
-        { 0x01, 0x05, 0x09, 0x0D, 0x11 },
-        { 0x01, 0x05, 0x09, 0x00, 0x00 },
-        { 0x01, 0x05, 0x09, 0x0D, 0x00 },
-    },
+u8 D_802FF5E8[7][5] = {
+    { 0x01, 0x05, 0x09, 0x0D, 0x00 },
+    { 0x01, 0x05, 0x09, 0x0E, 0x00 },
+    { 0x01, 0x05, 0x08, 0x0C, 0x00 },
+    { 0x01, 0x05, 0x09, 0x0C, 0x0F },
+    { 0x01, 0x05, 0x09, 0x0D, 0x11 },
+    { 0x01, 0x05, 0x09, 0x0D, 0x00 },
+    { 0x01, 0x05, 0x09, 0x0D, 0x11 },
+};
+u8 D_802FF60C[7][5] = {
+    { 0x01, 0x05, 0x09, 0x0D, 0x00 },
+    { 0x01, 0x05, 0x09, 0x0D, 0x00 },
+    { 0x01, 0x05, 0x09, 0x0C, 0x00 },
+    { 0x01, 0x05, 0x08, 0x0B, 0x0E },
+    { 0x01, 0x05, 0x09, 0x0D, 0x11 },
+    { 0x01, 0x05, 0x09, 0x00, 0x00 },
+    { 0x01, 0x05, 0x09, 0x0D, 0x00 },
 };
 
 /* .bss, 0x8039CAD0-0x8039CAE0 (tools/bss_c.py) */
@@ -549,9 +531,9 @@ void func_802979E0(u8 arg0) {
             /* a full row (5 entries) has no 0 after it: once all 5 are
                found, look no further (the N64 reads the next row's first
                byte, or the pad after the last row, which never match) */
-            if (sp34 < sizeof(D_802FF5E8.unk0[0]) && D_802FF5E8.unk0[D_8039CAD0][sp34] == sp3C) {
+            if (sp34 < sizeof(D_802FF5E8[0]) && D_802FF5E8[D_8039CAD0][sp34] == sp3C) {
 #else
-            if (D_802FF5E8.unk0[D_8039CAD0][sp34] == sp3C) {
+            if (D_802FF5E8[D_8039CAD0][sp34] == sp3C) {
 #endif
                 sp48->flags |= 1;
                 sp34++;
@@ -584,9 +566,9 @@ void func_802979E0(u8 arg0) {
     sp48->unk1A = 0;
     sp48->unk16 = (u8)sp48->unk1A;
     sp44 = &D_802F49F4[sp48->unk14];
-    sp48->unk1A = func_80272C5C((u16 *)sp44->unk6, 0, sp44->unk4, sp44->unk2C, sp44->unk2D | 4, 1.0f);
+    sp48->unk1A = func_80272C5C(sp44->unk6, 0, sp44->unk4, sp44->unk2C, sp44->unk2D | 4, 1.0f);
     sp4C->count = sp30 + 1;
-    sp4C->unk18 = D_802FF5E8.unk0[D_8039CAD0][0];
+    sp4C->unk18 = D_802FF5E8[D_8039CAD0][0];
     if (func_80297EF8(arg0) == 0) {
         sp43--;
     }
@@ -603,7 +585,7 @@ void func_802979E0(u8 arg0) {
 #endif
 
 void func_80297ECC(void) {
-    D_802F8BDC[21].unk18 = D_802FF5E8.unk0[D_8039CAD0][0];
+    D_802F8BDC[21].unk18 = D_802FF5E8[D_8039CAD0][0];
 }
 
 u8 func_80297EF8(u8 arg0) {

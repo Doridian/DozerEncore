@@ -30,10 +30,6 @@
 
 #define DMEM_BASE 0x5C0
 
-enum {
-    A_SPNOOP, A_ADPCM, A_CLEARBUFF, A_ENVMIXER, A_LOADBUFF, A_RESAMPLE, A_SAVEBUFF, A_SEGMENT,
-    A_SETBUFF, A_SETVOL, A_DMEMMOVE, A_LOADADPCM, A_MIXER, A_INTERLEAVE, A_POLEF, A_SETLOOP,
-};
 #define F_INIT 0x01
 #define F_LOOP 0x02      /* A_ADPCM */
 #define F_LEFT 0x02      /* A_SETVOL */
@@ -108,7 +104,7 @@ static void dmem_copy(uint32_t d, uint32_t s, uint32_t n) {
 }
 
 /* A command is the N64 side's Acmd (abi.h): two words, each as wide as a
-   pointer (HostGfx, as gfx.h's display lists).  An address in one is a
+   pointer (a Gfx, as gfx.h's display lists).  An address in one is a
    segment's plus an offset where it has the segment tag (gfx.h's
    gfx_segmented; libaudio makes none: its one segment, 0, is 0), else a
    host pointer. */
@@ -372,12 +368,12 @@ static void polef(int flags, int16_t gain, uintptr_t state) {
 
 /* ---- the task ----------------------------------------------------------------- */
 
-static void audio_task(const HostGfx *cmd, uint32_t data_size, const uint8_t *ucode_data) {
+static void audio_task(const Gfx *cmd, uint32_t data_size, const uint8_t *ucode_data) {
     resample_lut = ucode_data + 0xD0;
     for (int k = 0; k < 64 * 4; k++)
         taps[k / 4][k % 4] = (int16_t)port_be16(resample_lut + 2 * k);
-    for (uint32_t off = 0; off + sizeof(HostGfx) <= data_size; off += sizeof(HostGfx)) {
-        uintptr_t w0a = cmd[off / sizeof(HostGfx)].w0, w1a = cmd[off / sizeof(HostGfx)].w1;
+    for (uint32_t off = 0; off + sizeof(Gfx) <= data_size; off += sizeof(Gfx)) {
+        uintptr_t w0a = cmd[off / sizeof(Gfx)].words.w0, w1a = cmd[off / sizeof(Gfx)].words.w1;
         uint32_t w0 = (uint32_t)w0a, w1 = (uint32_t)w1a;
         int op = w0 >> 24, flags = (w0 >> 16) & 0xFF;
         if (acmd_strict && ((uint64_t)w0a >> 32 || op > A_SETLOOP))

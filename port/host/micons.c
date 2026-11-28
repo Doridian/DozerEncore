@@ -250,23 +250,23 @@ typedef struct {
     uint8_t *solid;                     /* ... a vehicle's opaque pass uses (not its rotors' discs) */
     uint32_t npos;
     int slot[16];                       /* (the RSP's vertex buffer, while finding those) */
-} Model;
+} IconModel;
 
 /* n vertices from s (the ROM's bytes) at off, and their box into m */
-static void put_vertices(Model *m, uint32_t off, const uint8_t *s, uint32_t n) {
+static void put_vertices(IconModel *m, uint32_t off, const uint8_t *s, uint32_t n) {
     m->pos = malloc(n * sizeof *m->pos);
     m->used = calloc(n ? n : 1, 1);
     m->npos = m->pos && m->used ? n : 0;
     for (int k = 0; k < 16; k++)
         m->slot[k] = -1;
     for (uint32_t k = 0; k < n; k++, s += 16) {
-        HostVtx *d = (HostVtx *)mem(off + 16 * k);
+        Vtx *d = (Vtx *)mem(off + 16 * k);
         for (int j = 0; j < 3; j++)
-            d->ob[j] = (int16_t)rd16(s + 2 * j);
-        d->flag = rd16(s + 6);
-        d->tc[0] = (int16_t)rd16(s + 8);
-        d->tc[1] = (int16_t)rd16(s + 10);
-        memcpy(d->cn, s + 12, 4);
+            d->v.ob[j] = (int16_t)rd16(s + 2 * j);
+        d->v.flag = rd16(s + 6);
+        d->v.tc[0] = (int16_t)rd16(s + 8);
+        d->v.tc[1] = (int16_t)rd16(s + 10);
+        memcpy(d->v.cn, s + 12, 4);
         for (int j = 0; j < 3; j++)
             if (m->npos)
                 m->pos[k][j] = (int16_t)rd16(s + 2 * j);
@@ -275,7 +275,7 @@ static void put_vertices(Model *m, uint32_t off, const uint8_t *s, uint32_t n) {
 
 /* a command of the model's as drawn: the vertices its triangles use (the
    vertices at segment seg's base) */
-static void mark_used(Model *m, int seg, uint32_t w0, uint32_t w1) {
+static void mark_used(IconModel *m, int seg, uint32_t w0, uint32_t w1) {
     uint8_t op = w0 >> 24;
     if (op == 0x04 && (int)((w1 >> 24) & 15) == seg) {
         int n = ((w0 >> 20) & 0xF) + 1, v0 = (w0 >> 16) & 0xF;
@@ -291,7 +291,7 @@ static void mark_used(Model *m, int seg, uint32_t w0, uint32_t w1) {
 }
 
 /* the box of the vertices drawn (all of them if none is known to be) */
-static void model_box(Model *m) {
+static void model_box(IconModel *m) {
     int any = 0;
     for (uint32_t k = 0; k < m->npos; k++)
         any |= m->used[k];
@@ -319,7 +319,7 @@ static void model_box(Model *m) {
    pass-1 piece.  But not the shadow on the ground the pass-1 piece starts
    with (fans in the shade's colour, G_CC_SHADE), which the picture's own
    shadow stands for here. */
-static void load_building(Model *m, int i) {
+static void load_building(IconModel *m, int i) {
     uint32_t ts, te;
     const uint8_t *rom = host_rom();
     if (!seg_named("model_table", &ts, &te))
@@ -409,7 +409,7 @@ static void load_building(Model *m, int i) {
    the parts at rest, the root too, the view being the modelview), and
    two passes, opaque and translucent (func_801E7598, the vehicle select
    screen, draws them so) */
-static void load_vehicle(Model *m, const char *name) {
+static void load_vehicle(IconModel *m, const char *name) {
     char dname[64];
     uint32_t ms, me, ds, de;
     snprintf(dname, sizeof dname, "%s_dl", name);
@@ -447,7 +447,7 @@ static void load_vehicle(Model *m, const char *name) {
     static const uint32_t ident[16] = { 0x00010000, 0, 1, 0, 0, 0x00010000, 0, 1 };  /* (an Mtx's words) */
     for (uint32_t o = rest; o + 64 <= total; o += 64)
         for (int k = 0; k < 16; k++)
-            ((HostMtx *)mem(m->mtx + o))->m[k / 4][k % 4] = (int32_t)ident[k];
+            ((Mtx *)mem(m->mtx + o))->m[k / 4][k % 4] = (int32_t)ident[k];
     /* the display list, in each variant, whole (its passes end in their
        own G_ENDDL and reach nothing outside it) */
     uint32_t n = (dl1 - dl0) & ~7u;
@@ -491,7 +491,7 @@ typedef struct {
     int16_t building;                   /* the model table's model, or -1: */
     const char *vehicle;                /* the vehicle's model file */
     int16_t yaw, pitch;                 /* the view, in degrees, as the picture has it */
-    Model model;
+    IconModel model;
     int tried;
 } Spec;
 
@@ -540,7 +540,7 @@ static int spec_of(int tex) {
     return -1;
 }
 
-static Model *spec_model(int s) {
+static IconModel *spec_model(int s) {
     Spec *p = &specs[s];
     if (!p->tried) {
         p->tried = 1;
@@ -629,7 +629,7 @@ int micons_lookup(GfxAddr addr) {
 
 /* m (row vectors, as the RSP's) into an Mtx at off */
 static void put_mtx(uint32_t off, float m[4][4]) {
-    int32_t *w = &((HostMtx *)mem(off))->m[0][0];
+    int32_t *w = &((Mtx *)mem(off))->m[0][0];
     for (int k = 0; k < 16; k += 2) {
         int32_t a = (int32_t)lroundf(m[k / 4][k % 4] * 65536.0f), b = (int32_t)lroundf(m[k / 4][k % 4 + 1] * 65536.0f);
         w[k / 2] = (int32_t)((uint32_t)(a & 0xFFFF0000) | ((uint32_t)b >> 16));
@@ -650,7 +650,7 @@ static uint32_t ring_alloc(uint32_t n) {
    projected so, at most 15 of them), one flat polygon, so that it is as
    dark everywhere as the picture's shadow was */
 #define SHADOW_MAX 15
-static int shadow_hull(const Model *m, const uint8_t *use, const float rot[3][3], float dx, float dz,
+static int shadow_hull(const IconModel *m, const uint8_t *use, const float rot[3][3], float dx, float dz,
                        int16_t out[SHADOW_MAX][3]) {
     if (m->npos < 3)
         return 0;
@@ -728,7 +728,7 @@ static int shadow_hull(const Model *m, const uint8_t *use, const float rot[3][3]
    picture's alpha prim[3], and its shadow in colour shadow (or none) */
 static GfxAddr draw_list(int s, const float r[4], const uint8_t prim[4], const uint8_t *shadow, GfxAddr cimg,
                          int cimg_siz, int cimg_w, GfxAddr zimg, const int sc[4]) {
-    Model *m = spec_model(s);
+    IconModel *m = spec_model(s);
     if (!m)
         return 0;
     Spec *sp = &specs[s];
@@ -778,7 +778,7 @@ static GfxAddr draw_list(int s, const float r[4], const uint8_t prim[4], const u
     float pm[4][4] = { { 2 / w, 0, 0, 0 }, { 0, 2 / h, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } };
     put_mtx(proj, pm);
     put_mtx(mv, mvm);
-    HostViewport *vpt = (HostViewport *)mem(vp);
+    Vp_t *vpt = (Vp_t *)mem(vp);
     vpt->vscale[0] = (int16_t)lroundf(w * 2);
     vpt->vscale[1] = (int16_t)lroundf(h * 2);
     vpt->vscale[2] = 0x1FF;
@@ -840,13 +840,13 @@ static GfxAddr draw_list(int s, const float r[4], const uint8_t prim[4], const u
         /* blended over what is there, untextured, in the shadow's colour,
            without the z-buffer (the model then covers it) */
         for (int i = 0; i < nh; i++) {
-            HostVtx *q = (HostVtx *)mem(sv + 16 * i);
+            Vtx *q = (Vtx *)mem(sv + 16 * i);
             for (int j = 0; j < 3; j++)
-                q->ob[j] = (int16_t)hull[i][j];
-            q->flag = 0;
-            q->tc[0] = q->tc[1] = 0;
-            q->cn[0] = q->cn[1] = q->cn[2] = 0;
-            q->cn[3] = 0xFF;
+                q->v.ob[j] = (int16_t)hull[i][j];
+            q->v.flag = 0;
+            q->v.tc[0] = q->v.tc[1] = 0;
+            q->v.cn[0] = q->v.cn[1] = q->v.cn[2] = 0;
+            q->v.cn[3] = 0xFF;
         }
         dl_cmd(&d, 0xB7000000u, 0x4u | 0x200u);
         dl_cmd(&d, 0xB6000000u, 0x1u | 0x3000u);
@@ -945,7 +945,7 @@ GfxAddr micons_part(int h, float x0, float y0, float x1, float y1, int shadow, c
 #define GLOBE_RADIUS 250.0f             /* the globe's (its shadow a little above) */
 #define GLOBE_SHADOW 0x60               /* its shadow's alpha */
 
-#include "host_game_vars.h"
+#include "game.h"
 
 static Spec chopper = { { 0, 0 }, -1, "chopper", 0, 0, { 0 }, 0 };
 
@@ -982,7 +982,7 @@ static void flatten3(float v[3], const float u[3]) {
    56040.c's func_8029E5AC makes them from straight keys, the rest matrix
    times the key's scale, rotations about z, y and x (the short way round)
    and translation, times the second rest matrix */
-static void pose(const Model *m, uint32_t buf, int a, float u) {
+static void pose(const IconModel *m, uint32_t buf, int a, float u) {
     const uint8_t *f = m->file;
     uint32_t len = m->flen, rest = m->blk + 8;
     if (!f || len < 0x14)
@@ -1152,10 +1152,10 @@ GfxAddr micons_globe(const float c[3], const float mv[4][4], int first, uint8_t 
         if (!chopper.model.ok)
             host_log("model-icons: no model for the world map's chopper\n");
     }
-    Model *m = &chopper.model;
+    IconModel *m = &chopper.model;
     if (!m->ok || dot3(c, c) < 1)
         return 0;
-    uint32_t now = SCHED_FRAMECOUNT;
+    uint32_t now = D_80315440.frameCount;
     float dt = (float)(uint32_t)(now - globe.clock);
     if (globe.live && dt > 120)                     /* (back on the map after a while) */
         globe.live = 0;
@@ -1257,13 +1257,13 @@ GfxAddr micons_globe(const float c[3], const float mv[4][4], int first, uint8_t 
         /* (as draw_list's: blended over the globe, untextured, no z) */
         put_mtx(smv, sfull);
         for (int i = 0; i < nhull; i++) {
-            HostVtx *q = (HostVtx *)mem(sv + 16 * i);
+            Vtx *q = (Vtx *)mem(sv + 16 * i);
             for (int j = 0; j < 3; j++)
-                q->ob[j] = (int16_t)hull[i][j];
-            q->flag = 0;
-            q->tc[0] = q->tc[1] = 0;
-            q->cn[0] = q->cn[1] = q->cn[2] = 0;
-            q->cn[3] = 0xFF;
+                q->v.ob[j] = (int16_t)hull[i][j];
+            q->v.flag = 0;
+            q->v.tc[0] = q->v.tc[1] = 0;
+            q->v.cn[0] = q->v.cn[1] = q->v.cn[2] = 0;
+            q->v.cn[3] = 0xFF;
         }
         dl_cmd(&d, 0xB6000000u, 0xFFFFFFFFu);
         dl_cmd(&d, 0xB7000000u, 0x4u | 0x200u);

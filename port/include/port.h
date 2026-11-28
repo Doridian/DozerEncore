@@ -9,8 +9,8 @@
  * "Host side": port/host/ (SDL, files, fibers, the renderer).  Built
  * normally.
  *
- * The host reads the game's variables and structures as the game's C
- * declares them (host/host_game_vars.h, host_game_types.h); what stays the
+ * The host reads the game's variables and structures through the game's own
+ * headers (host/game.h), built with the same compiler and ABI; what stays the
  * N64's bytes (the ROM file, texels, framebuffers, the audio microcode's
  * DMEM) is read big-endian: port_rd32 for the ROM's, port_be32 for the
  * RDP's and the AI's.
@@ -81,79 +81,6 @@ static inline void port_wle16(void *p, uint16_t v) {
     b[0] = v; b[1] = v >> 8;
 }
 
-/* ---- the game's layouts, as the host reads them ------------------------ */
-
-/* What the host reads inside the game's bigger structures (port/host/
-   digest.c, host_game_vars.h, gfx.c) that host_game_types.h doesn't spell
-   out: port/src/layout.c's sizeof and offsetof, by the N64 side's own
-   compiler, so right whatever the host's pointer size (a struct with
-   pointers has its fields move with it).  The host doesn't include the
-   game's headers: it asks for a number by its name here (host_layout). */
-enum PortLayout {
-    PORT_LAYOUT_VEHICLE_SIZE,           /* Vehicle (game/vehicle.h) */
-    PORT_LAYOUT_VEHICLE_TYPE,
-    PORT_LAYOUT_VSTATE_SIZE,            /* VehicleState */
-    PORT_LAYOUT_VSTATE_HEADING,         /* unk4C */
-    PORT_LAYOUT_VSTATE_HEADING2,        /* unk4E */
-    PORT_LAYOUT_VSTATE_SPEED,           /* unk76 */
-    PORT_LAYOUT_BUILDING_SIZE,          /* Building (game/objects.h) */
-    PORT_LAYOUT_BUILDING_X,
-    PORT_LAYOUT_BUILDING_Y,
-    PORT_LAYOUT_BUILDING_Z,
-    PORT_LAYOUT_BUILDING_GROUPS,        /* unkE9 */
-    PORT_LAYOUT_BUILDING_GONE,          /* unkEA */
-    PORT_LAYOUT_BUILDING_DAMAGE,        /* damage[] */
-    PORT_LAYOUT_TNT_SIZE,               /* TntCrate */
-    PORT_LAYOUT_TNT_X,
-    PORT_LAYOUT_TNT_Y,
-    PORT_LAYOUT_TNT_Z,
-    PORT_LAYOUT_TNT_TIMER,
-    PORT_LAYOUT_TNT_ACTIVE,
-    PORT_LAYOUT_BLOCK_SIZE,             /* Block */
-    PORT_LAYOUT_BLOCK_X,
-    PORT_LAYOUT_BLOCK_Y,
-    PORT_LAYOUT_BLOCK_Z,
-    PORT_LAYOUT_BLOCK_IN_HOLE,          /* unk11 */
-    PORT_LAYOUT_AMMOBOX_SIZE,           /* AmmoBox */
-    PORT_LAYOUT_AMMOBOX_COLLECTED,
-    PORT_LAYOUT_RDU_SIZE,               /* Rdu (game/level.h) */
-    PORT_LAYOUT_RDU_COLLECTED,
-    PORT_LAYOUT_STATS_IP,               /* LevelStats (game/level.h) */
-    PORT_LAYOUT_STATS_TC,
-    PORT_LAYOUT_STATS_BD,
-    PORT_LAYOUT_STATS_CR,
-    PORT_LAYOUT_STATS_COIN,
-    PORT_LAYOUT_STATS_RT,
-    PORT_LAYOUT_SCHED_UNK280,           /* Sched (game/sched.h): the level's retraces */
-    PORT_LAYOUT_SCHED_FRAMECOUNT,       /* the retraces */
-    PORT_LAYOUT_FRAME_SIZE,             /* Frame (game/frame.h): segment 2's buffer */
-    /* the bytes of the variables the host names that are arrays of game structures, or one (the
-       game dump's: host/dump.c) */
-    PORT_LAYOUT_BYTES_SCHED,            /* D_80315440 */
-    PORT_LAYOUT_BYTES_STATS,            /* D_8036EA70 */
-    PORT_LAYOUT_BYTES_VEHICLES,         /* D_80364460 */
-    PORT_LAYOUT_BYTES_BUILDINGS,        /* D_803F4030 */
-    PORT_LAYOUT_BYTES_TNT,              /* D_8039B070 */
-    PORT_LAYOUT_BYTES_BLOCKS,           /* D_8039C550 */
-    PORT_LAYOUT_BYTES_AMMOBOXES,        /* D_8039AF00 */
-    PORT_LAYOUT_BYTES_FRAMES,           /* D_803156F8 */
-    PORT_LAYOUT_COUNT
-};
-/* the N64 side's number (port/src/layout.c); 0 for an id it doesn't know */
-uint32_t port_layout(unsigned id);
-/* the host's copy, made at the first use (in each file that asks: one call
-   into the N64 side per entry, once) */
-static inline uint32_t host_layout(enum PortLayout id) {
-    static uint32_t v[PORT_LAYOUT_COUNT];
-    static int got;
-    unsigned i;
-    if (!got) {
-        for (i = 0; i < PORT_LAYOUT_COUNT; i++)
-            v[i] = port_layout(i);
-        got = 1;
-    }
-    return v[id];
-}
 /* a word of a display list that is a pointer into one of the names that
    are segment addresses (D_02000000...: src/segments.c's proxies) as that
    segmented address, tagged; any other word as it is */

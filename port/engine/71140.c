@@ -18,21 +18,6 @@
 #include "buildings.h"
 
 /* the truck's .bss (asm/data/hd_code/71140.bss.s) */
-extern Part D_803EE790[32];
-extern VS D_803EEA90;
-extern s32 D_803EEB38, D_803EEB3C, D_803EEB40;  /* x, y, z */
-extern u8 *D_803EEB44;                          /* its model file */
-extern u8 *D_803EEB48;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803EEB4C;
-extern f32 D_803EEB50;                          /* the suspension, 0..1 (0.5 level) */
-extern f32 D_803EEB54;                          /* the bed's tilt, 0..1 (0.5 level) */
-extern u16 D_803EEB58;                          /* its turn rate (slower with L or R) */
-extern u16 D_803EEB5A;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s16 D_803EEB5C;                          /* the heading the wheels turn from */
-extern u8 D_803EEB5E;                           /* frames until the next sparks */
-extern u8 D_803EEB5F;                           /* the cab's lean, 0..100 */
-extern s8 D_803EEB60;                           /* turning to it */
-extern s8 D_803EEB61;                           /* a sound to play this frame, or -1 */
 
 #define PARTS D_803EE790
 #define X D_803EEB38
@@ -42,37 +27,26 @@ extern s8 D_803EEB61;                           /* a sound to play this frame, o
 #define BUF0 D_803EEB48
 #define BUF1 D_803EEB4C
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern s32 D_80364AA8;
-extern f32 D_80364414;                          /* the camera's heading, degrees */
-extern u8 D_80305D20[];                         /* its parts' collision (56040's func_8029A800) */
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-extern u8 D_802C2208[], D_802C226C[];           /* the front wheels (56040's list) */
-extern u16 D_8036E4C8;
-extern u8 D_803BE738;
-
 /* 77E20's: an object moved by (dx, dz) */
 REGS(v0, a2, a3, t0)
 void func_802BD99C(Building *b, s32 dx, s32 dy, s32 dz);
 
 void func_802B60BC(void);
 REGS(gp)
-void func_802B69F8(VS *vs);
+void func_802B69F8(VehicleState *vs);
 REGS(gp)
-void func_802B6C28(VS *vs);
+void func_802B6C28(VehicleState *vs);
 REGS(gp)
-void func_802B7030(VS *vs);
+void func_802B7030(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802B7168(VS *vs);
+s32 func_802B7168(VehicleState *vs);
 REGS(gp, s2 -> f2)
-f32 func_802B71DC(VS *vs, s32 up);
+f32 func_802B71DC(VehicleState *vs, s32 up);
 void func_802B7240(void);
 REGS(v0, v1, a0)
 void func_802AC284(s32 *x, s32 *y, s32 *z);
 REGS(v0, v1, a0, a1, t8, gp)
-void func_802AC2A4(s32 x, s32 y, s32 z, u8 *a1, s32 type, VS *vs);
+void func_802AC2A4(s32 x, s32 y, s32 z, u8 *a1, s32 type, VehicleState *vs);
 
 
 /* ---- the truck's numbers (a frame, where it's per frame) ----------------- */
@@ -103,9 +77,9 @@ static s32 camera_turn(s32 h) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802B5900(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EEA90;
-    Part *p = PARTS;
+void func_802B5900(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EEA90;
+    Anim *p = PARTS;
     s32 avg, h;
 
     MODEL = model;
@@ -140,7 +114,7 @@ void func_802B5900(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803EEB5F = 50;
     D_803EEB50 = 0.5f;
     D_803EEB54 = 0.5f;
-    func_8029C354(VEHICLE_TRUCK, MODEL_AT(model, 4), MODEL_AT(model, 8), TRUCK_SCALE);
+    func_8029C354(VEHICLE_TRUCK, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), TRUCK_SCALE);
     func_80258230(VEHICLE_TRUCK, 0x64, 0x2D, 0x2D);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -155,7 +129,7 @@ void func_802B5900(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's: the player gets in: the bed and wheels reset */
 void func_802B5CD8(void) {
-    Part *p = PARTS;
+    Anim *p = PARTS;
 
     VS_TURNING(&D_803EEA90) = 0;
     func_802A039C(1, 0, p);
@@ -175,14 +149,14 @@ void func_802B5CD8(void) {
     func_802A03D4(5, 0, p);
     func_802A040C(5, 1, p);
     func_802A0290(5, -1, p);
-    func_802A05D0(D_802C2208, 0);
-    func_802A05F8(D_802C2208, 0);
-    func_802A0620(D_802C2208, 0);
-    func_802A0508(D_802C2208, -1);
-    func_802A05D0(D_802C226C, 0);
-    func_802A05F8(D_802C226C, 0);
-    func_802A0620(D_802C226C, 0);
-    func_802A0508(D_802C226C, -1);
+    func_802A05D0(&D_802C2208, 0);
+    func_802A05F8(&D_802C2208, 0);
+    func_802A0620(&D_802C2208, 0);
+    func_802A0508(&D_802C2208, -1);
+    func_802A05D0(&D_802C226C, 0);
+    func_802A05F8(&D_802C226C, 0);
+    func_802A0620(&D_802C226C, 0);
+    func_802A0508(&D_802C226C, -1);
     D_8036444C = 0xD48;
     D_80364450 = 0x12C;
     func_802C4310(5);
@@ -202,7 +176,7 @@ void func_802B5F60(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802B5FAC(void) {
-    VS *vs = &D_803EEA90;
+    VehicleState *vs = &D_803EEA90;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_TRUCK, vs, 0);
     func_802B7030(vs);
@@ -217,7 +191,7 @@ void func_802B60BC(void) {
 /* hit something: back to where it was at the frame's start (and its
    vertices), the speed turned round and halved (at least
    TRUCK_HIT_MIN_SPEED before) */
-static void truck_bounce(VS *vs) {
+static void truck_bounce(VehicleState *vs) {
     s32 v;
 
     D_803EEB60 = 0;
@@ -236,7 +210,7 @@ static void truck_bounce(VS *vs) {
 
 /* each frame */
 void func_802B6294(void) {
-    VS *vs = &D_803EEA90;
+    VehicleState *vs = &D_803EEA90;
     s32 step = 0, x, z, rate_i, turn;
     f32 rate;
 
@@ -277,7 +251,7 @@ void func_802B6294(void) {
     } else if (VS_TURNING(vs) != 0) {
         D_803EEB5E = 1;
         if (func_802A5ED0() < 4)
-            func_802A6274(D_802C2954, 0x30D40, 1, VEHICLE_TRUCK, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x30D40, 1, VEHICLE_TRUCK, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
     }
     func_802AC284(&X, &Y, &Z);
     func_802B7030(vs);
@@ -316,7 +290,7 @@ void func_802B6294(void) {
    static triangles) with its back wheel down, thrown to the side the bed
    tilts to */
 REGS(gp)
-void func_802B69F8(VS *vs) {
+void func_802B69F8(VehicleState *vs) {
     f32 f;
     s32 t, left, right;
 
@@ -341,8 +315,8 @@ void func_802B69F8(VS *vs) {
    unless near the top speed, or back to level; the wheels spin with the
    speed; the cab leans with PAD_LEFT/PAD_RIGHT; and the engine's sound. */
 REGS(gp)
-void func_802B6C28(VS *vs) {
-    Part *p = PARTS;
+void func_802B6C28(VehicleState *vs) {
+    Anim *p = PARTS;
     s32 a, s, t;
     f32 f, g;
 
@@ -356,8 +330,8 @@ void func_802B6C28(VS *vs) {
     if (a >= ANGLE_HALF)
         a -= ANGLE_HALF;
     a = (u32)a / 0x55;
-    func_802A05A4(D_802C2208, a, 0.0f);
-    func_802A05A4(D_802C226C, a, 0.0f);
+    func_802A05A4(&D_802C2208, a, 0.0f);
+    func_802A05A4(&D_802C226C, a, 0.0f);
     /* the bed */
     f = D_803EEB54;
     if (PAD_LEFT != 0) {
@@ -393,25 +367,26 @@ void func_802B6C28(VS *vs) {
 
 /* the truck's matrix, its vertices and its collision */
 REGS(gp)
-void func_802B7030(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802B7030(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, TRUCK_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(X, Y, Z, VEHICLE_TRUCK, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_TRUCK, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(X, Y, Z, VEHICLE_TRUCK, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_TRUCK, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over TRUCK_STEER_DIV, or over
    TRUCK_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802B7168(VS *vs) {
+s32 func_802B7168(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? TRUCK_STEER_DIV_AIR : TRUCK_STEER_DIV));
 }
 
 /* the bed's tilt limit at this speed: 0.5 -/+ |speed| / 240 / 2 */
 REGS(gp, s2 -> f2)
-f32 func_802B71DC(VS *vs, s32 up) {
+f32 func_802B71DC(VehicleState *vs, s32 up) {
     f32 f;
 
     f = (f32)iabs(VS_SPEED(vs)) / 240.0f * 0.5f;
@@ -449,7 +424,7 @@ void func_802AC284(s32 *x, s32 *y, s32 *z) {
    buildings', and whatever it carries (the hit list's pairs) thrown far
    off, with a sound; with D_8036E4C8 clear, the level lost instead */
 REGS(v0, v1, a0, a1, t8, gp)
-void func_802AC2A4(s32 x, s32 y, s32 z, u8 *a1, s32 type, VS *vs) {
+void func_802AC2A4(s32 x, s32 y, s32 z, u8 *a1, s32 type, VehicleState *vs) {
     HitPair *q;
     Building *o;
     s32 dx, dz;

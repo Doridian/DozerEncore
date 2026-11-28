@@ -12,16 +12,6 @@
 #include "buildings.h"
 
 /* the Sideswipe's .bss (asm/data/hd_code/6B4A0.bss.s) */
-extern Part D_803ED840[32];
-extern VS D_803EDB40;
-extern s32 D_803EDBE8, D_803EDBEC, D_803EDBF0;  /* x, y, z */
-extern u8 *D_803EDBF4;                          /* its model file */
-extern u8 *D_803EDBF8;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803EDBFC;
-extern u16 D_803EDC02;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s8 D_803EDC04;                           /* turning to it */
-extern u8 D_803EDC05;                           /* the rams' extension, 0..100 */
-extern u8 D_803EDC06;                           /* frames until the rams can fire again */
 
 #define PARTS D_803ED840
 #define X D_803EDBE8
@@ -31,22 +21,14 @@ extern u8 D_803EDC06;                           /* frames until the rams can fir
 #define BUF0 D_803EDBF8
 #define BUF1 D_803EDBFC
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80364A6D;
-extern u8 D_80305CE0[];                         /* its parts' collision (56040's func_8029A800) */
-extern s32 D_802E8BE8;
-extern u8 D_802C2390[];                         /* the rams' part record (56040's list) */
-
 void func_802B03B0(void);
 REGS(gp)
-void func_802B07DC(VS *vs);
+void func_802B07DC(VehicleState *vs);
 void func_802B0AAC(void);
 REGS(gp)
-void func_802B0B3C(VS *vs);
+void func_802B0B3C(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802B0C74(VS *vs);
+s32 func_802B0C74(VehicleState *vs);
 void func_802B0CE8(void);
 
 /* ---- the Sideswipe's numbers (a frame, where it's per frame) ------------- */
@@ -69,7 +51,7 @@ void func_802B0CE8(void);
 #define RAMS_SHAKE_FRAMES 10            /* the screen's shake when the rams hit (D_802E8BE4) */
 
 /* part i's state: func_802A04BC's first result */
-static s32 part_state(s32 i, Part *parts) {
+static s32 part_state(s32 i, Anim *parts) {
     s32 f11, f12, f14, fC, fE, f13;
     f32 f4;
 
@@ -79,8 +61,8 @@ static s32 part_state(s32 i, Part *parts) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802AFC60(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EDB40;
+void func_802AFC60(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EDB40;
     s32 avg;
 
     MODEL = model;
@@ -113,7 +95,7 @@ void func_802AFC60(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     func_802A0290(0, 1, PARTS);
     func_8029E558(PARTS, BUF1, BUF0);
     SET_GEARS(vs, -0xB4, 0, 5, 0, 0x3C, 5, 0x3C, 0x64, 4, 0x64, 0xB4, 3, 0xB4, 0xDC, 2);
-    func_8029C354(VEHICLE_SIDESWIPE, MODEL_AT(model, 4), MODEL_AT(model, 8), SIDESWIPE_SCALE);
+    func_8029C354(VEHICLE_SIDESWIPE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), SIDESWIPE_SCALE);
     func_80258230(VEHICLE_SIDESWIPE, 0x96, 0x3C, 0x3C);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -125,7 +107,7 @@ void func_802AFC60(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's (and 17210.c's): the player gets in: the rams back in */
 void func_802AFFD4(void) {
-    Part *p = PARTS;
+    Anim *p = PARTS;
 
     VS_TURNING(&D_803EDB40) = 0;
     func_802A039C(1, 0, p);
@@ -147,10 +129,10 @@ void func_802AFFD4(void) {
     func_802A03D4(2, 0, p);
     func_802A040C(2, 1, p);
     func_802A0290(2, -1, p);
-    func_802A05D0(D_802C2390, 100);
-    func_802A05F8(D_802C2390, 0);
-    func_802A0620(D_802C2390, 1);
-    func_802A0508(D_802C2390, -1);
+    func_802A05D0(&D_802C2390, 100);
+    func_802A05F8(&D_802C2390, 0);
+    func_802A0620(&D_802C2390, 1);
+    func_802A0508(&D_802C2390, -1);
     D_8036444C = 0xD48;
     D_80364450 = 0x12C;
     func_802C4310(0x36);
@@ -174,7 +156,7 @@ void func_802B0254(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802B02A0(void) {
-    VS *vs = &D_803EDB40;
+    VehicleState *vs = &D_803EDB40;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_SIDESWIPE, vs, 0);
     func_802B0B3C(vs);
@@ -188,7 +170,7 @@ void func_802B03B0(void) {
 
 /* each frame */
 void func_802B03F4(void) {
-    VS *vs = &D_803EDB40;
+    VehicleState *vs = &D_803EDB40;
     s32 step = 0, x, z, rate_i, turn;
     f32 rate;
 
@@ -234,8 +216,8 @@ void func_802B03F4(void) {
    them while the hydraulics last), their extension with the d-pad, the
    wheels' spin with the speed, and the engine's sound */
 REGS(gp)
-void func_802B07DC(VS *vs) {
-    Part *p = PARTS;
+void func_802B07DC(VehicleState *vs) {
+    Anim *p = PARTS;
     u32 a;
     s32 s;
 
@@ -276,19 +258,20 @@ void func_802B0AAC(void) {
 
 /* the Sideswipe's matrix, its vertices and its collision */
 REGS(gp)
-void func_802B0B3C(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802B0B3C(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, SIDESWIPE_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(X, Y, Z, VEHICLE_SIDESWIPE, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_SIDESWIPE, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(X, Y, Z, VEHICLE_SIDESWIPE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_SIDESWIPE, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over SIDESWIPE_STEER_DIV, or over
    SIDESWIPE_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802B0C74(VS *vs) {
+s32 func_802B0C74(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? SIDESWIPE_STEER_DIV_AIR : SIDESWIPE_STEER_DIV));
 }
 

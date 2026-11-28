@@ -32,6 +32,7 @@ file with what would be written and fails if it is out of date.
 """
 
 import argparse
+import collections
 import json
 import os
 import re
@@ -72,7 +73,9 @@ VERSION_DEFINE = ["-DVERSION_US_V11"]
 def clang_cmd():
     rd = subprocess.run(["clang", "-print-resource-dir"], capture_output=True, text=True).stdout.strip()
     inc = [os.path.join(ROOT, "port", "include"), BLAST, os.path.join(BLAST, "include"),
-           os.path.join(BLAST, "include", "2.0I"), os.path.join(BLAST, "include", "2.0I", "PR")]
+           os.path.join(BLAST, "include", "2.0I"), os.path.join(BLAST, "include", "2.0I", "PR"),
+           # rom_addrs.h (types.h's ROM() under TARGET_PC): only its names matter here
+           os.path.join(ROOT, "port", "snapshot", "us.v11")]
     return (["clang", "-m32", "-malign-double", "-std=gnu89", "-fsyntax-only", "-nostdinc", "-isystem",
              os.path.join(rd, "include")] + ["-I" + i for i in inc] +
             ["-D_LANGUAGE_C", "-D_FINALROM", "-DTARGET_PC", "-DPORT_GFX_SIZE=8"] + VERSION_DEFINE + ["-D_MIPS_SZLONG=32",
@@ -201,6 +204,8 @@ def classify_type(qt, typedefs):
     dims = re.findall(r"\[(\d+)\]", qt)
     for d in dims:
         count *= int(d)
+    if re.search(r"\[\]", qt):
+        count = 0               # (a flexible array member: as many as the record has)
     base = re.sub(r"\[\d*\]", "", qt).strip()
     base = re.sub(r"\b(const|volatile)\b", "", base).strip()
     if "(" in base:
@@ -235,6 +240,12 @@ def build_types(T):
     for name, td in T.typedefs.items():
         if T.file_of.get(name, "") and "/include/game/" in T.file_of[name] and T._is_record_typedef(name):
             want.add(name)
+    # (and the types of the variables the headers declare: OSIoMesg, ...)
+    for name, (qt, h) in T.vars.items():
+        t = classify_type(qt, T.typedefs)[0]
+        if t not in F_SCALAR_NAMES and t not in ("ptr", "offset", "romoff", "segptr", "gfx", "bytes") and \
+                T._is_record_typedef(t):
+            want.add(t)
     out = {}
     todo = sorted(want)
     seen = set()
@@ -336,37 +347,92 @@ def asm_owned(prog):
 
 def c_placeholders():
     """C definitions tools/bss_c.py wrote for memory no C names: u8 blobs
-    and T x[1] arrays."""
+    and T x[1] arrays that no C (the game's, port/engine's, port/src's)
+    refers to.  A byte array the C indexes is a byte array; one only the
+    asm reaches is still to be typed."""
     out = {}
-    src = os.path.join(BLAST, "src")
-    for d, _, files in os.walk(src):
-        for fn in files:
-            if not fn.endswith(".c"):
-                continue
-            text = open(os.path.join(d, fn)).read()
-            for m in re.finditer(r"^(\w[\w ]*?\*?)\s*\b(D_[0-9A-F]{8})\[(0x[0-9A-Fa-f]+|\d+)\];", text, re.M):
-                t, name, n = m.group(1).strip(), m.group(2), int(m.group(3), 0)
-                if t == "u8" or n == 1:
-                    out[name] = (t, n, os.path.relpath(os.path.join(d, fn), BLAST))
+    texts = {}
+    for top in (os.path.join(BLAST, "src"), os.path.join(ROOT, "port", "engine"), os.path.join(ROOT, "port", "src")):
+        for d, _, files in os.walk(top):
+            for fn in files:
+                if fn.endswith((".c", ".h")):
+                    texts[os.path.join(d, fn)] = open(os.path.join(d, fn)).read()
+    defs = re.compile(r"^(\w[\w ]*?\*?)\s*\b(D_[0-9A-F]{8})\[(0x[0-9A-Fa-f]+|\d+)\];", re.M)
+    for path, text in texts.items():
+        if not path.startswith(os.path.join(BLAST, "src")) or not path.endswith(".c"):
+            continue
+        for m in defs.finditer(text):
+            t, name, n = m.group(1).strip(), m.group(2), int(m.group(3), 0)
+            if t == "u8" or n == 1:
+                out[name] = (t, n, os.path.relpath(path, BLAST))
+    if out:
+        word = re.compile(r"\b(%s)\b" % "|".join(out))
+        used = collections.Counter()
+        for text in texts.values():
+            text = defs.sub("", text)
+            text = re.sub(r"^extern [^;]*;", "", text, flags=re.M)
+            used.update(word.findall(text))
+        out = {k: v for k, v in out.items() if not used[k]}
     return out
 
 
-def data_to_end(owned, name):
-    """the bytes from a data file's label to the file's end"""
+def data_to_end(owned, name, declared=()):
+    """the bytes from a data file's label to the file's end, or to the next
+    label a header declares (a variable of its own)"""
     f = owned.get(name, "")
     if not f.endswith((".data.s", ".rodata.s")):
         return 0
     n, on = 0, False
     for lab, (b, refs) in asm_data_contents({name: f}).items():
+        if on and lab in declared:
+            break
         on = on or lab == name
         if on:
             n += len(b)
     return n
 
 
+HD_CODE_VRAM = 0x802447C0
+
+
+def island_owned(prog, ext):
+    """The header-declared names inside hd_code's pointer-bearing data
+    islands (asm/data/hd_code/<offset>.bin.s: no labels, the N64 link names
+    what the code reads there), by the island they are in."""
+    p = os.path.join(BLAST, "asm", "data", "hd_code")
+    spans = []
+    for fn in sorted(os.listdir(p)) if os.path.isdir(p) else []:
+        m = re.match(r"([0-9A-F]+)\.bin\.s$", fn)
+        if not m:
+            continue
+        n = 0
+        for line in open(os.path.join(p, fn)):
+            w = line.split(None, 1)
+            if len(w) == 2 and w[0] in (".byte", ".word", ".short"):
+                n += len(w[1].split(",")) * {".byte": 1, ".short": 2, ".word": 4}[w[0]]
+        start = HD_CODE_VRAM + int(m.group(1), 16)
+        spans.append((start, start + n, "asm/data/hd_code/" + fn))
+    # the islands kept as .bin (the port's asm2c names them by their label,
+    # bin:hd_code_<offset>_bin)
+    p = os.path.join(BLAST, "assets", "hd_code")
+    for fn in sorted(os.listdir(p)) if os.path.isdir(p) else []:
+        m = re.match(r"([0-9A-F]+)\.bin$", fn)
+        if m and not any(f == "asm/data/hd_code/%s.s" % fn for _, _, f in spans):
+            start = HD_CODE_VRAM + int(m.group(1), 16)
+            spans.append((start, start + os.path.getsize(os.path.join(p, fn)), "bin:hd_code_%s_bin" % m.group(1)))
+    out = {}
+    for name in ext:
+        a = prog.named.get(name)
+        for lo, hi, f in spans:
+            if a is not None and lo <= a < hi:
+                out[name] = f
+    return out
+
+
 def build_symbols(T, prog, res, types):
     ext = header_externs(T)
-    owned = asm_owned(prog)
+    owned = dict(asm_owned(prog))
+    owned.update({k: v for k, v in island_owned(prog, ext).items() if k not in owned})
     out = {}
     for name, (t, dims, comment, h) in sorted(ext.items()):
         if name not in owned:
@@ -378,13 +444,15 @@ def build_symbols(T, prog, res, types):
         if dims and count == 0 and ty in types:
             addr = prog.named.get(name)
             count = prog.var_size(addr) // types[ty]["size"] if addr else 0
-            # an array of unknown length in a data file: to the file's end,
-            # over the labels splat made inside it (D_8020C070's entries
-            # are reached through several, yoshi.h)
-            ext_n = data_to_end(owned, name) // types[ty]["size"]
+            # an array of unknown length in a data file: to the next label a
+            # header declares (or the file's end), over the labels splat made
+            # inside it (D_8020C070's entries are reached through several,
+            # yoshi.h)
+            ext_n = data_to_end(owned, name, ext) // types[ty]["size"]
             if ext_n > count:
                 count = ext_n
-        e = {"type": ty, "count": count if dims else 1, "declared": h, "storage": owned[name]}
+        e = {"type": ty, "count": count if dims else 1, "declared": h, "storage": owned[name],
+             "c": t.strip() + dims}
         if to:
             e["to"] = to
         if comment:
@@ -471,14 +539,6 @@ ASM_DATA_TEXT16 = {
 # data kept in the N64's byte order, whatever its fields: the code that
 # reads it at a width is listed in tools/recomp/native_sites.txt (`be`)
 ASM_DATA_BE = {
-    # 12-byte records {u16 threshold, value; u32 lo, hi}, walked (lhu 0)
-    # until a random number is below the threshold: at 100 the walk runs off
-    # the end into D_803063E0, which the same function reads as byte pairs,
-    # and takes its bytes for a record.  Kept big-endian so that both reads
-    # see what the N64 does.
-    "D_80306344": "func_802BF978 (lhu 0, 2; lw 4, 8): records running into D_803063E0",
-    "D_80306350": "func_802BF978, as D_80306344",
-    "D_803063D4": "func_802BFDAC, as D_80306344",
     # texels, which the renderer reads as bytes in either build
     "D_802FF738": "the carrier's explosion's dome's texture: D_80300A68's G_SETTIMG",
 }
@@ -542,6 +602,22 @@ def build_asm_data_types(prog, an, res, elem, symbols, types):
     The native-endian port converts these files by it (port/tools/
     asm2x86.py --native)."""
     owned = asm_owned(prog)
+    # (a label inside a variable a header declares whole is a place in it,
+    # not a variable: D_803F85F8 is D_803F8550[1])
+    scalar_size = {"u8": 1, "s8": 1, "u16": 2, "s16": 2, "u32": 4, "s32": 4, "f32": 4, "u64": 8, "s64": 8,
+                   "f64": 8, "ptr": 4, "gfx": 8, "bytes": 1, "offset": 4, "romoff": 4, "segptr": 4}
+    spans = []
+    for name, sym in symbols.items():
+        addr = prog.named.get(name)
+        if "declared" not in sym or addr is None:
+            continue
+        t = sym["type"]
+        esize = types[t]["size"] if t in types else scalar_size.get(t, 0)
+        spans.append((addr, addr + esize * max(sym.get("count", 1), 1) if sym.get("count") else
+                      addr + prog.var_size(addr)))
+    inside = {name for name in owned for addr in [prog.named.get(name)] if addr is not None
+              and any(a < addr < e for a, e in spans)}
+    owned = {k: v for k, v in owned.items() if k not in inside}
     widths = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     floats = defaultdict(set)
     # (accesses in loops that step 1, 2 or 4 bytes count too: here they are
@@ -555,7 +631,7 @@ def build_asm_data_types(prog, an, res, elem, symbols, types):
     out_types, out_syms = {}, {}
     for name, (flds, esize, why) in ASM_DATA_LAYOUTS.items():
         addr = prog.named.get(name)
-        if addr is None or name not in owned:
+        if addr is None or name not in owned or name in symbols:
             continue
         size = prog.var_size(addr)
         out_types["asm_" + name] = {"size": esize, "align": 4, "header": "(tools/inventory.py ASM_DATA_LAYOUTS)",

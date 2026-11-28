@@ -12,9 +12,7 @@ s32 __osContinitialized = 0;
 OSPifRam __osContPifRam;
 u8 __osContLastCmd;
 u8 __osMaxControllers;
-u8 D_803FF282[2];
-u8 D_803FF284[4];
-u8 D_803FF288[0x20];
+OSTimer D_803FF288; /* __osEepromTimer */
 OSMesgQueue D_803FF2A8;
 OSMesg D_803FF2C0;
 

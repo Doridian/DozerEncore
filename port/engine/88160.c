@@ -16,16 +16,6 @@
 #include "buildings.h"
 
 /* the van's .bss (asm/data/hd_code/88160.bss.s) */
-extern Part D_803F8F50[32];
-extern VS D_803F9250;
-extern s32 D_803F92F8, D_803F92FC, D_803F9300;  /* x, y, z */
-extern u8 *D_803F9304;                          /* its model file */
-extern u8 *D_803F9308;                          /* two 0x100-byte buffers, one per frame */
-extern u8 *D_803F930C;
-extern u16 D_803F9310;                          /* the heading it turns to against a wall (D_803A7425) */
-extern u8 D_803F9312;                           /* frames until the next sparks */
-extern s8 D_803F9313;                           /* turning to it */
-extern u8 D_803F9314;                           /* frames without the throttle after a hit */
 
 #define PARTS D_803F8F50
 #define X D_803F92F8
@@ -35,21 +25,15 @@ extern u8 D_803F9314;                           /* frames without the throttle a
 #define BUF0 D_803F9308
 #define BUF1 D_803F930C
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80306440[];                         /* its parts' collision (56040's func_8029A800) */
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-
 void func_802CCE90(void);
 REGS(gp)
-void func_802CD578(VS *vs);
+void func_802CD578(VehicleState *vs);
 REGS(gp)
-void func_802CD660(VS *vs);
+void func_802CD660(VehicleState *vs);
 REGS(gp)
-void func_802CD800(VS *vs);
+void func_802CD800(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802CD938(VS *vs);
+s32 func_802CD938(VehicleState *vs);
 void func_802CD9AC(void);
 
 
@@ -73,8 +57,8 @@ void func_802CD9AC(void);
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802CC920(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803F9250;
+void func_802CC920(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803F9250;
     s32 avg;
 
     MODEL = model;
@@ -106,7 +90,7 @@ void func_802CC920(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803F9312 = 0;
     D_803F9313 = 0;
     D_803F9314 = 0;
-    func_8029C354(VEHICLE_ATEAM, MODEL_AT(model, 4), MODEL_AT(model, 8), VAN_SCALE);
+    func_8029C354(VEHICLE_ATEAM, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), VAN_SCALE);
     func_80258230(VEHICLE_ATEAM, 0x3C, 0x19, 0x19);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -137,7 +121,7 @@ void func_802CCD34(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802CCD80(void) {
-    VS *vs = &D_803F9250;
+    VehicleState *vs = &D_803F9250;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_ATEAM, vs, 0);
     func_802CD800(vs);
@@ -152,7 +136,7 @@ void func_802CCE90(void) {
 /* hit something: back to where it was at the frame's start (and its
    vertices), the throttle off for VAN_HIT_FRAMES, the speed turned round
    and halved (at least VAN_HIT_MIN_SPEED before) */
-static void van_bounce(VS *vs) {
+static void van_bounce(VehicleState *vs) {
     s32 v;
 
     D_803F9313 = 0;
@@ -172,7 +156,7 @@ static void van_bounce(VS *vs) {
 
 /* each frame */
 void func_802CD068(void) {
-    VS *vs = &D_803F9250;
+    VehicleState *vs = &D_803F9250;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -231,15 +215,15 @@ void func_802CD068(void) {
 /* the dust, the wheels' sparks every other frame while it turns (with
    room for them), and the engine's sound */
 REGS(gp)
-void func_802CD578(VS *vs) {
+void func_802CD578(VehicleState *vs) {
     func_802CD660(vs);
     if (D_803F9312 != 0) {
         D_803F9312--;
     } else if (VS_TURNING(vs) != 0) {
         D_803F9312 = 1;
         if (func_802A5ED0() < 0xF) {
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_ATEAM, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_ATEAM, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_ATEAM, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_ATEAM, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         }
     }
     func_802C4584((u32)iabs(VS_SPEED(vs)) >> 5);
@@ -248,7 +232,7 @@ void func_802CD578(VS *vs) {
 /* dust behind it while turning on soft ground (grip under 3, not the
    static triangles) with its back wheel down */
 REGS(gp)
-void func_802CD660(VS *vs) {
+void func_802CD660(VehicleState *vs) {
     if (VS_TURNING(vs) != 0 && VS_AIRBORNE(vs)[2] != 1 && VS_GRIP(vs) < 3 && VS_ON_STATIC(vs) == 0)
         func_8027BE7C(3, VS_WHEEL_H(vs)[6], 0xFA, -0x190, -0x190, -0x190, X, Z, VS_MOVE_HEADING(vs), 3, 0x32, 0x32,
                       0);
@@ -256,19 +240,20 @@ void func_802CD660(VS *vs) {
 
 /* the van's matrix, its vertices and its collision */
 REGS(gp)
-void func_802CD800(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802CD800(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, VAN_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(X, Y, Z, VEHICLE_ATEAM, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_ATEAM, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(X, Y, Z, VEHICLE_ATEAM, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_ATEAM, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over VAN_STEER_DIV, or over
    VAN_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802CD938(VS *vs) {
+s32 func_802CD938(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? VAN_STEER_DIV_AIR : VAN_STEER_DIV));
 }
 

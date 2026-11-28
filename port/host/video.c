@@ -355,7 +355,7 @@ int host_quit_requested(void) { return quit || host_replay_done(); }
 
 
 /* the scheduler's retrace count and the mode */
-#include "host_game_vars.h"
+#include "game.h"
 
 /* The scheduler (2C560.c's __scHandleRDP) swaps as soon as a frame is
    drawn in the modes of this mask; in every other mode it holds a frame
@@ -399,12 +399,12 @@ static uint16_t scripted_buttons(int *sy) {
             D_802E8BDC = atoi(lv);
         if (in_level) {
             *sy = 80;
-            if (*s == '3' && (int)SCHED_FRAMECOUNT % 120 < 4)
+            if (*s == '3' && (int)D_80315440.frameCount % 120 < 4)
                 return B_A;
             return 0;
         }
     }
-    int f = *s >= '2' ? (int)SCHED_FRAMECOUNT : frame;
+    int f = *s >= '2' ? (int)D_80315440.frameCount : frame;
     /* nothing for the first half second: a button held at the game's first
        read asks to erase the save (00000.c's mode 0x40000000000000), and
        the first read is at once now that the controllers' power-on wait is

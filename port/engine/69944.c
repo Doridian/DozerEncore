@@ -6,13 +6,6 @@
  */
 #include "shared.h"
 
-extern f32 D_80305C70;          /* 2 pi */
-extern f32 D_80305C74;          /* pi */
-extern f32 D_80305C78;          /* pi / 2 */
-extern f32 D_80305C7C, D_80305C84, D_80305C8C, D_80305C94;  /* cos's coefficients */
-extern f32 D_80305C80, D_80305C88, D_80305C90;              /* sin's */
-extern f32 D_80305C9C;          /* 65536 */
-extern f32 D_80305CA0;          /* 2 pi / 4096 */
 
 #define ANGLE_MASK 0xFFF        /* a 12-bit angle: 0x1000 a full turn */
 
@@ -42,7 +35,7 @@ f32 func_802AE1BC(f32 x) {
     r = 1.0f - x2 * D_80305C7C;
     r = r + x4 * D_80305C84;
     r = r - x6 * D_80305C8C;
-    r = r + x8 * D_80305C94;
+    r = r + x8 * D_80305C94[0];
     if (neg) {
         r = -r;
     }

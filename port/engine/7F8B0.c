@@ -14,14 +14,6 @@
 #include "game/audio.h"
 #include "game/vehicle.h"
 
-extern u8 *D_803F7830;          /* the gzip call's source and destination */
-extern u8 *D_803F7834;
-extern s16 D_803F7840;          /* the engine sound's last speed */
-extern SndState *D_803F7848;            /* the second one, while D_80370C1A/B */
-extern u8 D_803F784C[4];        /* [0] whether that one is wanted */
-extern s32 D_80364AB0_word __asm__(PORT_ULP "D_80364AB0");   /* set: restart the engine's pitch */
-extern u8 D_80370C1A;
-extern u8 D_80370C1B;
 
 /* ---- the LZSS ------------------------------------------------------------ */
 
@@ -142,8 +134,8 @@ void func_802C4584(s32 speed) {
         speed = -speed;
     }
     D_803F7840 = speed;
-    if (D_80364AB0_word != 0) {
-        D_80364AB0_word = 0;
+    if (D_80364AB0 != 0) {
+        D_80364AB0 = 0;
     } else {
         if (last == speed) {        /* the whole word: a speed past 0x7FFF never is */
             return;

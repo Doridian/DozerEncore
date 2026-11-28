@@ -63,9 +63,12 @@ extern int __osSiDeviceBusy(void);
 
 /*
  * Thread queues and the exception handler's scheduling entry points (osint.h).
- * __osThreadTail's struct is left incomplete: init/3590.c defines it along
- * with the variable.
+ * __osThreadTail is the queues' sentinel: an OSThread's first two fields.
  */
+struct __osThreadTail {
+    OSThread *next;
+    OSPri priority;
+};
 extern struct __osThreadTail __osThreadTail;
 extern OSThread *__osRunQueue;
 extern OSThread *__osFaultedThread;

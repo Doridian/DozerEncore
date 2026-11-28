@@ -183,7 +183,7 @@ u8 func_801EEDB4(u8 arg0, u8 arg1, u8 arg2) {
         func_8029A7E4("getting icon %d\n", D_8036EA70.bdn);
         sp54->unk14 = D_8036EA70.bdn + 0x22;
         sp58 = &D_802F49F4[sp54->unk14];
-        sp54->unk1A = func_80272C5C((u16 *)sp58->unk6, NULL, sp58->unk4, sp58->unk2C, sp58->unk2D | 4, 1.0f);
+        sp54->unk1A = func_80272C5C(sp58->unk6, NULL, sp58->unk4, sp58->unk2C, sp58->unk2D | 4, 1.0f);
         if (D_80364AE8 != D_80364AEA) {
             sp64 = 3;
         } else if (D_80364A98 == 0x80 || D_803643D5 != 0) {

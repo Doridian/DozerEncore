@@ -2,4 +2,4 @@
 #include "asm_data.h"
 
 f64 D_80305C50 = 2000.0;
-asm_D_80305C58 D_80305C58[2] = { { 0xB, 0xB3B0, 5 }, { 0, 0, 0 } };
+RateOverride D_80305C58[2] = { { .level = 0xB, .rate = 0xB3B0, .frames = 5 }, { .level = 0, .rate = 0, .frames = 0 } };

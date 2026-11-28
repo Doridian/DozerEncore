@@ -16,7 +16,6 @@ extern Gfx D_8020BC88[];
 extern f32 D_8020F080; /* 25000.0f */
 extern u16 D_80217288;
 extern u16 *D_8021728C;
-extern Vtx D_02000000[];
 
 extern u8 *D_80215A7C;
 extern u8 *D_80215A80;

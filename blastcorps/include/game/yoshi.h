@@ -17,7 +17,7 @@
  * (func_801F7FF4 compares two).  "Entry" is our name, not Rare's.
  *
  * The same tables are also reached through a label that falls inside one:
- * D_8020C488 is &D_8020C070[37].text (the N64's; not the port's).
+ * D_8020C488 is &D_8020C070[37].text; the C names the entry (FE_ENTRY(37)).
  */
 
 typedef struct YoshiEntry {
@@ -26,7 +26,6 @@ typedef struct YoshiEntry {
     /* 0x04 */ s16 y;
     /* 0x06 */ u16 unk6;          /* 24, 20, 15: the text's cell size? */
     /* 0x08 */ u16 unk8;
-    /* 0x0A */ u8 padA[2];
     /* 0x0C */ char *text;        /* "SELECT OPTION", "MORE", ... */
 #ifdef VERSION_EU
     /* 0x10 */ char *text2;       /* eu: the German text ("OPTIONEN", "WEITER", ...) */
@@ -35,7 +34,6 @@ typedef struct YoshiEntry {
     /* 0x10 */ u16 *unk10;        /* yoshi.c's tables: the text in the 0x0FFE-terminated u16 encoding
                                      (A44D0, BC8E0); the front end also stores char strings here */
     /* 0x14 */ u8 unk14;          /* the YoshiIcon it shows */
-    /* 0x15 */ u8 pad15;
     /* 0x16 */ u16 unk16;
     /* 0x18 */ u8 unk18;
     /* 0x19 */ u8 unk19;
@@ -61,7 +59,6 @@ typedef struct YoshiWindow {
     /* 0x16 */ u16 unk16;
     /* 0x18 */ u16 unk18;         /* the selected entry, an index into the table */
     /* 0x1A */ u8 unk1A;
-    /* 0x1B */ u8 pad1B;
 } YoshiWindow;
 SIZE_CHECK(YoshiWindow, 0x1C);
 
@@ -74,18 +71,15 @@ typedef struct YoshiIcon {
     /* 0x00 */ s16 unk0;
     /* 0x02 */ s16 unk2;
     /* 0x04 */ u8 unk4;           /* the number of frames */
-    /* 0x05 */ u8 pad5;
-    /* 0x06 */ u8 unk6[0x14];     /* the frames, two u16 each ((bank << 8) | index), as func_80272C5C reads them */
+    /* 0x06 */ u16 unk6[10];      /* the frames, two each, (bank << 8) | index: func_80272C5C's first argument */
     /* 0x1A */ u8 unk1A;
     /* 0x1B */ u8 unk1B[10];
     /* 0x25 */ u8 unk25;
     /* 0x26 */ u8 unk26;
-    /* 0x27 */ u8 pad27;
     /* 0x28 */ f32 unk28;
     /* 0x2C */ u8 unk2C;
     /* 0x2D */ u8 unk2D;
     /* 0x2E */ s8 unk2E;
-    /* 0x2F */ u8 pad2F;
 } YoshiIcon;
 SIZE_CHECK(YoshiIcon, 0x30);
 
@@ -103,14 +97,6 @@ typedef struct ColorPair {
 } ColorPair;
 SIZE_CHECK(ColorPair, 8);
 
-/* D_8020C488 is &D_8020C070[37].text, reached as its own symbol: an array
- * of YoshiEntry seen from their text field.  (The port has no such symbol:
- * its C names the entries, D_8020C070[FE_ENTRY(37) + i].text.) */
-typedef struct UnkStruct_8020C488 {
-    /* 0x00 */ char *text;
-    /* 0x04 */ u8 unk4[sizeof(YoshiEntry) - sizeof(char *)];
-} UnkStruct_8020C488;
-SIZE_CHECK(UnkStruct_8020C488, sizeof(YoshiEntry));
 
 /* eu has one more window, at the end. */
 #ifdef VERSION_EU
@@ -129,9 +115,6 @@ extern ColorPair D_802F47B0[COLOR_PAIRS];
 #ifdef TARGET_PC
 /* D_802F47B0[i], an entry's colour: none (all 0) past the pairs (26570.c) */
 ColorPair port_color_pair(u8 i);
-#endif
-#ifndef TARGET_PC
-extern UnkStruct_8020C488 D_8020C488[];
 #endif
 extern YoshiIcon D_802F49F4[0x4B];
 /* 1D990.c's: the icons a window shows, and its u16 text */
@@ -186,13 +169,6 @@ extern s16 D_8036BB18;
 #define NO_YOSHI_WINDOW -1
 
 
-/* Shared by yoshi.c (26570.c) and the object after it (2B3F0.c). */
-typedef struct UnkStruct_8026F644 {
-    /* 0x00 */ u8 pad0[2];
-    /* 0x02 */ u16 unk2;
-} UnkStruct_8026F644;
-SIZE_CHECK(UnkStruct_8026F644, 4);
-
 typedef struct UnkStruct_802F9934 {
     /* 0x00 */ u8 unk0;
 #ifdef VERSION_EU
@@ -226,5 +202,22 @@ extern u8 D_80366F70_eu;
 #define TEXT_EU(en, de) (en)
 #define U16TEXT(p) (p)
 #endif
+
+/* hd_code 53220.c's: window 21's rows' text, per D_8039CAD0 (the char
+   text, and the u16 text jp draws) */
+typedef struct UnkStruct_802FF188 {
+#ifdef VERSION_EU
+    /* 0x0 */ u8 *unk0[3];            /* eu: English, German, French (NULL) */
+    /* 0xC */ u16 *unk4;              /* eu: NULL */
+#else
+    /* 0x0 */ u8 *unk0;
+    /* 0x4 */ u16 *unk4;
+#endif
+} UnkStruct_802FF188;
+extern UnkStruct_802FF188 D_802FF188[7][20];
+extern u8 D_802FF180[6];
+extern u8 D_802FF5E8[7][5];
+extern u8 D_802FF60C[7][5];
+extern u8 D_8039CAD0;
 
 #endif

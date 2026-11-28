@@ -21,9 +21,10 @@ declaration of every variable.  The port compiles them like the game's C
 game's variables are (docs/PORT.md, "The asm data as C").  The N64 build
 keeps its asm; nothing here is committed, the data being the ROM's.
 
-Each label is a variable, typed by the type inventory
-(blastcorps/include/game/inventory.json, `symbols`) or, where that has
-nothing, by its directives: u32 for .word, u16 for .short, u8 for .byte,
+Each label is a variable, typed as a game header declares it (the
+handwritten objects' in game/handwritten.h; the type inventory,
+blastcorps/include/game/inventory.json, `symbols`, has each one's) or,
+where none does, by its directives: u32 for .word, u16 for .short, u8 for .byte,
 f32 for .float, a pointer for a symbol.  A variable runs to the next one:
 what is left after its typed elements (a record cut short, a terminator,
 the padding before the next) is a `tail` beside them in a struct of its
@@ -35,19 +36,16 @@ island's, the strings the game's C names in the menus' text) is a label
 that starts a variable of its own (n64_labels), so that the code reaches
 what it names as a variable, not as an alias of an offset into another.
 Where the code reads one table across several labels (a record per wheel,
-a walk into the next label: LABEL_TYPES), the first label's type runs
-over the others, which are names inside it.  LABEL_TYPES also gives the
-handwritten .bss the engine's structures (TYPES: the hit list, the walls,
-the texture slots and records, the parts...), and GROWN the two of them
-with more room than the N64's (the original runs over their end; the
-labels after them are variables of their own).
+a walk into the next label), the header's type of the first runs over the
+others, which are names inside it.  GROWN are the two the engine gives
+more room than the N64's (the original runs over their end; the labels
+after them are variables of their own).
 
 A symbolic .word is a pointer initializer (`&D_X`, a cast where the
 field's type is another, or `(u8 *)&D_X + n` into a variable).  A pointer
 is native, as the C that reads it declares it (8 bytes on a 64-bit host,
 which lays out what holds one as the host does; decl_check.py compares
-the two): the inventory's pointers and POINTERS' (the words the C has as
-pointers, tables to a sentinel included).  A display list's address word is
+the two): the headers' pointers (tables to a sentinel included).  A display list's address word is
 a pointer's value, as wide as one (asm_Gfx).  Nothing reads this data at the
 N64's offsets: the engine is C (port/engine).  A name inside a variable
 past a native pointer is none (its offset isn't the N64's where pointers
@@ -77,7 +75,7 @@ N64_NM = os.environ.get("PORT_N64_NM", "mips-linux-gnu-nm")
 # ---- the type inventory -------------------------------------------------------
 
 UPTR = "__UINTPTR_TYPE__"       # (asm_data.h has no stdint.h)
-# a display list command (TYPES' and LABEL_TYPES' kind `Gfx`): gbi.h's Gfx,
+# a display list command (a header's `Gfx`): gbi.h's Gfx,
 # which asm_data.h can't include (its Mtx and Vtx are the inventory's), as
 # asm_Gfx: the same two words, as wide as a pointer
 ASM_GFX = "asm_Gfx"
@@ -105,15 +103,6 @@ def inventory():
     global _inv
     if _inv is None:
         _inv = json.load(open(INVENTORY))
-        # (the engine's structures, TYPES, beside the inventory's)
-        _inv["types"].update(TYPES)
-        # (LABEL_TYPES over the inventory's types for those labels)
-        for name, (t, count) in LABEL_TYPES.items():
-            sym = _inv["symbols"].get(name)
-            if sym is None or "storage" not in sym:
-                continue
-            _inv["symbols"][name] = {"type": t, "count": count, "storage": sym["storage"],
-                                     "derived": "asm2c.py's LABEL_TYPES"}
     return _inv
 
 
@@ -121,8 +110,8 @@ SCALAR = {"s8": 1, "u8": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "f32": 4, "s
           "ptr": 4, "ptr?": 4, "romoff": 4, "segptr": 4, "offset": 4, "phys": 4, "gfx": 4, "uptr": 4, "Gfx": 8,
           "bytes": 1}
 # the inventory's scalar kinds as C (an address kind that isn't a pointer is
-# the number it is; the inventory's `gfx` is a display list's word).  TYPES'
-# and LABEL_TYPES' own: `uptr`, an address as a display list's word holds
+# the number it is; the inventory's `gfx` is a display list's word); and
+# `uptr`, an address as a display list's word holds
 # it (uintptr_t, as wide as a pointer), and `Gfx`, a command (asm_Gfx)
 C_SCALAR = {"s8": "s8", "u8": "u8", "s16": "s16", "u16": "u16", "s32": "s32", "u32": "u32", "f32": "f32",
             "s64": "s64", "u64": "u64", "f64": "f64", "romoff": "u32", "segptr": "u32", "offset": "u32",
@@ -272,197 +261,11 @@ RSP_DATA = {"hd_code_C9BD0_bin": None, "hd_code_CA6A0_bin": None, "hd_front_end_
 # port_rom_fill fills from the ROM at startup (host/romdata.c)
 ROM_ASSETS = {"D_802FF738", "D_802FFF38", "D_80300A68"}
 
-# Labels the code reads as one table, over the labels splat made inside it
-# (docs/LAYOUT.md, "label"): {first label: (type, count)}, the others names
-# inside it, so that the access goes through the variable it is in, wherever
-# the variables go.
-LABEL_TYPES = {
-    # 62740's wheels' bookkeeping, three of each, wheel i at [i]:
-    "D_803ED398": ("s32", 3),       # .. D_803ED3A0: the wheel's height
-    "D_803ED3A8": ("s32", 3),       # .. D_803ED3B0: the ground's height under it
-    "D_803ED3EA": ("bytes", 3),     # .. D_803ED3EC: the moving object it stands on
-    "D_803ED3EE": ("bytes", 3),     # .. D_803ED3F0: in the air
-    "D_803ED3F2": ("bytes", 3),     # .. D_803ED3F4: the material under it
-    # 83910's barges, three of each (barge n's at [n], its position at [3n])
-    "D_803F8748": ("s32", 9),
-    "D_803F876C": ("ptr", 3),
-    "D_803F8778": ("ptr", 6),
-    "D_803F8790": ("bytes", 3),
-    # 5FD50's visibility task: a SchedTask (0x60 bytes) whose last 0x20
-    # bytes are the first of its DRAM stack, D_803BE780
-    "D_803BE740": ("u64", 0x88),
-    # func_802BF978 and func_802BFDAC walk the 12-byte chance records of
-    # D_80306344, D_80306350 and D_803063D4 until a number is below a
-    # threshold, and at 100 run off their end into D_803063E0 (kept
-    # big-endian, as bytes)
-    "D_80306344": ("bytes", 0xAC),
-    # the display list commands 77E20's smoke and dust copy (the original
-    # reads them as doublewords): commands, as the engine reads them
-    "D_802F46C0": ("Gfx", 24),
-    "D_802F4780": ("Gfx", 6),
-    # the carrier's explosion's dome (39050.c): a display list, 187 commands
-    # to its G_ENDDL (SPLIT_LABELS: what follows isn't its); its G_SETTIMG's
-    # word is the texture's address (D_802FF738)
-    "D_80300A68": ("Gfx", 187),
-    # 60F60's effect sprites' display lists, two passes of two frames
-    # (func_802A64A4): 0xC00 bytes of commands each on the N64
-    "D_803C5770": ("Gfx", 0x180),
-    "D_803C6370": ("Gfx", 0x180),
-    "D_803C6F70": ("Gfx", 0x180),
-    "D_803C7B70": ("Gfx", 0x180),
-    # the engine's types for the inventory's words (TYPES)
-    "D_803F3910": ("HitPair", 128),
-    "D_803F3968": ("bytes", 30 * 0x38),
-    "D_803BD310": ("Wall", 8),
-    "D_803F7690": ("DelayedHit", 40),
-    "D_803A7440": ("TexSlot", 12),
-    "D_803B3500": ("TexPatch", 20),
-    "D_803B35F8": ("UnkStruct_803ED460", 13),
-    "D_803FBBE0": ("UnkStruct_803ED460", 32),
-    "D_803FBEE0": ("UnkStruct_803ED460", 32),
-    "D_803B7FC8": ("MtxCopy", 0x78),
-    "D_803C4B70": ("EffectSlot", 16),
-    "D_803EB7A0": ("VehicleSave", 1),
-    "D_803F0900": ("Smoke", 4),
-    "D_803EFED0": ("Dust", 1),
-    "D_803F1BE0": ("FallShadow", 2),
-    "D_803B8570": ("TexCacheEntry", 250),
-    "D_803C3240": ("uptr", 1),          # 5FD50's animated textures' words
-    "D_803C3244": ("uptr", 1),
-}
-
 # The engine's arrays with more room than the N64's, where the original
 # runs over their end (port/engine's buildings.h, HIT_PAIRS_MAX; collision.h,
-# WALL_TRIS_MAX): a .bss variable of LABEL_TYPES' count whatever its N64
+# WALL_TRIS_MAX): a .bss variable of its header's count whatever its N64
 # room, and the labels after it are variables of their own.
 GROWN = {"D_803F3910", "D_803BD310"}
-
-
-def _fields(*fs):
-    out = []
-    for f in fs:
-        off, name, t = f[:3]
-        d = {"off": off, "name": name, "type": t, "count": f[3] if len(f) > 3 else 1}
-        if len(f) > 4:
-            d["to"] = f[4]
-        out.append(d)
-    return out
-
-
-# The engine's structures of the handwritten .bss whose pointers are
-# native (port/engine's buildings.h and collision.h, 56040's texture slots
-# and records, 60F60's sprite slots, 62740's saved vehicle), as inventory
-# types (offsets and sizes with 4-byte pointers; Wall's bigger than the
-# N64's, GROWN): what LABEL_TYPES gives their variables.
-TYPES = {
-    "HitPair": {"size": 8, "align": 4, "fields": _fields((0, "b", "ptr", 1, "struct Building"), (4, "group", "s32"))},
-    "Wall": {"size": 0x408, "align": 4, "fields": _fields(
-        (0, "nkinds", "u8"), (1, "kinds", "u8", 7), (8, "tris", "ptr", 0xFF, "struct CollisionTri"),
-        (0x404, "info", "u32"))},
-    "DelayedHit": {"size": 8, "align": 4, "fields": _fields(
-        (0, "b", "ptr", 1, "struct Building"), (4, "amount", "u16"), (6, "group", "u8"), (7, "frames", "u8"))},
-    "TexSlot": {"size": 0x1010, "align": 4, "fields": _fields(
-        (0, "owner", "ptr", 1, "struct TexAnim"), (4, "kind", "u16"), (6, "used", "u8"), (7, "refs", "u8"),
-        (8, "pad8", "bytes", 8), (0x10, "data", "bytes", 0x1000))},
-    "TexPatch": {"size": 0xC, "align": 4, "fields": _fields(
-        (0, "anim", "ptr", 1, "struct TexAnim"), (4, "off", "s32"), (8, "idx", "s32"))},
-    "MtxCopy": {"size": 0xC, "align": 4, "fields": _fields(
-        (0, "from", "ptr", 1, "u32"), (4, "to", "ptr", 1, "u32"), (8, "frame", "u32"))},
-    "EffectSlot": {"size": 0x3C, "align": 4, "fields": _fields(
-        (0, "anim", "ptr", 1, "u8"), (4, "unk4", "s32"), (8, "pos", "s32", 3), (0x14, "unk14", "s32", 3),
-        (0x20, "vel", "s32", 3), (0x2C, "unk2C", "s32"), (0x30, "unk30", "u8"), (0x31, "unk31", "u8"),
-        (0x32, "frame", "u8"), (0x33, "active", "u8"), (0x34, "mode", "u8"), (0x35, "unk35", "u8"),
-        (0x36, "unk36", "u8"), (0x37, "cells", "u8", 4), (0x3B, "unk3B", "u8"))},
-    # (77E20's smoke, dust and falling groups' shadows: display lists, and
-    # the shadow's model's textures for segment 9)
-    "Smoke": {"size": 0x4B8, "align": 8, "fields": _fields(
-        (0, "dl", "Gfx", 0x96), (0x4B0, "alpha", "s16"), (0x4B2, "wait", "u8"), (0x4B3, "pad", "bytes", 5))},
-    "Dust": {"size": 0xA30, "align": 8, "fields": _fields(
-        (0, "dl", "Gfx", 0x12C), (0x960, "mtx", "s32", 32), (0x9E0, "corners", "s16", 32), (0xA20, "top", "s32"),
-        (0xA24, "y", "s32"), (0xA28, "speed", "u16"), (0xA2A, "active", "u8"), (0xA2B, "wait", "u8"),
-        (0xA2C, "padA2C", "bytes", 4))},
-    "FallShadow": {"size": 0x478, "align": 8, "fields": _fields(
-        (0, "dl0", "Gfx", 0x46), (0x230, "dl1", "Gfx", 0x46), (0x460, "textures", "ptr", 1, "u8"),
-        (0x464, "x", "s16"), (0x466, "y", "s16"), (0x468, "z", "s16"), (0x46A, "heading", "u16"),
-        (0x46C, "size", "u16"), (0x46E, "growth", "u16"), (0x470, "active", "u8"), (0x471, "held", "u8"),
-        (0x472, "wait", "u8"), (0x473, "pad473", "bytes", 5))},
-    # (5BF40's loaded textures: a number and the address a G_SETTIMG takes)
-    "TexCacheEntry": {"size": 8, "align": 4, "fields": _fields((0, "id", "u32"), (4, "phys", "uptr"))},
-    # (pos: three unaligned words, as bytes)
-    "VehicleSave": {"size": 0x3B8, "align": 4, "fields": _fields(
-        (0, "parts", "UnkStruct_803ED460", 32), (0x300, "state", "bytes", 0xA6), (0x3A6, "pos", "bytes", 12))},
-}
-
-
-# The pointer variables of the handwritten objects' data that the inventory
-# has as words (fieldscan saw a word loaded and stored): {name: (what it
-# points to, count)}, count None for as many as its room holds (a table to
-# a sentinel, whose other words are 0 or -1).  A pointer is native, as the
-# C declares it (port/engine, game/*.h: decl_check.py compares them); the
-# room the N64 has after it is left out (.bss, nothing there).  The
-# pointee is the C's type, a structure by its tag where asm_data.h has no
-# typedef of it.
-POINTERS = {
-    # 56040
-    "D_803A7408": ("s8", 1), "D_803B35F0": ("struct TexPatch", 1), "D_803B3770": ("u8", 1),
-    "D_803B8568": ("struct MtxCopy", 2),
-    # 5BF40, 5CB60
-    "D_803B8D40": ("struct TexCacheEntry", 1), "D_803B8D44": ("struct TextureEntry", 1),
-    "D_803BD300": ("struct CollisionTri", 1), "D_803BD304": ("struct TriSwitch", 1),
-    "D_803BD308": ("struct CollisionTri", 1), "D_803BD30C": ("struct CollisionTri", 1),
-    "D_803BDFD4": ("struct LevelLight", 1), "D_803BE6F4": ("u8", 1), "D_803BE6F8": ("void", 1),
-    "D_803BE704": ("u8", 1),
-    "D_803BE708": ("u8", 1),
-    # the level's grids (game/level.h): D_803BDE40's cells and their end
-    # need 102, the N64's 102nd is D_803BDFD4 (set after): the port has one
-    # more where pointers aren't the N64's 4 bytes (count, extra)
-    "D_803BDB08": ("void", 1), "D_803BDB10": ("u8", 102), "D_803BDCA8": ("struct CollisionTri", 102),
-    "D_803BDE40": ("struct CollisionTri", (101, 1)),
-    # 5FD50, 60F60
-    "D_803C2B88": ("struct QuadNode", 1), "D_803C3170": ("s16", 1),
-    "D_803C4B50": ("struct TexDecode", 1), "D_803C4B54": ("struct TexDecode", 1),
-    "D_803EB780": ("Gfx", 1), "D_803EB784": ("Gfx", 1), "D_803EB788": ("u8", 1), "D_803EB78C": ("u8", 1),
-    # 62740
-    "D_803EBBEC": ("u8", 1), "D_803EBC00": ("u8", 1), "D_803EBC04": ("u8", 1), "D_803EBC08": ("u8", 1),
-    # the vehicle modules' model files and buffers, and their sounds (below)
-    "D_803ED82C": ("u8", 1), "D_803ED830": ("u8", 1),
-    "D_803EDBF4": ("u8", 1), "D_803EDBF8": ("u8", 1), "D_803EDBFC": ("u8", 1),
-    "D_803EDFC4": ("u8", 1), "D_803EDFC8": ("u8", 1), "D_803EDFCC": ("u8", 1), "D_803EDFD0": ("struct SndState", 1),
-    "D_803EE388": ("struct SndState", 1), "D_803EE398": ("u8", 1), "D_803EE39C": ("u8", 1),
-    "D_803EE3A0": ("u8", 1), "D_803EE774": ("u8", 1), "D_803EE778": ("u8", 1), "D_803EE77C": ("u8", 1),
-    "D_803EEB44": ("u8", 1), "D_803EEB48": ("u8", 1), "D_803EEB4C": ("u8", 1),
-    "D_803EEF24": ("u8", 1), "D_803EEF28": ("u8", 1), "D_803EEF2C": ("u8", 1), "D_803EF2E8": ("struct SndState", 1),
-    "D_803EF2F8": ("u8", 1), "D_803EF2FC": ("u8", 1), "D_803EF300": ("u8", 1),
-    "D_803EF6D8": ("struct SndState", 1), "D_803EF704": ("u8", 1), "D_803EF708": ("u8", 1),
-    "D_803EF70C": ("u8", 1), "D_803EFAD4": ("u8", 1), "D_803EFAD8": ("struct SndState", 1),
-    "D_803EFADC": ("struct SndState", 1), "D_803EFAE0": ("struct SndState", 1), "D_803EFAE4": ("u8", 1),
-    "D_803EFAE8": ("u8", 1), "D_803EFEA4": ("u8", 1), "D_803EFEA8": ("u8", 1), "D_803EFEAC": ("u8", 1),
-    # 77E20
-    "D_803F3960": ("struct HitPair", 1), "D_803F3964": ("u8", 1),
-    "D_803F7658": ("Mtx", 1), "D_803F765C": ("Mtx", 1), "D_803F77D0": ("UnkStruct_803ED460", 1),
-    "D_803F77D4": ("u8", 1), "D_803F77E4": ("u8", 1), "D_803F7820": ("u8", 1), "D_803F7824": ("u8", 1),
-    "D_803F7828": ("void", 1), "D_803F782C": ("void", 1),
-    # 7F8B0, 80280
-    "D_803F7830": ("u8", 1), "D_803F7834": ("u8", 1), "D_803F7844": ("struct SndState", 1),
-    "D_803F7848": ("struct SndState", 1), "D_803F7C04": ("u8", 1), "D_803F7C08": ("u8", 1),
-    "D_803F7C0C": ("u8", 1), "D_803F7C18": ("struct SndState", 1), "D_803F7C1C": ("struct SndState", 1),
-    # 83910 (LABEL_TYPES), 853D0, 86F60, 88160
-    "D_803F876C": ("u8", 3), "D_803F8778": ("u8", 6),
-    "D_803F8B54": ("u8", 1), "D_803F8B58": ("u8", 1), "D_803F8B5C": ("u8", 1),
-    "D_803F8F34": ("u8", 1), "D_803F8F38": ("u8", 1), "D_803F8F3C": ("u8", 1),
-    "D_803F9304": ("u8", 1), "D_803F9308": ("u8", 1), "D_803F930C": ("u8", 1),
-    # 8A080, 8A2E0, 8AEE0, 8DDB0
-    "D_803FB8B0": ("struct CollisionTri", 1), "D_803FBBD8": ("u8", 1),
-    "D_803FC1E0": ("u8", 1), "D_803FC1E4": ("u8", 1), "D_803FC1E8": ("u8", 1), "D_803FC1EC": ("u8", 1),
-    "D_803FC5B4": ("u8", 1), "D_803FC5B8": ("u8", 1), "D_803FC5BC": ("u8", 1),
-    "D_803FC984": ("u8", 1), "D_803FC988": ("u8", 1), "D_803FC98C": ("u8", 1), "D_803FC990": ("struct SndState", 1),
-    "D_803FCD54": ("u8", 1), "D_803FCD58": ("u8", 1), "D_803FCD5C": ("u8", 1), "D_803FCD64": ("struct SndState", 1),
-    # .data: tables of pointers to a sentinel (60F60's, 77E20's, 7D9D0's, 800DC's)
-    "D_80305C10": ("void", None), "D_80306270": ("u8", None),
-    "D_802C23B4": ("struct TexAnim", None), "D_802C3FFC": ("u8", None),
-    "D_802C4A20": ("struct UnkStruct_8036EC30", None),
-}
-
 
 
 # ---- parsing --------------------------------------------------------------------
@@ -798,16 +601,21 @@ class Scalar:
     data's units), which a native pointer's C type has only where pointers
     are 4 bytes (native() says where they aren't)."""
 
-    def __init__(self, kind, pointee=None):
+    def __init__(self, kind, pointee=None, spell=None):
         self.kind = kind            # u8 .. f64, or "ptr"
         self.pointee = pointee      # C type the pointer points to
+        self.spell = spell          # the header's spelling of the type (a typedef's name), if any
         self.size = {"char": 1, "s8": 1, "u8": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "f32": 4,
                      "s64": 8, "u64": 8, "f64": 8, "ptr": 4, UPTR: 4, ASM_GFX: 8}[kind]
         self.align = self.size
 
     def decl(self, name):
+        if self.spell:
+            return f"{self.spell} {name}" if not self.spell.endswith("*") else f"{self.spell}{name}"
         if self.kind == "ptr":
             return f"{self.pointee} *{name}"
+        if self.kind == ASM_GFX:
+            return f"Gfx {name}"
         return f"{self.kind} {name}"
 
     def units(self):
@@ -847,6 +655,7 @@ class Struct:
         self.members = members      # [(offset, name, type)]
         self.size = size
         self.union = union
+        self.header = False         # a game header's (or the SDK's) type: asm_data.h includes it
         self.packed = False
         self.align = max([m[2].align for m in members] or [1])
         if not union:
@@ -907,7 +716,7 @@ class Types:
 
     def pointee(self, to):
         if to and to.startswith("struct ") and IDENT.match(to[7:]):
-            return to           # (by its tag: TYPES', whose definition may come after)
+            return to           # (by its tag, whose definition may come after)
         if to in (None, "void") or not IDENT.match(to or ""):
             return "void"
         if to in C_SCALAR and to != "Gfx":     # (a pointer to a command: gbi.h's, by its tag)
@@ -936,6 +745,9 @@ class Types:
         if name in self.made:
             return self.made[name]
         ty = self.inv["types"][name]
+        header = ty.get("header", "").startswith("include/")
+        if header:
+            fill = gap_fill
         members = []
         covered = 0
         fields = sorted(ty["fields"], key=lambda f: f["off"])
@@ -955,6 +767,7 @@ class Types:
             if covered < ty["size"]:
                 members += (fill or bytes_fill)(covered, ty["size"] - covered)
             st = Struct(name, members, ty["size"])
+        st.header = header
         self.made[name] = st
         self.order.append(st)
         return st
@@ -962,6 +775,15 @@ class Types:
 
 def bytes_fill(off, size):
     return [(off, f"pad{off:X}", Array(Scalar("u8"), size))]
+
+
+# (the bytes a header's structure has no field for: its alignment's, which
+# the data must have as zeros; the initializer names the fields)
+GAP = "__gap"
+
+
+def gap_fill(off, size):
+    return [(off, f"{GAP}{off:X}", Array(Scalar("u8"), size))]
 
 
 # ---- the variables ----------------------------------------------------------------
@@ -1052,6 +874,7 @@ class Gen:
         self.extern = {}        # names the initializers use that no file here defines
         self.log = []
         self.stats = {"inventory": 0, "directives": 0, "bss": 0, "pointers": 0}
+        self.clip = 1 << 62     # the end of the variable being initialized
 
     # -- partition a blob into variables
     def partition(self, blob, rel):
@@ -1070,6 +893,12 @@ class Gen:
         cur, cur_end, declared = None, 0, False
         for k, (off, name) in enumerate(labels):
             nxt = next((o for o, _ in labels[k + 1:] if o > off), n)
+            # (a label a header declares is a variable of its own, whatever
+            # the type before it claims: OSIoMesg is the SDK's 0x18 bytes,
+            # this libultra's 0x14, and D_803B8D48[N_DMAS] ends at D_803B9888)
+            if cur is not None and off < cur_end and off < n and "c" in inv.get(name, {}) and \
+                    inv[name].get("storage") == rel:
+                cur_end = off
             # (a name the N64 link has inside a table the C declares whole,
             # the inventory's count of its type, is a place in that table:
             # eu's hd_code names D_8020C178, entry 9's text in the front
@@ -1105,31 +934,63 @@ class Gen:
 
     # -- a variable's C type
     def var_type(self, v, rel):
-        if v.name in POINTERS:
-            return self.pointer_type(v), False
+        sym = inventory()["symbols"].get(v.name)
+        if sym and "c" in sym and sym.get("storage") == rel:
+            return self.declared_type(v, sym, rel), False
         return self.var_type_(v, rel)
 
-    def pointer_type(self, v):
-        """POINTERS' variable: its pointers, each word of the data a symbol,
-        0 or -1 (a sentinel)"""
-        to, n = POINTERS[v.name]
-        n, extra = n if isinstance(n, tuple) else (n, 0)
-        blob, span = v.blob, v.end - v.off
-        cnt = span // 4 if n is None else n
-        if cnt == 0 or cnt * 4 > span:
-            sys.exit(f"asm2c.py: {v.name}: {cnt} pointers in its 0x{span:X} bytes")
-        if not blob.bss:
-            for a in range(v.off, v.off + 4 * cnt, 4):
-                if a in blob.syms:
-                    continue
-                w = blob.val[a:a + 4]
-                if None in w or int.from_bytes(bytes(w), "big") not in (0, 0xFFFFFFFF):
-                    sys.exit(f"asm2c.py: {v.name}+0x{a - v.off:X}: neither a symbol, 0 nor -1")
-        self.stats["inventory"] += 1
+    def declared_type(self, v, sym, rel):
+        """the type a game header declares the variable with (sym["c"], as
+        clang spells it), as it spells it: its elements the header's, its
+        outer count the data's room where the header leaves it out.  What
+        the room has after its elements must be zeros (its object's
+        alignment): the header's type is all of it."""
+        blob = v.blob
+        m = re.match(r"^(.*?)((?:\[\d*\])*)$", sym["c"].strip())
+        base, dims = m.group(1).strip(), re.findall(r"\[(\d*)\]", m.group(2))
+        base = re.sub(r"\b(const|volatile)\s+", "", base)
+        t = sym["type"]
+        if base == "Gfx":
+            elem = Scalar(ASM_GFX)
+        elif t == "ptr":
+            elem = Scalar("ptr", self.types.pointee(sym.get("to")), spell=base)
+        elif t in C_SCALAR:
+            elem = Scalar(C_SCALAR[t], spell=base)
+        else:
+            elem = self.types.struct(t)
+        for d in reversed(dims[1:]):
+            elem = Array(elem, int(d))
+        span = v.end - v.off
+        if isinstance(elem, Struct) and not dims and elem.members and isinstance(elem.members[-1][2], Array) \
+                and elem.members[-1][2].n == 0:
+            # (a record with a flexible array member: as many of its
+            # elements as the room has after the rest)
+            o, fn, fa = elem.members[-1]
+            k = (span - o) // fa.elem.size
+            elem = Struct(elem.name, elem.members[:-1] + [(o, fn, Array(fa.elem, k))], o + k * fa.elem.size)
+            elem.header = True
         if blob.bss:
             self.stats["bss"] += 1
-        sc = Scalar("ptr", to)
-        return Array(sc, cnt, extra) if n != 1 else sc
+        self.stats["inventory"] += 1
+        if not dims:
+            body = elem
+        else:
+            n = int(dims[0]) if dims[0] else -(-span // elem.size)
+            if not dims[0] and not blob.bss and n * elem.size > span and \
+                    not any(blob.val[v.off + (n - 1) * elem.size:v.end]):
+                n -= 1          # (a last record cut short, all zeros: alignment)
+            body = Array(elem, max(n, 1))
+        if not blob.bss:
+            rest = blob.val[v.off + body.size:v.end]
+            if any(rest):
+                self.log.append(f"{v.name} ({rel}): {sym['c']} leaves 0x{len(rest):X} bytes after it that "
+                                f"aren't zeros (+0x{body.size:X}): dropped")
+            # (only what the data's words say about pointers: their widths
+            # are splat's guesses, and the header's units read the bytes)
+            why = units_match(blob, v.off, body) if body.size <= span else None
+            if why and "pointer" in why:
+                self.log.append(f"{v.name} ({rel}): {sym['c']}: {why}")
+        return body
 
     def var_type_(self, v, rel):
         blob = v.blob
@@ -1235,6 +1096,8 @@ class Gen:
 
     # -- initializers
     def value(self, blob, k, sc):
+        if k + sc.size > self.clip:
+            return "0"          # (past the variable's room: the header's type is bigger than the data)
         if sc.kind == UPTR and k in blob.syms:      # (an address as an integer: the pointer's value)
             return f"({UPTR}){self.pointer(blob.syms[k], 'u8')}"
         if sc.kind == "ptr":
@@ -1293,7 +1156,7 @@ class Gen:
         if isinstance(ctype, Array):
             e = ctype.elem
             if isinstance(e, Scalar) and e.kind == "char":
-                return c_string(bytes(blob.val[base:base + ctype.n]))
+                return c_string(bytes(x or 0 for x in blob.val[base:min(base + ctype.n, self.clip)]))
             items = [self.init(blob, base + i * e.size, e, depth + 1) for i in range(ctype.n)]
             while items and items[-1] in ("0", "{ 0 }") and not isinstance(e, Struct):
                 items.pop()
@@ -1302,6 +1165,20 @@ class Gen:
             return join(items, depth, isinstance(e, Struct))
         if ctype.union:
             return "{ " + self.init(blob, base, ctype.members[0][2], depth + 1) + " }"
+        if ctype.header:
+            items = []
+            for o, n, t in ctype.members:
+                if n.startswith(GAP):
+                    if any(blob.val[base + o:base + o + t.size]):
+                        self.log.append(f"{ctype.name} at 0x{base:X}+0x{o:X}: 0x{t.size:X} bytes no field "
+                                        f"names that aren't zeros")
+                    continue
+                if base + o >= len(blob):
+                    break
+                items.append(f".{n} = {self.init(blob, base + o, t, depth + 1)}")
+            nested = any(isinstance(t, Struct) or (isinstance(t, Array) and isinstance(t.elem, (Struct, Array)))
+                         for _, _, t in ctype.members)
+            return join(items, depth, nested) if items else "{ 0 }"
         items = [self.init(blob, base + o, t, depth + 1) for o, _, t in ctype.members]
         nested = any(isinstance(t, Struct) or (isinstance(t, Array) and isinstance(t.elem, (Struct, Array)))
                      for _, _, t in ctype.members)
@@ -1390,8 +1267,21 @@ def n64_names():
     return out
 
 
-# names port_game.h makes macros of (the game's reads of the scheduler's counts)
-MACROS = ("sinf", "cosf", "bcopy", "bzero", "sprintf", "memcpy", "strlen", "strchr")
+def header_names():
+    """the names the headers asm_data.h includes declare or define (a rough
+    scan: every identifier of their declarations and typedefs)"""
+    out = set()
+    for d in (os.path.join(BLAST, "include"), os.path.join(ROOT, "port", "include")):
+        for root, _, fs in os.walk(d):
+            for f in fs:
+                if not f.endswith(".h"):
+                    continue
+                text = open(os.path.join(root, f), errors="replace").read()
+                text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+                for m in re.finditer(r"^(?:extern\b[^;]*;|[^#\n][^;{}\n]*\([^;{}]*\)\s*;|}\s*(\w+)\s*;|"
+                                     r"typedef\b[^;{]*?(\w+)\s*;)", text, re.M):
+                    out.update(re.findall(r"\b[A-Za-z_]\w*\b", m.group(0)))
+    return out
 
 
 def out_name(src):
@@ -1449,10 +1339,13 @@ def main():
     per_file = []
     for out, rel, blobs, src in files:
         fvars = []
+        # (a .text island kept as a .bin: the inventory's storage for the
+        # names a header declares in it, tools/inventory.py's island_owned)
+        trel = rel if rel is not None else "bin:" + out[:-2]
         for b in blobs:
             vs = g.partition(b, rel)
             for v in vs:
-                v.ctype, v.wrapped = g.var_type(v, rel)
+                v.ctype, v.wrapped = g.var_type(v, trel)
                 v.cname = v.name
                 v.addr = nm[v.name][0] if v.name in nm else None
             fvars += vs
@@ -1482,7 +1375,9 @@ def main():
                 # assets, filled at startup)
                 lines.append(f"{v.ctype.decl(v.name)};")
             else:
+                g.clip = v.end
                 lines.append(f"{v.ctype.decl(v.name)} = {g.init(v.blob, v.off, v.ctype)};")
+                g.clip = 1 << 62
             defined.add(v.name)
             nat = v.ctype.native()
             for o, n in v.inner:
@@ -1499,18 +1394,20 @@ def main():
             lines += ["", "/* names inside the variables */", "__asm__("] + [f'    "{a}"' for a in aliases] + [");"]
         bodies[out] = (lines, top)
     # asm_data.h
-    h = ["/* Generated by port/tools/asm2c.py: the types and declarations of the", "   handwritten objects' data. */",
-         "#ifndef ASM_DATA_H", "#define ASM_DATA_H", "", '#include "ultratypes.h"', "",
-         ASM_GFX_DEF, ""]
-    for m in MACROS:
-        h.append(f"#undef {m}")
-    h.append("")
-    for f in sorted(g.types.forward - set(g.types.made)):
+    # (the game's headers declare the handwritten objects' variables and
+    # define their types: game/handwritten.h; what is left here is what no
+    # header has, the data's own records)
+    declared = header_names()
+    h = ["/* Generated by port/tools/asm2c.py: the handwritten objects' data's", "   declarations (their types are"
+         " the game headers'). */",
+         "#ifndef ASM_DATA_H", "#define ASM_DATA_H", "", '#include "common.h"', '#include "game/handwritten.h"',
+         '#include "game/globals.h"', ""]
+    for f in sorted(g.types.forward - set(g.types.made) - declared):
         h.append(f"typedef struct {f} {f};")
     h.append("")
     seen = set()
     for st in g.types.order:
-        if st.name in seen:
+        if st.name in seen or st.header:
             continue
         seen.add(st.name)
         h.append(st.definition())
@@ -1520,7 +1417,7 @@ def main():
             h.append(f"extern {v.ctype.decl(v.name)};")
     h.append("")
     for sym, fn in sorted(g.extern.items()):
-        if sym in defined:
+        if sym in defined or sym in declared:
             continue
         h.append(f"void {sym}();" if fn else f"extern u8 {sym}[];")
     h += ["", "#endif"]

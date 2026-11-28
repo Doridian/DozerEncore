@@ -7,12 +7,11 @@
 #include "game/level.h"
 #include "game/audio.h"
 
-extern s16 D_80364A72;
 
 /* unless the level is over (D_80364A98 0x40): sound 0x55; then the speed
    is D_80364A72 * 1.5, and func_80278EB0(6, 0.25, 100) */
 REGS(gp)
-void func_802CB690(VS *vs) {
+void func_802CB690(VehicleState *vs) {
     s32 v;
 
     if (D_80364A98 != 0x40) {

@@ -11,63 +11,60 @@
 #include "engine.h"
 #include "game/vehicle.h"
 
-typedef UnkStruct_803ED460 Part;
-typedef VehicleState VS;
-
 /* 56040 */
 REGS(v0 -> v0)
-Part *func_802A06B4(void *key);
+Anim *func_802A06B4(TexAnim *key);
 REGS(t1 -> t1)
 s16 *func_8029FF2C(s16 *d);
 REGS(v0, v1, a0)
-void func_802A0290(s32 i, s32 v, Part *parts);
+void func_802A0290(s32 i, s32 v, Anim *parts);
 REGS(v0, v1)
-void func_802A02E4(s32 i, Part *parts);
+void func_802A02E4(s32 i, Anim *parts);
 REGS(v0, v1)
-void func_802A0320(s32 i, Part *parts);
+void func_802A0320(s32 i, Anim *parts);
 REGS(v0, v1, a0, f0)
-void func_802A0360(s32 i, s32 v, Part *parts, f32 f);
+void func_802A0360(s32 i, s32 v, Anim *parts, f32 f);
 REGS(v0, v1, a0)
-void func_802A039C(s32 i, s32 v, Part *parts);
+void func_802A039C(s32 i, s32 v, Anim *parts);
 REGS(v0, v1, a0)
-void func_802A03D4(s32 i, s32 v, Part *parts);
+void func_802A03D4(s32 i, s32 v, Anim *parts);
 REGS(v0, v1, a0)
-void func_802A040C(s32 i, s32 v, Part *parts);
+void func_802A040C(s32 i, s32 v, Anim *parts);
 REGS(v0, v1, a0)
-void func_802A0444(s32 i, s32 v, Part *parts);
+void func_802A0444(s32 i, s32 v, Anim *parts);
 REGS(v0, v1, a0, f0)
-void func_802A0480(s32 i, s32 v, Part *parts, f32 f);
+void func_802A0480(s32 i, s32 v, Anim *parts, f32 f);
 REGS(v0, v1 -> v1, a0, a1, a2, a3, t0, t1, f0)
-s32 func_802A04BC(s32 i, Part *parts, s32 *f11, s32 *f12, s32 *f14, s32 *fC, s32 *fE, s32 *f13, f32 *f4);
+s32 func_802A04BC(s32 i, Anim *parts, s32 *f11, s32 *f12, s32 *f14, s32 *fC, s32 *fE, s32 *f13, f32 *f4);
 REGS(v0, v1)
-void func_802A0508(void *key, s32 v);
+void func_802A0508(TexAnim *key, s32 v);
 REGS(v0)
-void func_802A0540(void *key);
+void func_802A0540(TexAnim *key);
 REGS(v0)
-void func_802A0570(void *key);
+void func_802A0570(TexAnim *key);
 REGS(v0, v1, f0)
-void func_802A05A4(void *key, s32 v, f32 f);
+void func_802A05A4(TexAnim *key, s32 v, f32 f);
 REGS(v0, v1)
-void func_802A05D0(void *key, s32 v);
+void func_802A05D0(TexAnim *key, s32 v);
 REGS(v0, v1)
-void func_802A05F8(void *key, s32 v);
+void func_802A05F8(TexAnim *key, s32 v);
 REGS(v0, v1)
-void func_802A0620(void *key, s32 v);
+void func_802A0620(TexAnim *key, s32 v);
 REGS(v0, v1)
-void func_802A0648(void *key, s32 v);
+void func_802A0648(TexAnim *key, s32 v);
 REGS(v0)
-void func_802A0674(void *key);
+void func_802A0674(TexAnim *key);
 
 /* 56040: an object's parts from its model, and their animations each frame */
 REGS(t0, t1, v1, a0)
-void func_8029F85C(Part *parts, u8 *model, u8 *buf1, u8 *buf2);
+void func_8029F85C(Anim *parts, VehicleModel *model, u8 *buf1, u8 *buf2);
 REGS(t0, v0, v1)
-void func_8029E558(Part *parts, u8 *buf, u8 *other);
+void func_8029E558(Anim *parts, u8 *buf, u8 *other);
 
 /* 5CB60: the Vehicle record for a type,
    from its model file (s2) and buffers */
 REGS(a0, a1, v0, v1, s2)
-void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, u8 *model);
+void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, VehicleModel *model);
 
 /* 56040: a vehicle's collisions each frame.  func_8029A800 sets up the
    frame's state: its point, the kinds whose hit turns the camera (`kinds`,
@@ -75,13 +72,13 @@ void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, u8 *model);
    long it is (fx_len * 7000), its speed and the speed a hit needs for the
    effect (fx_speed) */
 REGS(v0, v1, a0, a1, a2, a3, t0, t1, t2, t3, t8, gp)
-void func_8029A800(s32 x, s32 y, s32 z, u8 *kinds, s32 a2, s32 hit_fx, s32 fx_len, s32 speed, s32 fx_speed,
-                   s32 t3, s32 type, VS *vs);
+void func_8029A800(s32 x, s32 y, s32 z, s8 *kinds, s32 a2, s32 hit_fx, s32 fx_len, s32 speed, s32 fx_speed,
+                   s32 t3, s32 type, VehicleState *vs);
 REGS(t8, gp)
-void func_8029C52C(s32 type, VS *vs);
+void func_8029C52C(s32 type, VehicleState *vs);
 
-/* func_8029C0DC's work as C (collision.h's CollisionTri; buildings.h's
-   Piece is the same record): a triangle's corners and a point on its
+/* func_8029C0DC's work as C (collision.h's CollisionTri, the buildings'
+   pieces too): a triangle's corners and a point on its
    plane, seen along the triangle's axis, in 2D; and func_8029BF64 on
    them, whether the point is inside.  77E20's and 89250's
        func_8029C0DC((u8 *)p, px, py, pz); ...; in = func_8029BF64(C0DC_LEFT);
@@ -101,17 +98,17 @@ void func_8029C354(s32 type, u8 *a, u8 *b, s32 t3);
 REGS(v0, v1, a0, t0, t1, t2, s4)
 void func_8029C454(s32 x, s32 y, s32 z, s32 type, u8 *a, u8 *b, u8 *buf);
 REGS(t0, t1, t2, t6, a1, a2, s4)
-void func_8029D040(s32 x, s32 z, s32 type, u8 *t6, s32 heading, Part *parts, u8 *buf);
+void func_8029D040(s32 x, s32 z, s32 type, u8 *t6, s32 heading, Anim *parts, u8 *buf);
 REGS(v0 -> v1)
 s32 func_8029DC14(s32 type);
 REGS(gp)
-void func_8029A914(VS *vs);
+void func_8029A914(VehicleState *vs);
 REGS(v0, v1, a0)
-void func_8029F9D4(s32 i, s32 v, Part *parts);
+void func_8029F9D4(s32 i, s32 v, Anim *parts);
 
 /* 5CB60 */
 REGS(v0, v1, a0, a1, gp)
-void func_802A133C(s32 x, s32 y, s32 z, s32 type, VS *vs);
+void func_802A133C(s32 x, s32 y, s32 z, s32 type, VehicleState *vs);
 
 /* 62740 */
 REGS(t0, t1, t2, s4)
@@ -119,14 +116,14 @@ void func_802ABBEC(s32 id, u8 *verts, u8 *end, u8 *buf);
 REGS(t3, t4, s4, s1, s2)
 void func_802AABE4(s32 id, u16 *data, u8 *base, s32 s1, s32 s2);
 REGS(a0, a1, f0, gp -> a0, a1)
-s32 func_802A71DC(s32 h, s32 h2, f32 rate, VS *vs, s32 *a1);
+s32 func_802A71DC(s32 h, s32 h2, f32 rate, VehicleState *vs, s32 *a1);
 REGS(t5, t6, t1, s4, s5, s6, s7, gp)
-void func_802A7FD8(s32 rate, s16 *speed, u16 *angle, u16 *target, u16 *out, s8 *turning, s32 sound, VS *vs);
+void func_802A7FD8(s32 rate, s16 *speed, u16 *angle, u16 *target, u16 *out, s8 *turning, s32 sound, VehicleState *vs);
 REGS(t6, t8, t7, s0, s7, f2, gp -> t1)
-s32 func_802A843C(s16 *speed, s32 limit, s32 mode, s8 *wheels, s32 *h, f32 div, VS *vs);
+s32 func_802A843C(s16 *speed, s32 limit, s32 mode, s8 *wheels, s32 *h, f32 div, VehicleState *vs);
 REGS(t0, t1, t7, s1, s2, t8, t9, fp, v1, a1, a2, a3, t3, gp)
 void func_802A8768(s32 x, s32 z, s32 *px, s32 *pz, s32 *py, s32 type, s32 t9, s32 fp, s16 *v1, s32 *a1, s32 *a2,
-                   s32 *a3, s16 *t3, VS *vs);
+                   s32 *a3, s16 *t3, VehicleState *vs);
 
 /* 60F60 */
 REGS(-> t0)
@@ -134,11 +131,11 @@ s32 func_802A5ED0(void);
 
 /* 86ED0: getting in (the vehicle modules call it) */
 REGS(gp)
-void func_802CB690(VS *vs);
+void func_802CB690(VehicleState *vs);
 
 /* 77E20 */
 REGS(t8, gp)
-void func_802BE77C(s32 type, VS *vs);
+void func_802BE77C(s32 type, VehicleState *vs);
 REGS(v0 -> v1)
 s32 func_802BCD80(s32 id);
 
@@ -154,39 +151,39 @@ void func_802C4724(s32 a1);
 
 /* 62740 */
 REGS(v1, t2, t7, s0, s1, s2, s4, t8, gp, fp -> s3, s5)
-s32 *func_802A992C(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VS *vs, s32 mat,
+s32 *func_802A992C(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VehicleState *vs, s32 mat,
                    s32 *avg_out);
 REGS(v1, t2, t7, s0, s1, s2, s4, t8, gp, fp -> s1)
-s32 *func_802A9A60(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VS *vs, s32 mat);
+s32 *func_802A9A60(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VehicleState *vs, s32 mat);
 REGS(gp)
-void func_802A6F00(VS *vs);
+void func_802A6F00(VehicleState *vs);
 s32 func_802A6F6C(void);
 REGS(a1, gp)
-void func_802A6FE4(s32 limit, VS *vs);
+void func_802A6FE4(s32 limit, VehicleState *vs);
 REGS(t7, gp)
-void func_802A7070(s16 *heading, VS *vs);
+void func_802A7070(s16 *heading, VehicleState *vs);
 REGS(gp)
-void func_802A70D8(VS *vs);
+void func_802A70D8(VehicleState *vs);
 REGS(a1, gp)
-void func_802A746C(s32 turn, VS *vs);
+void func_802A746C(s32 turn, VehicleState *vs);
 REGS(gp)
-void func_802A754C(VS *vs);
+void func_802A754C(VehicleState *vs);
 REGS(v0, v1, a0, a1, gp)
-void func_802A75DC(Part *parts, s32 *x, s32 *y, s32 *z, VS *vs);
+void func_802A75DC(Anim *parts, s32 *x, s32 *y, s32 *z, VehicleState *vs);
 REGS(v0, v1, a0, a1, a2, a3, t0, gp)
-void func_802A768C(Part *parts, s32 *x, s32 *y, s32 *z, u32 *src, u32 *dst, s32 n, VS *vs);
+void func_802A768C(Anim *parts, s32 *x, s32 *y, s32 *z, u32 *src, u32 *dst, s32 n, VehicleState *vs);
 REGS(a0, a1, a2)
 void func_802A7764(u32 *a, u32 *b, s32 n);
 REGS(gp)
-void func_802A77D0(VS *vs);
+void func_802A77D0(VehicleState *vs);
 REGS(t2, s1 -> t4)
 s32 func_802A7A1C(s32 x, s16 *rows);
 REGS(t2, s1 -> t4)
 s32 func_802A7AAC(s32 x, s16 *rows);
 REGS(t2, s1, gp -> t4, s1)
-s32 func_802A7C28(s32 x, s16 *rows, VS *vs, s16 **rows_out);
+s32 func_802A7C28(s32 x, s16 *rows, VehicleState *vs, s16 **rows_out);
 REGS(v1, gp -> v0)
-s32 func_802A7CB0(s32 range, VS *vs);
+s32 func_802A7CB0(s32 range, VehicleState *vs);
 REGS(t7, s0 -> t3)
 s32 func_802A7D68(s32 mode, u8 *flags);
 REGS(s3, s4 -> s3, t0, t2)
@@ -214,7 +211,7 @@ s32 func_802AB41C(s32 a, s32 b);
 REGS(t3, t4, t5, t6, t7, s0 -> s6)
 s32 func_802ABB1C(s32 x, s32 z, s32 dx, s32 dz, s32 x2, s32 z2);
 REGS(v0, v1 -> a0)
-void *func_802ABC88(s32 id, s32 n);
+VehiclePoint *func_802ABC88(s32 id, s32 n);
 REGS(t3, t4, t5, t6, t7, s0 -> s1+f0)
 s64 func_802ABCDC(s32 x1, s32 y1, s32 z1, s32 x2, s32 y2, s32 z2);
 REGS(a3, t3, t4, t5)
@@ -228,21 +225,21 @@ s32 func_802A8590(s32 *s7);
 REGS(t4, t6, t7, s1, f12 -> t0, t1)
 s32 func_802A860C(s32 angle, s16 *speed, s32 *x, s32 *z, f32 rate, s32 *z_out);
 REGS(t3, t6, t7, s0, s1, s2, gp -> t2, t3)
-s32 func_802A785C(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, VS *vs, s32 *step_out);
+s32 func_802A785C(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, VehicleState *vs, s32 *step_out);
 REGS(t3, t6, t7, s0, s1, s2, s3, s4, gp -> t2, t3, s3)
-s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, s32 rate, u16 *h, VS *vs,
+s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, s32 rate, u16 *h, VehicleState *vs,
                   s32 *step_out, s32 *turn_out);
 REGS(t6, s1, s2, gp)
-void func_802A7B3C(s16 *speed, s16 *rows, s32 brake, VS *vs);
+void func_802A7B3C(s16 *speed, s16 *rows, s32 brake, VehicleState *vs);
 void func_802A8FB4(void);
 REGS(gp)
-void func_802A8FF4(VS *vs);
+void func_802A8FF4(VehicleState *vs);
 REGS(gp)
-void func_802A9038(VS *vs);
+void func_802A9038(VehicleState *vs);
 REGS(v1)
 void func_802A90E4(u16 *g);
 REGS(s0, t8, gp)
-void func_802A9164(u8 *flags, s32 type, VS *vs);
+void func_802A9164(u8 *flags, s32 type, VehicleState *vs);
 REGS(v0, v1, s4 -> t5, t6)
 s32 func_802A94A4(s32 i, s16 *pts, s16 *a, s32 *z_out);
 REGS(s3 -> s3)
@@ -289,7 +286,7 @@ s32 func_802AD7D4(s32 x);
 /* 60F60 and 5BF40: start an effect (a debris or smoke
    particle; it leaves at, a3, t2-t6 and s1 itself), and load a texture */
 REGS(t0, t1, t2, t3, t4, t5, t6, t7, s0, s1, s2, s3, s4, s5, a3 -> t0)
-s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 t7, s32 s0, s32 s1, s32 s2,
+s32 func_802A6274(EffectAnim *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 t7, s32 s0, s32 s1, s32 s2,
                   s32 s3, s32 s4, s32 s5, s32 a3);
 REGS(t6, s1, fp)
 void func_802A1074(u32 id, u8 *dst, u8 *param);

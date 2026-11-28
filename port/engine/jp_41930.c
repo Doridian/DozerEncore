@@ -10,8 +10,6 @@
 
 #ifdef VERSION_JP
 
-extern u8 D_802FDA60[0x10];
-extern char D_8036EBA0[0x60];
 extern u16 D_80301260[];
 
 /* a level's start: the music and, for the kind of level it is, its

@@ -15,9 +15,6 @@
 #include "texture.h"
 #include "game/memmap.h"
 
-extern u8 D_803C3250[0x1000];           /* the stream's copy */
-extern TexDecode D_803C4250[144];       /* decodes waiting for their DMAs */
-extern TexDecode *D_803C4B54;           /* the next to do */
 
 /* ---- the decoders: `len` bytes of words from `in` to `out`; each returns
    the end of what it wrote ------------------------------------------------ */
@@ -255,36 +252,7 @@ void func_802A57AC(void) {
 #include "game/game.h"
 #include "vehicle.h"
 
-/* An effect's animated sprite: 16 slots of 0x3C bytes (D_803C4B70), each
-   with its frames' texture cells (up to four of the 16 in D_803EB770, 0x100
-   bytes each in D_803EA770). */
-typedef struct EffectSlot {
-    /* 0x00 */ u8 *anim;            /* w at 2, h at 3, frames at 0xE, its texture at 0 */
-    /* 0x04 */ s32 unk4;
-    /* 0x08 */ s32 pos[3];          /* << 11 */
-    /* 0x14 */ s32 unk14[3];
-    /* 0x20 */ s32 vel[3];
-    /* 0x2C */ s32 unk2C;
-    /* 0x30 */ u8 unk30, unk31;
-    /* 0x32 */ u8 frame;
-    /* 0x33 */ u8 active;
-    /* 0x34 */ u8 mode;
-    /* 0x35 */ u8 unk35;
-    /* 0x36 */ u8 unk36;
-    /* 0x37 */ u8 cells[4];
-    /* 0x3B */ u8 unk3B;
-} EffectSlot;
-
-#define EFFECT_SLOTS 16
-#define EFFECT_PIECE_FRAMES 60          /* a piece of the effects' heap is kept this many frames unused */
-
-extern EffectSlot D_803C4B70[EFFECT_SLOTS];
-extern u8 D_803EA770[16][0x100];
-extern u8 D_803EB770[16];       /* the cells in use */
-extern u8 *D_803EB788, *D_803EB78C;                /* the effects' heap */
-extern s16 D_803EB790;          /* ... in 0x1010-byte pieces */
-extern u8 D_803EB792;
-extern char D_80305C34[], D_80305C48[];
+/* EffectSlot and its tables: game/texture.h */
 REGS(t6, s1)
 void func_802A11C4(u32 id, u8 *dst);
 
@@ -298,7 +266,7 @@ void func_802A5E60(void) {
 
     for (; n != 0; n--, s++)
         if (s->active != 0)
-            s->frame = *(u16 *)(s->anim + 0xE) - 1;
+            s->frame = s->anim->frames - 1;
 }
 
 /* func_802A5ED0 (the vehicle modules'): how many slots are in use */
@@ -334,7 +302,8 @@ void func_802A5F30(void) {
    (port_pool_n64, src/pool.c), so that a level has its number of pieces
    whatever the build's Gfx; the pieces themselves start at the real top. */
 void func_802A5FA8(void) {
-    u8 *heap = D_80358070, *limit, *end, *p;
+    u8 *heap = D_80358070, *limit;
+    EffectPiece *end, *p;
     s32 left;
     u32 n;
 
@@ -346,16 +315,16 @@ void func_802A5FA8(void) {
     left = limit - (u8 *)port_pool_n64();
     if (left < 0)
         left = 0;
-    n = (u32)left / 0x1010;
-    D_803EB788 = heap;
+    n = (u32)left / sizeof(EffectPiece);
+    D_803EB788 = (EffectPiece *)heap;
     D_803EB790 = n;
     func_8029A7E4(D_80305C34);
     func_8029A7E4(D_80305C48, n);
-    end = heap + n * 0x1010;
+    end = (EffectPiece *)heap + n;
     D_803EB78C = end;
     port_pool_slots(end);
-    for (p = heap; p != end; p += 0x1010)
-        *(u32 *)(p + 0x1000) = 0;
+    for (p = (EffectPiece *)heap; p != end; p++)
+        p->key = 0;
 }
 
 /* func_802A6274 (everyone's): start an effect's sprite: a free slot and
@@ -367,7 +336,7 @@ void func_802A5FA8(void) {
    it starts there, still, in mode 0).  Returns 1, or 0 when there is no
    room. */
 REGS(t0, t1, t2, t3, t4, t5, t6, t7, s0, s1, s2, s3, s4, s5, a3 -> t0)
-s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 t7, s32 s0, s32 s1,
+s32 func_802A6274(EffectAnim *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 t7, s32 s0, s32 s1,
                   s32 s2, s32 s3, s32 s4, s32 s5, s32 a3) {
     EffectSlot *s = D_803C4B70;
     u8 *dest = D_803EA770[0];
@@ -381,7 +350,7 @@ s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 
     if (n == 0)
         return 0;
     /* anim's w * h free cells, then taken */
-    need = anim[2] * anim[3];
+    need = anim->cols * anim->rows;
     c = s->cells;
     for (k = 0, cell = D_803EB770; need != 0; k++, cell++) {
         if (k == EFFECT_SLOTS)
@@ -391,7 +360,7 @@ s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 
             need--;
         }
     }
-    for (need = anim[2] * anim[3], c = s->cells; need != 0; need--)
+    for (need = anim->cols * anim->rows, c = s->cells; need != 0; need--)
         D_803EB770[*c++] = 1;
     s->active = 1;
     s->anim = anim;
@@ -414,13 +383,13 @@ s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 
         s->unk36 = 0;
     } else {
         if (t5 != 0) {
-            s32 *pt;
+            VehiclePoint *pt;
 
-            pt = (s32 *)func_802ABC88(t3, t4);
+            pt = func_802ABC88(t3, t4);
             s->mode = 0;
-            t3 = pt[0] << 11;
-            t4 = pt[1] << 11;
-            t5 = pt[2] << 11;
+            t3 = pt->x << 11;
+            t4 = pt->y << 11;
+            t5 = pt->z << 11;
             s->pos[0] = t3;
             s->pos[1] = t4;
             s->pos[2] = t5;
@@ -433,7 +402,7 @@ s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 
             s->unk31 = t4;
         }
     }
-    t6 = *(s16 *)anim;
+    t6 = anim->texture;
     if (t6 != -1) {
         func_802A11C4(t6, dest);
     }
@@ -442,15 +411,8 @@ s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 
 
 /* ---- the effects' sprite drawing ---------------------------------------- */
 
-/* The effects' heap (D_803EB788..D_803EB78C): 0x1010-byte pieces, a frame's
-   texture in the first 0x1000, then which animation (its PIECE_ANIM key;
-   0 when free), its age and its frame. */
-#define PIECE_KEY(p) (*(u32 *)((u8 *)(p) + 0x1000))
-#define PIECE_AGE(p) (*(u16 *)((u8 *)(p) + 0x1004))
-#define PIECE_FRAME(p) (*(u8 *)((u8 *)(p) + 0x1006))
-#define PIECE_NEXT(p) ((u8 *)(p) + 0x1010)
+/* The effects' heap (D_803EB788..D_803EB78C): game/texture.h's EffectPiece */
 
-extern void *D_80305C10[];      /* the animations kept in the heap's pieces, NULL at the end */
 
 /* animation `anim`'s key in a piece: its index in D_80305C10, + 1; 0 for
    one not kept there.  (The original keeps the animation's address.) */
@@ -463,7 +425,6 @@ static u32 piece_anim(void *anim) {
     }
     return 0;
 }
-extern Gfx *D_803EB780, *D_803EB784;               /* the effects' two display lists */
 REGS(t6, s1, fp)
 void func_802A1074(u32 id, u8 *dst, u8 *param);
 
@@ -471,15 +432,15 @@ void func_802A1074(u32 id, u8 *dst, u8 *param);
    EFFECT_PIECE_FRAMES are free again */
 REGS()
 void func_802A6748(void) {
-    u8 *p = D_803EB788, *end = D_803EB78C;
+    EffectPiece *p = D_803EB788, *end = D_803EB78C;
     s32 freed = 0;
 
-    for (; p != end; p = PIECE_NEXT(p)) {
-        if (PIECE_KEY(p) == 0)
+    for (; p != end; p++) {
+        if (p->key == 0)
             continue;
-        if (++PIECE_AGE(p) > EFFECT_PIECE_FRAMES) {
+        if (++p->age > EFFECT_PIECE_FRAMES) {
             freed++;
-            PIECE_KEY(p) = 0;
+            p->key = 0;
         }
     }
     D_803EB790 += freed;
@@ -492,30 +453,30 @@ void func_802A6748(void) {
    number at $t9) is loaded there.  Returns it ($s1), $t9 advanced and $t6
    the number, as the original leaves them. */
 REGS(a0, t3, t4, t9, t6, fp -> s1, t9, t6)
-u8 *func_802A67C4(u8 *cell, u8 *cells, EffectSlot *s, u16 *t9, u32 t6, u8 *fp, u16 **t9_out, u32 *t6_out) {
-    u8 *p = D_803EB788, *end = D_803EB78C;
+u8 *func_802A67C4(u8 *cell, u8 (*cells)[EFFECT_CELL_SIZE], EffectSlot *s, u16 *t9, u32 t6, u8 *fp, u16 **t9_out, u32 *t6_out) {
+    EffectPiece *p = D_803EB788, *end = D_803EB78C;
     u32 frame = s->frame;
     u32 key = piece_anim(s->anim);
     u8 *dst;
 
     *t9_out = t9;
     *t6_out = t6;
-    for (; p != end; p = PIECE_NEXT(p)) {
-        if (PIECE_KEY(p) != 0 && key == PIECE_KEY(p) && frame == PIECE_FRAME(p)) {
-            PIECE_AGE(p) = 0;
-            return p;
+    for (; p != end; p++) {
+        if (p->key != 0 && key == p->key && frame == p->frame) {
+            p->age = 0;
+            return p->texture;
         }
     }
-    dst = cells + (*cell << 12);
+    dst = cells[*cell];
     if (D_803EB790 != 0 && key != 0) {
         /* an animation kept in the pieces: the first free one */
         D_803EB790--;
-        for (p = D_803EB788; PIECE_KEY(p) != 0; p = PIECE_NEXT(p))
+        for (p = D_803EB788; p->key != 0; p++)
             ;
-        PIECE_KEY(p) = key;
-        PIECE_FRAME(p) = frame;
-        PIECE_AGE(p) = 0;
-        dst = p;
+        p->key = key;
+        p->frame = frame;
+        p->age = 0;
+        dst = p->texture;
     }
     t6 = *t9;
     *t9_out = t9 + 1;
@@ -528,22 +489,24 @@ u8 *func_802A67C4(u8 *cell, u8 *cells, EffectSlot *s, u16 *t9, u32 t6, u8 *fp, u
    (the texture coordinates w << 5, h << 5), coloured by bytes 6..9 of
    `rec` */
 REGS(t1, t7, s2, s3, v1, s5)
-void func_802A6C10(s16 *v, u8 *rec, s32 x, s32 y, s32 w, s32 h) {
+void func_802A6C10(Vtx *v, EffectAnim *rec, s32 x, s32 y, s32 w, s32 h) {
     s32 x1 = x - w, y1 = y + h;
     s32 sw = w << 5, sh = h << 5;
     s32 i;
 
-    v[0x00] = x;  v[0x01] = y;  v[0x02] = 0; v[0x03] = 0; v[0x04] = 0;  v[0x05] = 0;
-    v[0x08] = x1; v[0x09] = y;  v[0x0A] = 0; v[0x0B] = 0; v[0x0C] = sw; v[0x0D] = 0;
-    v[0x10] = x;  v[0x11] = y1; v[0x12] = 0; v[0x13] = 0; v[0x14] = 0;  v[0x15] = sh;
-    v[0x18] = x1; v[0x19] = y1; v[0x1A] = 0; v[0x1B] = 0; v[0x1C] = sw; v[0x1D] = sh;
     for (i = 0; i < 4; i++) {
-        u8 *c = (u8 *)v + i * 0x10 + 0xC;
+        Vtx_t *c = &v[i].v;
 
-        c[0] = rec[6];
-        c[1] = rec[7];
-        c[2] = rec[8];
-        c[3] = rec[9];
+        c->ob[0] = i & 1 ? x1 : x;
+        c->ob[1] = i & 2 ? y1 : y;
+        c->ob[2] = 0;
+        c->flag = 0;
+        c->tc[0] = i & 1 ? sw : 0;
+        c->tc[1] = i & 2 ? sh : 0;
+        c->cn[0] = rec->color[0];
+        c->cn[1] = rec->color[1];
+        c->cn[2] = rec->color[2];
+        c->cn[3] = rec->color[3];
     }
 }
 
@@ -565,7 +528,7 @@ Gfx **func_802A6EB8(EffectSlot *s) {
    (12D80.c's func_802575F4).  Leaves $s0 the slot (the vehicle modules'
    next effect and func_8029C454 read it). */
 REGS(t4, t1, s1, t8, v1, s5, gp)
-void func_802A6DE8(EffectSlot *s, s16 *vtx, u8 *tex, s32 a3, s32 sp10, s32 sp14, s32 sp18) {
+void func_802A6DE8(EffectSlot *s, Vtx *vtx, u8 *tex, s32 a3, s32 sp10, s32 sp14, s32 sp18) {
     Gfx **dl;
     Gfx *g;
 
@@ -581,9 +544,7 @@ void func_802A6DE8(EffectSlot *s, s16 *vtx, u8 *tex, s32 a3, s32 sp10, s32 sp14,
    sprite's position, which moves on by its velocity (and, falling, slows
    at the ground: unk2C) unless it follows a point (mode 1).  Every
    register is kept but the floats its callees leave. */
-extern s32 D_803643F8, D_803643FC, D_80364400;     /* the camera, << 16 */
 /* (D_80364452, camera.h: its yaw) */
-extern s32 D_803C4F30[16];                          /* a matrix to build in */
 REGS(v1 -> fp)
 s32 func_802AD7FC(u32 x);
 
@@ -615,12 +576,12 @@ void func_802A68D4(EffectSlot *s, s32 *m) {
         s->pos[2] = s->pos[2] + s->unk14[2] * step + s->vel[2];
         z = s->pos[2] >> 11;
     } else {
-        s32 *pt;
+        VehiclePoint *pt;
 
-        pt = (s32 *)func_802ABC88(s->unk30, s->unk31);
-        x = pt[0];
-        y = pt[1];
-        z = pt[2];
+        pt = func_802ABC88(s->unk30, s->unk31);
+        x = pt->x;
+        y = pt->y;
+        z = pt->z;
     }
     cx = (u32)D_803643F8 >> 11;
     cy = (u32)D_803643FC >> 11;
@@ -648,13 +609,11 @@ void func_802A68D4(EffectSlot *s, s32 *m) {
    each slot in use its matrix, then a quad per texture cell (w x h of
    them) with the current frame's textures, then the frame advanced (the
    slot freed after the last); the buffers alternate with D_8035805C. */
-extern u8 D_8035805C;
-extern u8 D_803C4F70[], D_803C5370[];
-extern Gfx D_803C5770[], D_803C6370[], D_803C6F70[], D_803C7B70[];     /* 0x180 commands each */
-extern u8 D_803C8770[], D_803C9770[], D_803CA770[], D_803DA770[];
 
 void func_802A64A4(void) {
-    u8 *mtx, *vtx, *cells;
+    Mtx *mtx;
+    Vtx *vtx;
+    u8 (*cells)[EFFECT_CELL_SIZE];
     EffectSlot *s;
     u8 *fp;
     s32 n;
@@ -677,7 +636,8 @@ void func_802A64A4(void) {
     fp = D_803EA770[0];
     func_802A6D34();
     for (n = EFFECT_SLOTS; n != 0; n--, s++, fp += 0x100) {
-        u8 *anim, *cell;
+        EffectAnim *anim;
+        u8 *cell;
         u16 *stream;
         u32 w, h, cw, rows, cols, frames;
         s32 x, y, x0;
@@ -685,14 +645,14 @@ void func_802A64A4(void) {
         t6 = s->active;
         if (t6 == 0)
             continue;
-        func_802A68D4(s, (s32 *)mtx);
+        func_802A68D4(s, mtx->m[0]);
         anim = s->anim;
         cell = s->cells;
-        rows = anim[3];
-        h = *(u16 *)(anim + 0xC);
-        w = *(u16 *)(anim + 0xA);
-        stream = (u16 *)(anim + 0x10 + anim[2] * anim[3] * s->frame * 2);
-        cw = anim[2];
+        rows = anim->rows;
+        h = anim->h;
+        w = anim->w;
+        stream = &anim->textures[anim->cols * anim->rows * s->frame];
+        cw = anim->cols;
         x0 = (s32)(cw * w) >> 1;
         y = -((s32)(rows * h) >> 1);
         /* a quad per cell, row by row */
@@ -701,21 +661,21 @@ void func_802A64A4(void) {
             for (cols = cw; cols != 0; cols--) {
                 u8 *dst;
 
-                func_802A6C10((s16 *)vtx, anim, x, y, w, h);
+                func_802A6C10(vtx, anim, x, y, w, h);
                 dst = func_802A67C4(cell, cells, s, stream, t6, fp, &stream, &t6);
                 cell++;
-                func_802A6DE8(s, (s16 *)vtx, dst, *(u16 *)(anim + 4), w, h, s->unk35);
-                vtx += 0x40;
+                func_802A6DE8(s, vtx, dst, anim->unk4, w, h, s->unk35);
+                vtx += 4;
                 x -= w;
             }
         }
-        mtx += 0x40;
+        mtx++;
         {
             Gfx **dl = func_802A6EB8(s);
 
             *dl = dl_put(*dl, 0xBD000000, 0);      /* G_POPMTX */
         }
-        frames = *(u16 *)(anim + 0xE);
+        frames = anim->frames;
         t6 = s->frame + 1;
         if (t6 != frames) {
             s->frame = t6;
@@ -724,7 +684,7 @@ void func_802A64A4(void) {
 
             s->active = 0;
             cell = s->cells;
-            for (k = anim[2] * anim[3]; k != 0; k--)
+            for (k = anim->cols * anim->rows; k != 0; k--)
                 D_803EB770[*cell++] = 0;
         }
     }

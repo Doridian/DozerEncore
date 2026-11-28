@@ -6,7 +6,6 @@
 
 #ifdef VERSION_JP
 
-extern f32 D_802E8C84[2];       /* a glyph's advance: char text's, u16 text's */
 
 /* where a line of text starts for it to be centred on x at scale: the u16
    text (jp's) where there is some, else the char text */

@@ -40,7 +40,7 @@ u8 port_init_area[PORT_INIT_AREA_SIZE] __attribute__((aligned(64)));
 
 /* the front end's variables, in the pool's tail while it runs (its .data
    and .bss where the N64 has them: src/overlay.c) */
-extern u8 D_80370C50;           /* "front end loaded" */
+/* D_80370C50, "front end loaded": game/game.h */
 #define FE_VARS (MEM_FRONT_END + (PORT_FE_DATA - PORT_FE_TEXT))
 
 static void check(const char *what) {

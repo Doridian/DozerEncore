@@ -16,17 +16,6 @@
 #include "buildings.h"
 
 /* the police car's .bss (asm/data/hd_code/86F60.bss.s) */
-extern Part D_803F8B80[32];
-extern VS D_803F8E80;
-extern s32 D_803F8F28, D_803F8F2C, D_803F8F30;  /* x, y, z */
-extern u8 *D_803F8F34;                          /* its model file */
-extern u8 *D_803F8F38;                          /* two 0x100-byte buffers, one per frame */
-extern u8 *D_803F8F3C;
-extern u16 D_803F8F40;                          /* the heading it turns to against a wall (D_803A7425) */
-extern u8 D_803F8F42;                           /* frames until the next sparks */
-extern s8 D_803F8F43;                           /* turning to it */
-extern u8 D_803F8F44;                           /* frames without the throttle after a hit */
-extern u8 D_803F8F45;                           /* the siren's lights: a step, 2..13 */
 
 #define PARTS D_803F8B80
 #define X D_803F8F28
@@ -36,22 +25,15 @@ extern u8 D_803F8F45;                           /* the siren's lights: a step, 2
 #define BUF0 D_803F8F38
 #define BUF1 D_803F8F3C
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80306430[];                         /* its parts' collision (56040's func_8029A800) */
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-extern u8 D_802C2324[], D_802C2348[];           /* the siren's two lights (56040's list) */
-
 void func_802CBD18(void);
 REGS(gp)
-void func_802CC400(VS *vs);
+void func_802CC400(VehicleState *vs);
 REGS(gp)
-void func_802CC56C(VS *vs);
+void func_802CC56C(VehicleState *vs);
 REGS(gp)
-void func_802CC70C(VS *vs);
+void func_802CC70C(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802CC844(VS *vs);
+s32 func_802CC844(VehicleState *vs);
 void func_802CC8B8(void);
 
 
@@ -76,8 +58,8 @@ void func_802CC8B8(void);
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802CB720(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803F8E80;
+void func_802CB720(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803F8E80;
     s32 avg;
 
     MODEL = model;
@@ -110,7 +92,7 @@ void func_802CB720(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803F8F43 = 0;
     D_803F8F44 = 0;
     D_803F8F45 = 0;
-    func_8029C354(VEHICLE_POLICE, MODEL_AT(model, 4), MODEL_AT(model, 8), POLICE_SCALE);
+    func_8029C354(VEHICLE_POLICE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), POLICE_SCALE);
     func_80258230(VEHICLE_POLICE, 0x3C, 0x19, 0x19);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -121,19 +103,19 @@ void func_802CB720(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's: the player gets in: the siren's lights off */
 void func_802CBA94(void) {
-    VS *vs = &D_803F8E80;
+    VehicleState *vs = &D_803F8E80;
 
     VS_TURNING(vs) = 0;
     D_8036444C = 3000;
     D_80364450 = 1000;
-    func_802A05D0(D_802C2324, 0);
-    func_802A05F8(D_802C2324, 0);
-    func_802A0620(D_802C2324, 0);
-    func_802A0508(D_802C2324, -1);
-    func_802A05D0(D_802C2348, 0);
-    func_802A05F8(D_802C2348, 0);
-    func_802A0620(D_802C2348, 0);
-    func_802A0508(D_802C2348, -1);
+    func_802A05D0(&D_802C2324, 0);
+    func_802A05F8(&D_802C2324, 0);
+    func_802A0620(&D_802C2324, 0);
+    func_802A0508(&D_802C2324, -1);
+    func_802A05D0(&D_802C2348, 0);
+    func_802A05F8(&D_802C2348, 0);
+    func_802A0620(&D_802C2348, 0);
+    func_802A0508(&D_802C2348, -1);
     func_802C4310(0xCE);
 }
 
@@ -151,7 +133,7 @@ void func_802CBBBC(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802CBC08(void) {
-    VS *vs = &D_803F8E80;
+    VehicleState *vs = &D_803F8E80;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_POLICE, vs, 0);
     func_802CC70C(vs);
@@ -166,7 +148,7 @@ void func_802CBD18(void) {
 /* hit something: back to where it was at the frame's start (and its
    vertices), the throttle off for POLICE_HIT_FRAMES, the speed turned round
    and halved (at least POLICE_HIT_MIN_SPEED before) */
-static void police_bounce(VS *vs) {
+static void police_bounce(VehicleState *vs) {
     s32 v;
 
     D_803F8F43 = 0;
@@ -186,7 +168,7 @@ static void police_bounce(VS *vs) {
 
 /* each frame */
 void func_802CBEF0(void) {
-    VS *vs = &D_803F8E80;
+    VehicleState *vs = &D_803F8E80;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -244,7 +226,7 @@ void func_802CBEF0(void) {
 /* the siren's lights (flashing while L or R is held), the dust, the
    wheels' sparks while it turns, and the engine's sound */
 REGS(gp)
-void func_802CC400(VS *vs) {
+void func_802CC400(VehicleState *vs) {
     s32 l;
 
     if (PAD_L == 0 && PAD_R == 0) {
@@ -256,8 +238,8 @@ void func_802CC400(VS *vs) {
         D_803F8F45 = l;
         l = (u32)l >> 1;
     }
-    func_802A05A4(D_802C2324, l, 0.0f);
-    func_802A05A4(D_802C2348, l, 0.0f);
+    func_802A05A4(&D_802C2324, l, 0.0f);
+    func_802A05A4(&D_802C2348, l, 0.0f);
     func_802CC56C(vs);
     /* sparks every other frame while turning, with room for them */
     if (D_803F8F42 != 0) {
@@ -265,8 +247,8 @@ void func_802CC400(VS *vs) {
     } else if (VS_TURNING(vs) != 0) {
         D_803F8F42 = 1;
         if (func_802A5ED0() < 0xF) {
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_POLICE, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_POLICE, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_POLICE, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_POLICE, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         }
     }
     func_802C4584((u32)iabs(VS_SPEED(vs)) >> 5);
@@ -275,7 +257,7 @@ void func_802CC400(VS *vs) {
 /* dust behind it while turning on soft ground (grip under 3, not the
    static triangles) with its back wheel down */
 REGS(gp)
-void func_802CC56C(VS *vs) {
+void func_802CC56C(VehicleState *vs) {
     if (VS_TURNING(vs) != 0 && VS_AIRBORNE(vs)[2] != 1 && VS_GRIP(vs) < 3 && VS_ON_STATIC(vs) == 0)
         func_8027BE7C(3, VS_WHEEL_H(vs)[6], 0xFA, -0x190, -0x190, -0x190, X, Z, VS_MOVE_HEADING(vs), 3, 0x32, 0x32,
                       0);
@@ -283,19 +265,20 @@ void func_802CC56C(VS *vs) {
 
 /* the car's matrix, its vertices and its collision */
 REGS(gp)
-void func_802CC70C(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802CC70C(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, POLICE_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(X, Y, Z, VEHICLE_POLICE, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_POLICE, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(X, Y, Z, VEHICLE_POLICE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_POLICE, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over POLICE_STEER_DIV, or over
    POLICE_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802CC844(VS *vs) {
+s32 func_802CC844(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? POLICE_STEER_DIV_AIR : POLICE_STEER_DIV));
 }
 

@@ -8,14 +8,6 @@
 #include "game/player.h"
 #include "functions.h"
 
-/* A 0x1C-byte record of D_8020C070. */
-typedef struct {
-    /* 0x00 */ u8 unk0[0xE];
-    /* 0x0E */ u16 unkE;
-    /* 0x10 */ u16 unk10;
-    /* 0x12 */ u8 unk12[0xA];
-} UnkStruct_802F8BDC_1C; /* size = 0x1C */
-
 
 extern OSMesgQueue D_80219F50;
 extern u16 D_8036BB16;
@@ -140,8 +132,8 @@ void func_801FE990(void) {
                 if (D_8036BB16 == 0xFFFF) {
                     D_80364A98 = 0x4000;
                 } else {
-                    switch (spDC = ((UnkStruct_802F8BDC_1C *)D_802F8BDC)[D_8036BB18].unk10 +
-                                   ((UnkStruct_802F8BDC_1C *)D_802F8BDC)[D_8036BB18].unkE - D_8036BB16 - 1) {
+                    switch (spDC = D_802F8BDC[D_8036BB18].count +
+                                   D_802F8BDC[D_8036BB18].first - D_8036BB16 - 1) {
                         case 0:
                             D_80364A98 = 0x4000;
                             break;

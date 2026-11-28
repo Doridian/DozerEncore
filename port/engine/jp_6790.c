@@ -13,18 +13,6 @@
 
 #ifdef VERSION_JP
 
-extern s32 D_80215960;
-extern s32 D_80215964;
-extern f32 D_80215968;
-extern f32 D_8021596C;
-extern s32 D_80215970;
-extern s16 D_80215974;
-extern s16 D_80215976;
-extern s32 D_80215978;
-extern s16 D_802159B0;
-extern s8 D_802084C0;
-extern s32 D_802FA268;
-extern u16 D_8035807C;
 
 /* the promotion screen: the badge growing in and turning, and the
    congratulations and the new rank fading in and out */

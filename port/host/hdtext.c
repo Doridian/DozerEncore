@@ -24,7 +24,7 @@
 #include "port.h"
 #include "host.h"
 #include "hdtext.h"
-#include "host_game_vars.h"
+#include "game.h"
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC

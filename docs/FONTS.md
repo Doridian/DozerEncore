@@ -171,7 +171,7 @@ spacing stay the game's, so it works on every screen at once.
   (`gfx_tmem_src`, only with the option on).  A 32x32 I4 tile whose 512
   bytes came in one piece from one of font.c's 0x50 slots is a glyph, and
   `D_803653B0[slot]` says which (`hdtext_glyph_at`, read as
-  `host_game_vars.h` declares it).  No game code changes; the game's variables are only
+  the game's headers declare it).  No game code changes; the game's variables are only
   read.  Hashing the texels instead would need a table of the ROM's glyph
   hashes, which is ROM-derived.
 - *Making the image*: stb_truetype (public domain or MIT, Sean Barrett,

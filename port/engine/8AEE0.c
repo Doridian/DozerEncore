@@ -25,29 +25,7 @@
 #include "buildings.h"
 
 /* the hotrod's .bss (asm/data/hd_code/8AEE0.bss.s) */
-extern Part D_803FC200[32];
-extern VS D_803FC500;
-extern s32 D_803FC5A8, D_803FC5AC, D_803FC5B0;  /* x, y, z */
-extern u8 *D_803FC5B4;                          /* its model file */
-extern u8 *D_803FC5B8;                          /* two 0x100-byte buffers, one per frame */
-extern u8 *D_803FC5BC;
-extern u16 D_803FC5C0;                          /* the heading it turns to against a wall (D_803A7425) */
-extern u8 D_803FC5C2;                           /* frames until the next sparks */
-extern s8 D_803FC5C3;                           /* turning to it */
-extern u8 D_803FC5C4;                           /* frames without the throttle after a hit */
 /* the suit's */
-extern Part D_803FC5D0[32];
-extern VS D_803FC8D0;
-extern s32 D_803FC978, D_803FC97C, D_803FC980;  /* x, y, z */
-extern u8 *D_803FC984;                          /* its model file */
-extern u8 *D_803FC988;                          /* two 0x1400-byte buffers, one per frame */
-extern u8 *D_803FC98C;
-extern SndState *D_803FC990;                    /* its sound while it is in */
-extern u16 D_803FC994;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s16 D_803FC996;                          /* the step sounds' last frame */
-extern s8 D_803FC998;                           /* turning to it */
-extern u8 D_803FC999;
-extern u8 D_803FC99A;                           /* facing the way the wall allows (within SUIT_FACING) */
 
 #define SK D_803FC200
 #define SK_X D_803FC5A8
@@ -74,34 +52,24 @@ extern u8 D_803FC99A;                           /* facing the way the wall allow
 #define SUIT_CRASH 3                    /* crashed into something rolling (part 0x1F) */
 #define SUIT_GET_UP 4                   /* getting up (part 3) */
 
-extern u8 D_80306460[], D_80306470[];           /* their parts' collision (56040's func_8029A800) */
-extern u8 D_802C22D0[];                         /* the suit's light (56040's list) */
-
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80370C35;                           /* 45BB0.c: the stick plays the buttons (A and B don't roll) */
-extern u8 D_803F7804;                           /* it crashes through what it hits (77E20) */
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-
 void func_802CFC10(void);
 REGS(gp)
-void func_802D02F8(VS *vs);
+void func_802D02F8(VehicleState *vs);
 REGS(gp)
-void func_802D0438(VS *vs);
+void func_802D0438(VehicleState *vs);
 REGS(gp)
-void func_802D05D8(VS *vs);
+void func_802D05D8(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802D0710(VS *vs);
+s32 func_802D0710(VehicleState *vs);
 REGS()
 void func_802D0784(void);
 void func_802D0F54(void);
 REGS(gp)
-void func_802D1360(VS *vs);
+void func_802D1360(VehicleState *vs);
 REGS(gp)
-void func_802D22F4(VS *vs);
+void func_802D22F4(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802D2444(VS *vs);
+s32 func_802D2444(VehicleState *vs);
 void func_802D249C(void);
 
 
@@ -147,8 +115,8 @@ void func_802D249C(void);
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802CF6A0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803FC500;
+void func_802CF6A0(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803FC500;
     s32 avg;
 
     SK_MODEL = model;
@@ -181,7 +149,7 @@ void func_802CF6A0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803FC5C2 = 0;
     D_803FC5C3 = 0;
     D_803FC5C4 = 0;
-    func_8029C354(VEHICLE_STARSKI, MODEL_AT(SK_MODEL, 4), MODEL_AT(SK_MODEL, 8), STARSKI_SCALE);
+    func_8029C354(VEHICLE_STARSKI, VMODEL_PTR(SK_MODEL, unk0[1]), VMODEL_PTR(SK_MODEL, unk0[2]), STARSKI_SCALE);
     func_80258230(VEHICLE_STARSKI, 0x3C, 0x19, 0x19);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -212,7 +180,7 @@ void func_802CFAB4(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802CFB00(void) {
-    VS *vs = &D_803FC500;
+    VehicleState *vs = &D_803FC500;
 
     func_802A9A60(VS_WHEELS(vs), SK_Y, SK_X, SK_Z, VS_WHEEL_H(vs), &SK_Y, (s16 *)&VS_HEADING(vs), VEHICLE_STARSKI,
                   vs, 0);
@@ -228,7 +196,7 @@ void func_802CFC10(void) {
 /* hit something: back to where it was at the frame's start (and its
    vertices), the throttle off for STARSKI_HIT_FRAMES, the speed turned
    round and halved (at least STARSKI_HIT_MIN_SPEED before) */
-static void starski_bounce(VS *vs) {
+static void starski_bounce(VehicleState *vs) {
     s32 v;
 
     D_803FC5C3 = 0;
@@ -248,7 +216,7 @@ static void starski_bounce(VS *vs) {
 
 /* each frame */
 void func_802CFDE8(void) {
-    VS *vs = &D_803FC500;
+    VehicleState *vs = &D_803FC500;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -307,17 +275,17 @@ void func_802CFDE8(void) {
 /* the dust, sparks every other frame while turning (with room for them),
    and the engine's sound */
 REGS(gp)
-void func_802D02F8(VS *vs) {
+void func_802D02F8(VehicleState *vs) {
     func_802D0438(vs);
     if (D_803FC5C2 != 0) {
         D_803FC5C2--;
     } else if (VS_TURNING(vs) != 0) {
         D_803FC5C2 = 1;
         if (func_802A5ED0() < 0xF) {
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_STARSKI, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_STARSKI, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x1D4C0, 1, VEHICLE_STARSKI, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x1D4C0, 1, VEHICLE_STARSKI, 4, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_STARSKI, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_STARSKI, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x1D4C0, 1, VEHICLE_STARSKI, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x1D4C0, 1, VEHICLE_STARSKI, 4, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         }
     }
     func_802C4584((u32)iabs(VS_SPEED(vs)) >> 5);
@@ -326,7 +294,7 @@ void func_802D02F8(VS *vs) {
 /* dust behind it while turning on soft ground (grip under 3, not the
    static triangles) with its back wheel down */
 REGS(gp)
-void func_802D0438(VS *vs) {
+void func_802D0438(VehicleState *vs) {
     if (VS_TURNING(vs) != 0 && VS_AIRBORNE(vs)[2] != 1 && VS_GRIP(vs) < 3 && VS_ON_STATIC(vs) == 0)
         func_8027BE7C(3, VS_WHEEL_H(vs)[6], 0xFA, -0x190, -0x190, -0x190, SK_X, SK_Z, VS_MOVE_HEADING(vs), 3, 0x32,
                       0x32, 0);
@@ -334,19 +302,20 @@ void func_802D0438(VS *vs) {
 
 /* the hotrod's matrix, its vertices and its collision */
 REGS(gp)
-void func_802D05D8(VS *vs) {
-    u8 *model = SK_MODEL, *buf = FRAME_BUF(SK_BUF0, SK_BUF1);
+void func_802D05D8(VehicleState *vs) {
+    VehicleModel *model = SK_MODEL;
+    u8 *buf = FRAME_BUF(SK_BUF0, SK_BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(SK_X, SK_Y, SK_Z, STARSKI_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(SK_X, SK_Y, SK_Z, VEHICLE_STARSKI, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_STARSKI, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(SK_X, SK_Y, SK_Z, VEHICLE_STARSKI, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_STARSKI, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over STARSKI_STEER_DIV, or over
    STARSKI_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802D0710(VS *vs) {
+s32 func_802D0710(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? STARSKI_STEER_DIV_AIR : STARSKI_STEER_DIV));
 }
 
@@ -384,8 +353,8 @@ static void body_anim(s32 anim) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802D07E0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803FC8D0;
+void func_802D07E0(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803FC8D0;
     s32 avg;
 
     CS_MODEL = model;
@@ -422,7 +391,7 @@ void func_802D07E0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803FC998 = 0;
     D_803FC99A = 0;
     D_803FC999 = 0;
-    func_8029C354(VEHICLE_MINIMAGOO, MODEL_AT(model, 4), MODEL_AT(model, 8), SUIT_SCALE);
+    func_8029C354(VEHICLE_MINIMAGOO, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), SUIT_SCALE);
     func_80258230(VEHICLE_MINIMAGOO, 0x64, 0x2D, 0x2D);
     func_802A0360(1, 0, CS, 0.0f);
     func_802A0290(1, 1, CS);
@@ -437,7 +406,7 @@ void func_802D07E0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's: whether it can be left: on the ground and walking */
 u8 func_802D0B90(void) {
-    VS *vs = &D_803FC8D0;
+    VehicleState *vs = &D_803FC8D0;
 
     return !ANY_AIRBORNE(vs) && SUIT_STATE(vs) == SUIT_WALK;
 }
@@ -458,10 +427,10 @@ void func_802D0C68(void) {
     D_8036444C = 0x7D0;
     D_80364450 = -0x3E8;
     func_80260650(D_80367738, 0x50, &D_803FC990);
-    func_802A05D0(D_802C22D0, 0x64);
-    func_802A05F8(D_802C22D0, 0);
-    func_802A0620(D_802C22D0, 0);
-    func_802A0508(D_802C22D0, -1);
+    func_802A05D0(&D_802C22D0, 0x64);
+    func_802A05F8(&D_802C22D0, 0);
+    func_802A0620(&D_802C22D0, 0);
+    func_802A0508(&D_802C22D0, -1);
     func_802A039C(7, 2, CS);
     func_802A040C(7, 1, CS);
     func_802A0480(7, 1, CS, 0.5f);
@@ -480,7 +449,7 @@ void func_802D0C68(void) {
 /* put back on the ground where it is (Thunderfist's func_802B13D8; nothing
    calls it) */
 void func_802D0E44(void) {
-    VS *vs = &D_803FC8D0;
+    VehicleState *vs = &D_803FC8D0;
 
     func_802A9A60(VS_WHEELS(vs), CS_Y, CS_X, CS_Z, VS_WHEEL_H(vs), &CS_Y, (s16 *)&VS_HEADING(vs), VEHICLE_MINIMAGOO,
                   vs, 0);
@@ -495,7 +464,7 @@ void func_802D0F54(void) {
 
 /* each frame */
 void func_802D0F98(void) {
-    VS *vs = &D_803FC8D0;
+    VehicleState *vs = &D_803FC8D0;
     s32 step = 0, x, z, rate_i, turn, h;
     s8 *stick_addr;
     s32 stick;
@@ -582,7 +551,7 @@ static void hand_over(const s32 *parts, s32 n, s32 to, s32 stop_first) {
 /* standing: once, the walk's animation (the body's, then the legs')
    handed over to idle 7; then now and then (1 in SUIT_IDLE_CHANCE + 1) a
    random idle (7, 8 or 9) when none plays */
-static void stand(VS *vs) {
+static void stand(VehicleState *vs) {
     static const s32 legs[3] = { 1, 5, 6 };
     s32 r;
 
@@ -614,7 +583,7 @@ static void stand(VS *vs) {
    front at its speed; its step done, the next one: part 6's at
    SUIT_STRIDE_6 or more, part 5's at SUIT_STRIDE_5 or more, else part
    1's. */
-static void walk(VS *vs) {
+static void walk(VehicleState *vs) {
     static const s32 idles[3] = { 7, 8, 9 };
     static const s32 leg_part[3] = { 1, 5, 6 };
     s32 a0, leg, s;
@@ -662,7 +631,7 @@ static void walk(VS *vs) {
 /* getting out of the ball (part `ball` stopped, or the body's from the
    curl): forward at SUIT_UNCURL_SPEED, the body's animation 0x32, walking
    again */
-static void uncurl(VS *vs, s32 ball) {
+static void uncurl(VehicleState *vs, s32 ball) {
     if (ball >= 0)
         func_802C444C();
     if (VS_SPEED(vs) >= 0)
@@ -681,9 +650,9 @@ static void uncurl(VS *vs, s32 ball) {
     SUIT_STATE(vs) = SUIT_WALK;
 }
 
-/* crashed rolling into something (VS unk9C): the speed halved, the
+/* crashed rolling into something (VehicleState.unk9C): the speed halved, the
    crash's animation, through what it hits (D_803F7804) */
-static void crash(VS *vs, s32 ball) {
+static void crash(VehicleState *vs, s32 ball) {
     VS_SPEED(vs) = VS_SPEED(vs) >> 1;
     if (ball < 0)
         func_802794A4();
@@ -705,7 +674,7 @@ static void crash(VS *vs, s32 ball) {
    or facing along a wall; curling done, rolling.  Crashed: the sound;
    its animation done, getting up; that done, walking. */
 REGS(gp)
-void func_802D1360(VS *vs) {
+void func_802D1360(VehicleState *vs) {
     s32 t1, last;
 
     switch (SUIT_STATE(vs)) {
@@ -788,8 +757,9 @@ void func_802D1360(VS *vs) {
 
 /* the suit's matrix (turned a quarter), its vertices and its collision */
 REGS(gp)
-void func_802D22F4(VS *vs) {
-    u8 *model = CS_MODEL, *buf = FRAME_BUF(CS_BUF0, CS_BUF1);
+void func_802D22F4(VehicleState *vs) {
+    VehicleModel *model = CS_MODEL;
+    u8 *buf = FRAME_BUF(CS_BUF0, CS_BUF1);
     s32 h = (u16)VS_HEADING(vs) + ANGLE_QUARTER;
 
     if (h >= ANGLE_TURN)
@@ -798,14 +768,14 @@ void func_802D22F4(VS *vs) {
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     func_802AA764(CS_X, CS_Y, CS_Z, SUIT_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(CS_X, CS_Y, CS_Z, VEHICLE_MINIMAGOO, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_MINIMAGOO, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(CS_X, CS_Y, CS_Z, VEHICLE_MINIMAGOO, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_MINIMAGOO, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: none standing, SUIT_STEER_ROLL out of the walk, else
    SUIT_STEER */
 REGS(gp -> s3)
-s32 func_802D2444(VS *vs) {
+s32 func_802D2444(VehicleState *vs) {
     if (VS_SPEED(vs) == 0)
         return 0;
     return SUIT_STATE(vs) >= SUIT_CURL && SUIT_STATE(vs) <= SUIT_GET_UP ? SUIT_STEER_ROLL : SUIT_STEER;

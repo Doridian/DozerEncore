@@ -13,17 +13,6 @@
 #include "game/audio.h"
 
 /* the chopper's .bss (asm/data/hd_code/8DDB0.bss.s) */
-extern Part D_803FC9A0[32];
-extern VS D_803FCCA0;
-extern u8 *D_803FCD54;                          /* its model file */
-extern u8 *D_803FCD58;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803FCD5C;
-extern SndState *D_803FCD64;                    /* its engine's sound */
-extern u8 D_803FCD72, D_803FCD73, D_803FCD74;   /* the three waypoints' sounds, played */
-extern u8 D_803FCD76, D_803FCD79;              /* frames until the next exhaust, the next smoke */
-extern u8 D_803FCD77;                           /* exhaust on */
-extern u8 D_803FCD78;                           /* smoke on */
-extern u8 D_803FCD7A;                           /* the screen shaking */
 
 #define PARTS D_803FC9A0
 #define MODEL D_803FCD54
@@ -34,21 +23,17 @@ extern u8 D_803FCD7A;                           /* the screen shaking */
 #define SHUTTLE_EFFECT_FRAMES 4         /* its exhaust and smoke every this many frames + 1 */
 #define SHUTTLE_SHAKE 0x14              /* the screen's shake while it shakes (D_802E8BE4) */
 
-extern u8 D_8036B964;
-extern s32 D_802E8BE8;
-extern u8 D_802C28E4[], D_802C3804[];           /* effect records (60F60) */
-
 void func_802D2A40(void);
 void func_802D2A74(void);
 void func_802D2C20(void);
 REGS(gp)
-void func_802D2FA4(VS *vs);
+void func_802D2FA4(VehicleState *vs);
 
 /* set up: the model's buffers, its Vehicle record, its parts, the rotor's
    sound, and a first frame */
 REGS(s2)
-void func_802D2570(u8 *model) {
-    VS *vs = &D_803FCCA0;
+void func_802D2570(VehicleModel *model) {
+    VehicleState *vs = &D_803FCCA0;
 
     MODEL = model;
     BUF0 = D_80358070;
@@ -106,7 +91,7 @@ void func_802D2570(u8 *model) {
 
 /* each frame */
 void func_802D291C(void) {
-    VS *vs = &D_803FCCA0;
+    VehicleState *vs = &D_803FCCA0;
 
     func_802D2A40();
     if (VS_IN_SETUP(vs) == 0) {
@@ -175,7 +160,7 @@ void func_802D2C20(void) {
         s0 = D_803FCD60;
         played[0] = &D_803FCD72, played[1] = &D_803FCD73, played[2] = &D_803FCD74;
         for (k = 0; k < 3; k++) {
-            if (*played[k] == 0 && s0 >= *(s32 *)((u8 *)func_802ABC88(VEHICLE_SHUTTLE, k + 1) + 4)) {
+            if (*played[k] == 0 && s0 >= func_802ABC88(VEHICLE_SHUTTLE, k + 1)->y) {
                 func_80260650(D_80367738, point_sound[k], NULL);
                 *played[k] = 1;
             }
@@ -190,7 +175,7 @@ void func_802D2C20(void) {
             D_803FCD79--;
         } else {
             D_803FCD79 = SHUTTLE_EFFECT_FRAMES;
-            func_802A6274(D_802C28E4, 0x107AC0, 1, VEHICLE_SHUTTLE, 4, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
+            func_802A6274(&D_802C28E4, 0x107AC0, 1, VEHICLE_SHUTTLE, 4, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
         }
     }
     if (D_803FCD77 != 0) {
@@ -198,9 +183,9 @@ void func_802D2C20(void) {
             D_803FCD76--;
         } else {
             D_803FCD76 = SHUTTLE_EFFECT_FRAMES;
-            func_802A6274(D_802C3804, 0x53020, 1, VEHICLE_SHUTTLE, 4, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
-            func_802A6274(D_802C3804, 0x53020, 1, VEHICLE_SHUTTLE, 5, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
-            func_802A6274(D_802C3804, 0x5CC60, 1, VEHICLE_SHUTTLE, 6, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
+            func_802A6274(&D_802C3804, 0x53020, 1, VEHICLE_SHUTTLE, 4, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
+            func_802A6274(&D_802C3804, 0x53020, 1, VEHICLE_SHUTTLE, 5, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
+            func_802A6274(&D_802C3804, 0x5CC60, 1, VEHICLE_SHUTTLE, 6, 1, 0, 0, s0, 0, 0, 0, 0, 0, 0);
         }
     }
 }
@@ -208,8 +193,9 @@ void func_802D2C20(void) {
 /* the shuttle's matrix (its position and D_803FCD6A..6E's angles) into the
    frame's buffer, and its points */
 REGS(gp)
-void func_802D2FA4(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802D2FA4(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
     u16 h = (u16)D_803FCD6C;
 
     D_803ED390[0] = D_803FCD6A;
@@ -218,5 +204,5 @@ void func_802D2FA4(VS *vs) {
     D_803ED390[1] = h;
     D_803ED390[2] = D_803FCD6E;
     func_802AA764(D_803FCD48, D_803FCD4C, D_803FCD50, SHUTTLE_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_802ABBEC(VEHICLE_SHUTTLE, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_802ABBEC(VEHICLE_SHUTTLE, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }

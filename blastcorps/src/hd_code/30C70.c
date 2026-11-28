@@ -44,7 +44,6 @@ OSViMode D_802FDB40_eu[2] = {
 void func_8027656C(Frame *arg0);
 s32 func_802768A8(void);
 
-extern FrameBuf D_02000000;
 extern u16 D_8035807C;
 extern u8 D_803643DB;
 extern UnkStruct_8036C7A0 *D_8036C7A0[10];
@@ -213,7 +212,7 @@ void func_80275478(Frame *arg0, Gfx **arg1, u8 arg2) {
             D_8036C794 = NULL;
         }
         gfx = func_80275DA4(gfx, 0);
-        gSPVertex(gfx++, &D_02000000.vtx[16], 16, 0);
+        gSPVertex(gfx++, &D_02000000.buf.vtx[16], 16, 0);
         vtxIdx = 0;
         for (j = 0; j < 4; j++) {
             gSP1Triangle(gfx++, vtxIdx, vtxIdx + 1, vtxIdx + 2, 0);
@@ -229,8 +228,8 @@ Gfx *func_80275DA4(Gfx *arg0, u8 arg1) {
     Gfx *gfx = arg0;
 
     if (!arg1) {
-        gSPMatrix(gfx++, &D_02000000.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-        gSPMatrix(gfx++, &D_02000000.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     }
     gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
     gSPSetGeometryMode(gfx++, G_SHADE | G_SHADING_SMOOTH);
@@ -511,7 +510,7 @@ void func_80276E50(Gfx **arg0, Frame *arg1, u8 arg2, s32 arg3, s32 arg4, s32 arg
         guRotateF(mf2, 135.0 - D_8036443E / 4095.0 * 360.0, 0.0f, 0.0f, 1.0f);
         guMtxCatF(mf2, mf1, mf1);
         guMtxF2L(mf1, &D_8036C850[arg2]);
-        gSPMatrix(gfx++, &D_02000000.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
         gSPMatrix(gfx++, &D_8036C850[arg2], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gDPPipeSync(gfx++);
         gDPSetCycleType(gfx++, G_CYC_1CYCLE);

@@ -11,27 +11,7 @@
 #include "game/level.h"
 #include "game/objects.h"
 
-extern u8 D_80367C10;                   /* the level is one of 1D990.c's five (D_802E8F30): slower steering, gears doubled */
-extern s16 D_803A7410, D_803A7412;      /* the camera's headings (12-bit) */
-extern s32 D_80358064;                  /* the game's frame in this mode */
-extern u8 D_8035805C;                   /* which of the two display buffers is this frame's */
-/* an unaligned word, as swl/swr and lwl/lwr move it */
-typedef struct {
-    u32 v;
-} __attribute__((packed)) UnalignedWord;
 
-/* D_803EB7A0: a vehicle's parts, state and position, saved (func_802A75DC):
-   its 32 parts, the state's first 0xA6 bytes, then x, y and z as words
-   right after them (unaligned) */
-#define SAVED_STATE_SIZE 0xA6
-typedef struct VehicleSave {
-    /* 0x000 */ Part parts[32];
-    /* 0x300 */ u8 state[SAVED_STATE_SIZE];
-    /* 0x3A6 */ UnalignedWord pos[3];
-    /* 0x3B2 */ u8 pad3B2[6];
-} VehicleSave;
-SIZE_CHECK_C(VehicleSave, 0x3B8);
-extern VehicleSave D_803EB7A0;
 
 /* ---- per-frame constants of the shared physics (vehicle.h has the rest) --- */
 
@@ -51,7 +31,7 @@ extern VehicleSave D_803EB7A0;
 
 /* the gear table's speeds doubled on D_80367C10's levels */
 REGS(gp)
-void func_802A6F00(VS *vs) {
+void func_802A6F00(VehicleState *vs) {
     s16 *row = VS_GEARS(vs);
     s32 n;
 
@@ -80,7 +60,7 @@ s32 func_802A6F6C(void) {
 /* once the mode has run a frame: the speed brought toward `limit` (or
    -limit) by SPEED_TO_LIMIT_STEP, not past it; its sign kept */
 REGS(a1, gp)
-void func_802A6FE4(s32 limit, VS *vs) {
+void func_802A6FE4(s32 limit, VehicleState *vs) {
     s32 v;
 
     if (D_80358064 == 0)
@@ -102,7 +82,7 @@ void func_802A6FE4(s32 limit, VS *vs) {
 /* the move heading: *heading, turned round when the speed's sign isn't the
    one func_802A6FE4 kept */
 REGS(t7, gp)
-void func_802A7070(s16 *heading, VS *vs) {
+void func_802A7070(s16 *heading, VehicleState *vs) {
     s32 sign = VS_SPEED(vs) > 0 ? 1 : -1, v = *heading;
 
     if (VS_SPEED_SIGN(vs) != sign) {
@@ -117,7 +97,7 @@ void func_802A7070(s16 *heading, VS *vs) {
    is turned round, the speed negated, and the camera's headings turned
    half round */
 REGS(gp)
-void func_802A70D8(VS *vs) {
+void func_802A70D8(VehicleState *vs) {
     s32 h = VS_HEADING(vs), lo, hi, a = VS_MOVE_HEADING(vs);
 
     lo = wrap_fff(h - ANGLE_QUARTER);
@@ -136,7 +116,7 @@ void func_802A70D8(VS *vs) {
 
 /* the heading turned by `turn` toward the move heading, not past it */
 REGS(a1, gp)
-void func_802A746C(s32 turn, VS *vs) {
+void func_802A746C(s32 turn, VehicleState *vs) {
     s32 h = VS_HEADING(vs), target = VS_MOVE_HEADING(vs), n, past;
 
     if (h == target)
@@ -158,7 +138,7 @@ void func_802A746C(s32 turn, VS *vs) {
 
 /* the state at rest */
 REGS(gp)
-void func_802A754C(VS *vs) {
+void func_802A754C(VehicleState *vs) {
     s32 k;
 
     VS_AIRBORNE(vs)[0] = 0;
@@ -185,7 +165,7 @@ void func_802A754C(VS *vs) {
 /* the current vehicle's parts, state (0xA6 bytes) and position to
    D_803EB7A0 */
 REGS(v0, v1, a0, a1, gp)
-void func_802A75DC(Part *parts, s32 *x, s32 *y, s32 *z, VS *vs) {
+void func_802A75DC(Anim *parts, s32 *x, s32 *y, s32 *z, VehicleState *vs) {
     VehicleSave *d = &D_803EB7A0;
     s32 n;
 
@@ -193,14 +173,14 @@ void func_802A75DC(Part *parts, s32 *x, s32 *y, s32 *z, VS *vs) {
         d->parts[n] = parts[n];
     for (n = 0; n < SAVED_STATE_SIZE; n++)
         d->state[n] = ((u8 *)vs)[n];
-    d->pos[0].v = *x;
-    d->pos[1].v = *y;
-    d->pos[2].v = *z;
+    d->pos[0] = *x;
+    d->pos[1] = *y;
+    d->pos[2] = *z;
 }
 
 /* ... and back, with `n` bytes from src to dst (in doublewords) */
 REGS(v0, v1, a0, a1, a2, a3, t0, gp)
-void func_802A768C(Part *parts, s32 *x, s32 *y, s32 *z, u32 *src, u32 *dst, s32 n, VS *vs) {
+void func_802A768C(Anim *parts, s32 *x, s32 *y, s32 *z, u32 *src, u32 *dst, s32 n, VehicleState *vs) {
     VehicleSave *s = &D_803EB7A0;
     s32 k;
 
@@ -212,9 +192,9 @@ void func_802A768C(Part *parts, s32 *x, s32 *y, s32 *z, u32 *src, u32 *dst, s32 
         dst[0] = src[0];
         dst[1] = src[1];
     }
-    *x = s->pos[0].v;
-    *y = s->pos[1].v;
-    *z = s->pos[2].v;
+    *x = s->pos[0];
+    *y = s->pos[1];
+    *z = s->pos[2];
 }
 
 /* n bytes (in doublewords) from a to b, or b to a on the other buffer */
@@ -232,7 +212,7 @@ void func_802A7764(u32 *a, u32 *b, s32 n) {
 
 /* the stick let go: the speed toward 0 by SPEED_STOP_STEP */
 REGS(gp)
-void func_802A77D0(VS *vs) {
+void func_802A77D0(VehicleState *vs) {
     s32 v;
 
     if (STICK_Y != 0)
@@ -268,7 +248,7 @@ s32 func_802A7AAC(s32 x, s16 *rows) {
    with D_803ED40C); 0 if none.  The rows pointer is left past the last
    row looked at. */
 REGS(t2, s1, gp -> t4, s1)
-s32 func_802A7C28(s32 x, s16 *rows, VS *vs, s16 **rows_out) {
+s32 func_802A7C28(s32 x, s16 *rows, VehicleState *vs, s16 **rows_out) {
     s32 n, r = 0;
 
     n = VS_GRIP(vs) == 1 ? GEAR_ROWS : 7 - VS_GRIP(vs);
@@ -288,7 +268,7 @@ s32 func_802A7C28(s32 x, s16 *rows, VS *vs, s16 **rows_out) {
 /* whether the speed is within `range` of the top speed of the last gear
    row the grip allows (the first row's lowest when reversing) */
 REGS(v1, gp -> v0)
-s32 func_802A7CB0(s32 range, VS *vs) {
+s32 func_802A7CB0(s32 range, VehicleState *vs) {
     s32 v = VS_SPEED(vs), g;
 
     if (v >= 0) {
@@ -328,10 +308,6 @@ s32 func_802A7D68(s32 mode, u8 *flags) {
     return r;
 }
 
-extern s8 D_80370C34;                   /* 45BB0.c: the J-Bomb's own steering */
-extern u16 D_80370C70;
-extern s16 D_80370C72;
-extern s8 D_803649EE;
 
 /* Steering: the heading *h turned by the stick's x times the turn rate
    (`rate`; a third less on D_80367C10's levels, 100 or 200 with
@@ -440,7 +416,6 @@ static s32 tri_under(s32 x, s32 z, s32 x1, s32 z1, s32 x2, s32 z2, s32 x3, s32 z
 /* ---- matrices -------------------------------------------------------------- */
 
 /* D_803ED390[3] (vehicle.h): the angles func_802AA764 rotates by: x, y, z */
-extern s32 D_803EBB58[16];      /* its scratch matrix */
 
 void func_802ACC68(s32 x, s32 y, s32 z, s32 *m);
 void func_802ACBDC(s32 angle, s32 *m);
@@ -521,28 +496,25 @@ f32 func_802AB33C(s32 v0, s32 v1, s32 a0, s32 t0, s32 t1, s32 s7, s32 t9, f32 *f
 
 /* ---- D_803ED3B8: the vehicles' records of what their wheels stand on ------ */
 
-/* (type, three bytes: each wheel's object, func_802A992C) in words, to a
-   word of -1 */
-extern u8 D_803ED3B8[];
-#define RECORDS_END(p) (*(s32 *)(p) == -1)
+/* (game/vehicle.h's WheelLink: each wheel's object, func_802A992C) */
 
 /* whether the first record of this type has wheel 0 on something */
 s32 func_802AB3C0(s32 type) {
-    u8 *p;
+    WheelLink *p;
 
-    for (p = D_803ED3B8; !RECORDS_END(p); p += 4)
-        if (p[0] == type)
-            return p[1] != 0;
+    for (p = D_803ED3B8; !WHEEL_LINK_FREE(p); p++)
+        if (p->type == type)
+            return p->on[0] != 0;
     return 0;
 }
 
 /* whether there is a record of type a with wheel 0 on b */
 REGS(t4, t8 -> a2)
 s32 func_802AB41C(s32 a, s32 b) {
-    u8 *p;
+    WheelLink *p;
 
-    for (p = D_803ED3B8; !RECORDS_END(p); p += 4)
-        if (p[1] == b && p[0] == a)
+    for (p = D_803ED3B8; !WHEEL_LINK_FREE(p); p++)
+        if (p->on[0] == b && p->type == a)
             return 1;
     return 0;
 }
@@ -569,18 +541,17 @@ s32 func_802ABB1C(s32 x, s32 z, s32 dx, s32 dz, s32 x2, s32 z2) {
     return (u32)func_802AD7FC(r) >> 3;
 }
 
-/* D_803EBC10: 16-byte records of the vehicles' points (func_802ABBEC):
-   (x, y, z), the vehicle's id in byte 12 */
-extern u8 D_803EBC10[];
+/* D_803EBC10: the vehicles' points (game/vehicle.h's VehiclePoint,
+   func_802ABBEC) */
 
 /* the n-th (from 1) point of this id */
 REGS(v0, v1 -> a0)
-void *func_802ABC88(s32 id, s32 n) {
-    u8 *p = D_803EBC10;
+VehiclePoint *func_802ABC88(s32 id, s32 n) {
+    VehiclePoint *p = D_803EBC10;
 
-    while (p[0xC] != id)
-        p += 0x10;
-    return p + (u32)(n - 1) * 0x10;
+    while (p->id != id)
+        p++;
+    return p + (u32)(n - 1);
 }
 
 /* the distance between two points, rounded (64 bits) */
@@ -592,7 +563,6 @@ s64 func_802ABCDC(s32 x1, s32 y1, s32 z1, s32 x2, s32 y2, s32 z2) {
 }
 
 /* the level's lights: level_tables.h's LevelLight */
-extern u8 D_80364A6E;                 /* the level's ambient light */
 
 /* does this light, d away, light this type? */
 static s32 light_reaches(LevelLight *p, s64 d, s32 type) {
@@ -636,23 +606,20 @@ void func_802ABD54(s32 type, s32 x, s32 y, s32 z) {
 
 /* ---- the turn rate's override on a level's start -------------------------- */
 
-extern s32 D_803A740C;                  /* the frame the level (re)started */
-extern s32 D_802E8BDC;                  /* the level */
-extern s32 D_80358068;                  /* the frame count */
-extern s32 D_80305C58[];                /* (level, rate, frames) triples, to a rate of 0 */
 #define RATE_OVERRIDE_FRAMES 10
 
 /* the turn rate v, or for the first RATE_OVERRIDE_FRAMES after the level
    (re)started the level's own from D_80305C58 while its frames last */
 REGS(t5 -> t5)
 s32 func_802A8314(s32 v) {
-    s32 base = D_803A740C, now = D_80358068, *p;
+    s32 base = D_803A740C, now = D_80358068;
+    RateOverride *p;
 
     if (base + RATE_OVERRIDE_FRAMES < now)
         return v;
-    for (p = D_80305C58; p[1] != 0; p += 3)
-        if (p[0] == D_802E8BDC && p[2] + base >= now)
-            return p[1];
+    for (p = D_80305C58; p->rate != 0; p++)
+        if (p->level == D_802E8BDC && p->frames + base >= now)
+            return p->rate;
     return v;
 }
 
@@ -715,7 +682,6 @@ s32 func_802A860C(s32 angle, s16 *speed, s32 *x, s32 *z, f32 rate, s32 *z_out) {
 
 /* ---- the speed: throttle, brake and gears ----------------------------------- */
 
-extern s16 D_803ED400;                  /* the speed after the last throttle step */
 
 /* the speed toward 0 by `brake`, not past it, signed by `sign` */
 static s32 brake_to_zero(s32 v, s32 sign, s32 brake) {
@@ -742,7 +708,7 @@ static s32 brake_to_zero(s32 v, s32 sign, s32 brake) {
    train reads it): the stick's y when it is 0, else the speed it worked
    on, or D_803ED400 when braking. */
 REGS(t3, t6, t7, s0, s1, s2, gp -> t2, t3)
-s32 func_802A785C(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, VS *vs, s32 *step_out) {
+s32 func_802A785C(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, VehicleState *vs, s32 *step_out) {
     s32 t2, g;
     s16 *rows2;
 
@@ -798,7 +764,7 @@ s32 func_802A7E70(s32 rate, u16 *h, s8 **stick_addr, s32 *stick);
 
 /* the steering, then the speed: a turn and the gears in one */
 REGS(t3, t6, t7, s0, s1, s2, s3, s4, gp -> t2, t3, s3)
-s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, s32 rate, u16 *h, VS *vs,
+s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, s32 rate, u16 *h, VehicleState *vs,
                   s32 *step_out, s32 *turn_out) {
     s8 *sa;
     s32 st;
@@ -812,7 +778,7 @@ s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brak
    backwards it gains `brake`; otherwise the gear row's acceleration times
    BUTTON_GEAR_STEP, or SPEED_OVER_GEARS_STEP lost above the rows. */
 REGS(t6, s1, s2, gp)
-void func_802A7B3C(s16 *speed, s16 *rows, s32 brake, VS *vs) {
+void func_802A7B3C(s16 *speed, s16 *rows, s32 brake, VehicleState *vs) {
     s32 v, g;
     s16 *rows2;
 
@@ -834,13 +800,6 @@ void func_802A7B3C(s16 *speed, s16 *rows, s32 brake, VS *vs) {
 /* ---- the wheels' bookkeeping ------------------------------------------------- */
 
 /* per wheel, wheel i's at [i] (each one variable: asm2c.py's LABEL_TYPES) */
-extern u8 D_803ED3EE[4];                /* in the air (1) this frame */
-extern u8 D_803ED3F2[3];                /* the material under it */
-extern u8 D_803ED3EA[4];                /* the moving object it stands on (0: none) */
-extern s32 D_803ED398[4];               /* its height */
-extern s32 D_803ED3A8[4];               /* the ground's height under it */
-extern u8 D_803BE738;                   /* the level is lost (1D990.c) */
-extern u8 D_803ED410;                   /* the vehicle is one point (all its wheel offsets 0) */
 #define WHEEL_AIRBORNE(i) D_803ED3EE[i]
 #define WHEEL_MATERIAL(i) D_803ED3F2[i]
 #define WHEEL_OBJECT(i) D_803ED3EA[i]
@@ -849,10 +808,8 @@ extern u8 D_803ED410;                   /* the vehicle is one point (all its whe
 /* the vehicle's gravity a frame (the level's, LevelHeader.gravity, times
    the vehicle's factor: its camera function sets it), and how hard a
    wheel lands before it bounces (func_802A9710) */
-extern f32 D_803EBBF0, D_803EBBF4;
 #define LEVEL_GRAVITY D_803EBBF0
 #define GRAVITY D_803EBBF4
-extern u8 D_803ED3F6, D_803ED3F7;
 #define LAND_BOUNCE_MIN D_803ED3F6      /* a landing harder than this bounces */
 #define LAND_BOUNCE_DIV D_803ED3F7      /* ... at the speed over this */
 
@@ -871,14 +828,14 @@ void func_802A8FB4(void) {
 
 /* landings softer on MATERIAL_SOFT on level 12 */
 REGS(gp)
-void func_802A8FF4(VS *vs) {
+void func_802A8FF4(VehicleState *vs) {
     if (VS_TOP_MATERIAL(vs) == MATERIAL_SOFT && D_802E8BDC == 0xC)
         LAND_BOUNCE_DIV = 8;
 }
 
 /* a one-point vehicle: wheel 0's everything copied to the other two */
 REGS(gp)
-void func_802A9038(VS *vs) {
+void func_802A9038(VehicleState *vs) {
     s32 k;
 
     WHEEL_AIRBORNE(1) = WHEEL_AIRBORNE(2) = WHEEL_AIRBORNE(0);
@@ -906,7 +863,7 @@ static s32 grip_part(s32 m) {
    mode has run a frame (not for the J-Bomb or the barges), unless wheel
    0 is in the air. */
 REGS(s0, t8, gp)
-void func_802A9164(u8 *flags, s32 type, VS *vs) {
+void func_802A9164(u8 *flags, s32 type, VehicleState *vs) {
     s32 m = 0;
 
     VS_GRIP(vs) = (u32)(grip_part(WHEEL_MATERIAL(0)) + grip_part(WHEEL_MATERIAL(1)) + grip_part(WHEEL_MATERIAL(2))) / 3;
@@ -960,7 +917,6 @@ void func_802A9540(s32 i, s32 *h, s32 *state, s32 *ground, s32 g, s32 v) {
 
 #define NO_GROUND 99999999              /* a height search that found nothing */
 
-extern f64 D_80305C50;
 
 /* the height at (x, z) of the plane through three points (x1, y1, z1)...,
    in the world's units; -9999999 for a vertical one */
@@ -984,19 +940,10 @@ s32 func_802AA2E4(s32 x, s32 z, s32 x1, s32 y1, s32 z1, s32 x2, s32 y2, s32 z2, 
     return (s32)engine_cvt_l_d(f) - 1000;
 }
 
-extern u8 D_803EBDB0[];                         /* the moving objects' triangles, 0x38 bytes each ... */
-extern u8 *D_803EBC00, *D_803EBC04;               /* the cell looked in last */
-extern u8 *D_803EBC08;                           /* the triangle found there */
-extern u8 D_803EBBD8[];                         /* a triangle's room, for a swap */
 
-/* a moving object's triangle: the world's (x, y, z) words, its own s16
-   points from 0x24, its object's id at 0x36 */
-#define MOVING_TRI_SIZE 0x38
-#define MOVING_TRI_ID(p) (*(u16 *)((u8 *)(p) + 0x36))
-#define MOVING_TRI_OWN(p) ((s16 *)((u8 *)(p) + 0x24))
-/* a level triangle (the grid's, the objects', the water's): nine s16 >> 5,
-   its material at 0x12 and whether it is solid at 0x13 */
-#define LEVEL_TRI_SIZE 0x14
+/* the ground's triangles: game/collision.h's GroundTri (the grid's, the
+   objects', the water's), ObjectTri (the moving objects') and SectionTri
+   (the moving sections') */
 
 static u32 udist(s32 y, s32 h) {
     s32 a = y - h;
@@ -1008,21 +955,21 @@ static u32 udist(s32 y, s32 h) {
    y (NO_GROUND if none) and its material (*mat_out, mat if none). */
 REGS(t0, t1, t2, fp -> t3, fp)
 s32 func_802A9DC0(s32 x, s32 z, s32 y, s32 mat, s32 *mat_out) {
-    u8 *p;
-    s32 best = NO_GROUND, h, *w;
+    SectionTri *p;
+    s32 best = NO_GROUND, h;
     u32 dist = NO_GROUND, a;
 
-    for (p = D_803F7828; p != D_803F782C; p += 0x28) {
-        w = (s32 *)p;
-        if (!tri_under(x, z, w[0], w[2], w[3], w[5], w[6], w[8]))
+    for (p = D_803F7828; p != D_803F782C; p++) {
+        if (!tri_under(x, z, p->v[0][0], p->v[0][2], p->v[1][0], p->v[1][2], p->v[2][0], p->v[2][2]))
             continue;
-        h = func_802AA2E4(x, z, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8]);
+        h = func_802AA2E4(x, z, p->v[0][0], p->v[0][1], p->v[0][2], p->v[1][0], p->v[1][1], p->v[1][2],
+                          p->v[2][0], p->v[2][1], p->v[2][2]);
         a = udist(y, h);
         if (dist < a)
             continue;
         best = h;
         dist = a;
-        mat = p[0x24];
+        mat = p->material;
     }
     *mat_out = mat;
     return best;
@@ -1032,18 +979,18 @@ s32 func_802A9DC0(s32 x, s32 z, s32 y, s32 mat, s32 *mat_out) {
    the height, and the object's id (0 if none) */
 REGS(t0, t1, t2, t8 -> t3, t6)
 s32 func_802A9F24(s32 x, s32 z, s32 y, s32 self, s32 *id_out) {
-    u8 *p;
-    s32 best = NO_GROUND, h, id = 0, k, *w;
+    ObjectTri *p;
+    s32 best = NO_GROUND, h, id = 0, k;
     u32 dist = NO_GROUND, a;
 
-    for (p = D_803EBDB0; p != D_803EBBEC; p += MOVING_TRI_SIZE) {
-        k = MOVING_TRI_ID(p);
+    for (p = D_803EBDB0; p != D_803EBBEC; p++) {
+        k = p->id;
         if (k == self)
             continue;
-        w = (s32 *)p;
-        if (!tri_under(x, z, w[0], w[2], w[3], w[5], w[6], w[8]))
+        if (!tri_under(x, z, p->v[0][0], p->v[0][2], p->v[1][0], p->v[1][2], p->v[2][0], p->v[2][2]))
             continue;
-        h = func_802AA2E4(x, z, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8]);
+        h = func_802AA2E4(x, z, p->v[0][0], p->v[0][1], p->v[0][2], p->v[1][0], p->v[1][1], p->v[1][2],
+                          p->v[2][0], p->v[2][1], p->v[2][2]);
         a = udist(y, h);
         if (dist < a)
             continue;
@@ -1063,21 +1010,20 @@ REGS(t0, t1, t2, t3, fp -> a1, t3, fp)
 s32 func_802AA094(s32 x, s32 z, s32 y, s32 h, s32 mat, s32 *h_out, s32 *mat_out) {
     s32 found = 0, hh, x1, z1, x2, z2, x3, z3;
     u32 dist = NO_GROUND, a;
-    u8 **cell;
-    u8 *p, *end;
-    s16 *w;
+    GroundTri **cell;
+    GroundTri *p, *end;
 
     cell = &D_803BDB10[D_803BE720 * (z / (s32)D_803BE71C) + x / (s32)D_803BE718];   /* (the grid, game/level.h) */
     p = cell[0];
-    end = cell[1] - 4;
+    end = (GroundTri *)((u8 *)cell[1] - 4);     /* (the next cell's offset word) */
     D_803EBC00 = p;
     D_803EBC04 = end;
-    for (; p != end; p += LEVEL_TRI_SIZE) {
-        w = (s16 *)p;
-        x1 = w[0] << 5, z1 = w[2] << 5, x2 = w[3] << 5, z2 = w[5] << 5, x3 = w[6] << 5, z3 = w[8] << 5;
+    for (; p != end; p++) {
+        x1 = p->v[0][0] << 5, z1 = p->v[0][2] << 5, x2 = p->v[1][0] << 5, z2 = p->v[1][2] << 5;
+        x3 = p->v[2][0] << 5, z3 = p->v[2][2] << 5;
         if (!tri_under(x, z, x1, z1, x2, z2, x3, z3))
             continue;
-        hh = func_802AA2E4(x, z, x1, w[1] << 5, z1, x2, w[4] << 5, z2, x3, w[7] << 5, z3);
+        hh = func_802AA2E4(x, z, x1, p->v[0][1] << 5, z1, x2, p->v[1][1] << 5, z2, x3, p->v[2][1] << 5, z3);
         a = udist(y, hh);
         if (dist < a)
             continue;
@@ -1085,8 +1031,8 @@ s32 func_802AA094(s32 x, s32 z, s32 y, s32 h, s32 mat, s32 *h_out, s32 *mat_out)
         found = 1;
         h = hh;
         dist = a;
-        mat = p[0x12];
-        if (p[0x13] != 0)
+        mat = p->tag;
+        if (p->flag != 0)
             break;
     }
     *h_out = h;
@@ -1099,18 +1045,13 @@ s32 func_802AA094(s32 x, s32 z, s32 y, s32 h, s32 mat, s32 *h_out, s32 *mat_out)
    one there, so that it's found first next time (cells of 7 or more) */
 REGS(v0, t8)
 void func_802A9CAC(s32 i, s32 who) {
-    u8 *q = D_803EBC00 + (u32)((who == VEHICLE_CMO ? 3 : 0) + i) * LEVEL_TRI_SIZE;
-    u32 *found = (u32 *)D_803EBC08, *there = (u32 *)q, *tmp = (u32 *)D_803EBBD8;
-    s32 n;
+    GroundTri *q = D_803EBC00 + (u32)((who == VEHICLE_CMO ? 3 : 0) + i);
 
-    if (D_803EBC04 - D_803EBC00 < 7 * LEVEL_TRI_SIZE || D_803EBC08 == q)
+    if (D_803EBC04 - D_803EBC00 < 7 || D_803EBC08 == q)
         return;
-    for (n = 0; n < LEVEL_TRI_SIZE / 4; n++)
-        tmp[n] = found[n];
-    for (n = 0; n < LEVEL_TRI_SIZE / 4; n++)
-        found[n] = there[n];
-    for (n = 0; n < LEVEL_TRI_SIZE / 4; n++)
-        there[n] = tmp[n];
+    D_803EBBD8 = *D_803EBC08;
+    *D_803EBC08 = *q;
+    *q = D_803EBBD8;
 }
 
 /* Wheel i's ground at (x, z) for a wheel at height y: of the static
@@ -1122,7 +1063,7 @@ void func_802A9CAC(s32 i, s32 who) {
    height (0 or more) in D_803ED3A8[i]; VS_ON_STATIC set when the static
    triangle won.  Returns the height. */
 REGS(v0, t0, t1, t2, t8, gp, fp -> t3)
-s32 func_802A9B1C(s32 i, s32 x, s32 z, s32 y, s32 self, VS *vs, s32 mat) {
+s32 func_802A9B1C(s32 i, s32 x, s32 z, s32 y, s32 self, VehicleState *vs, s32 mat) {
     s32 st, st_mat, mov, obj, h, m, found, d_mov, d_st;
 
     y += WHEEL_LIFT;
@@ -1159,12 +1100,12 @@ s32 func_802A9B1C(s32 i, s32 x, s32 z, s32 y, s32 self, VS *vs, s32 mat) {
 
 /* the vehicle's record in D_803ED3B8 (`self` its type): its own, or the
    first free one (all 0xFF), which it takes */
-static u8 *wheel_record(s32 self) {
-    u8 *p;
+static WheelLink *wheel_record(s32 self) {
+    WheelLink *p;
 
-    for (p = D_803ED3B8; p[0] != self; p += 4) {
-        if (p[0] == 0xFF && RECORDS_END(p)) {
-            p[0] = self;
+    for (p = D_803ED3B8; p->type != self; p++) {
+        if (WHEEL_LINK_FREE(p)) {
+            p->type = self;
             break;
         }
     }
@@ -1173,11 +1114,11 @@ static u8 *wheel_record(s32 self) {
 
 /* the wheels' objects into the vehicle's record */
 static void wheel_record_set(s32 self) {
-    u8 *p = wheel_record(self);
+    WheelLink *p = wheel_record(self);
 
-    p[1] = WHEEL_OBJECT(0);
-    p[2] = WHEEL_OBJECT(1);
-    p[3] = WHEEL_OBJECT(2);
+    p->on[0] = WHEEL_OBJECT(0);
+    p->on[1] = WHEEL_OBJECT(1);
+    p->on[2] = WHEEL_OBJECT(2);
 }
 
 /* The three wheels (pts: VS_WHEELS, turned by *a, from (x, z)) put on the
@@ -1188,7 +1129,7 @@ static void wheel_record_set(s32 self) {
    materials (plain average); the vehicle's record gets the wheels'
    objects.  Returns out. */
 REGS(v1, t2, t7, s0, s1, s2, s4, t8, gp, fp -> s3, s5)
-s32 *func_802A992C(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VS *vs, s32 mat,
+s32 *func_802A992C(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VehicleState *vs, s32 mat,
                    s32 *avg_out) {
     s32 i, dx, dz, h, id, back;
 
@@ -1214,7 +1155,7 @@ s32 *func_802A992C(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s3
    `mat`, the vehicle level (D_803ED390's x and z angles 0).  Returns the
    out table past its end. */
 REGS(v1, t2, t7, s0, s1, s2, s4, t8, gp, fp -> s1)
-s32 *func_802A9A60(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VS *vs, s32 mat) {
+s32 *func_802A9A60(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s32 self, VehicleState *vs, s32 mat) {
     s32 i, dx, dz, h;
 
     for (i = 0; i < 3; i++) {
@@ -1236,7 +1177,7 @@ s32 *func_802A9A60(s16 *pts, s32 y, s32 x, s32 z, s32 *out, s32 *avg, s16 *a, s3
    the ground through func_802A9B1C, each at its own height
    (heights[3 * i]); then the vehicle's record */
 REGS(t0, t1, t3, s4, s7, t8, gp, fp)
-void func_802A92C8(s32 x, s32 z, s16 *pts, s16 *a, s32 *heights, s32 self, VS *vs, s32 mat) {
+void func_802A92C8(s32 x, s32 z, s16 *pts, s16 *a, s32 *heights, s32 self, VehicleState *vs, s32 mat) {
     s32 i, dx, dz;
 
     for (i = 0; i < 3; i++) {
@@ -1254,7 +1195,7 @@ void func_802A92C8(s32 x, s32 z, s16 *pts, s16 *a, s32 *heights, s32 self, VS *v
    height.  WHEEL_HEIGHT(i) gets the result; returns the rise. */
 REGS(v0, v1, a1, a2, a3, t0, t1, s4, s7, t8, gp, fp -> s3)
 s32 func_802A93B0(s32 i, s16 *pts, s32 *h, s32 *state, s32 *ground, s32 x, s32 z, s16 *a, s32 *heights,
-                  s32 self, VS *vs, s32 mat) {
+                  s32 self, VehicleState *vs, s32 mat) {
     s32 dx, dz, now = heights[3 * i], rise, next, g;
 
     dx = func_802A94A4(i, pts, a, &dz);
@@ -1273,26 +1214,24 @@ s32 func_802A93B0(s32 i, s16 *pts, s32 *h, s32 *state, s32 *ground, s32 x, s32 z
 
 /* ---- the ground of the level's objects and of the water ---------------- */
 
-extern s32 D_803EBBF8, D_803EBBFC;
 
 /* Of an object model's solid triangles (byte 0x13 clear; the model's list
    at its offsets 0x24 to 0x28) under (x, z), the nearest at or below y: its
    height in D_803EBBF8.  Returns whether one was found (`found` if not). */
 REGS(a1, t0, t1, t2, s0 -> a1)
-s32 func_802ABFC8(s32 found, s32 x, s32 z, s32 y, u8 *model) {
-    u8 *p = model + *(s32 *)(model + 0x24), *end = model + *(s32 *)(model + 0x28);
+s32 func_802ABFC8(s32 found, s32 x, s32 z, s32 y, Model *model) {
+    GroundTri *p = (GroundTri *)MODEL_PTR(model, unk24), *end = (GroundTri *)MODEL_PTR(model, unk28);
     u32 dist = NO_GROUND;
     s32 h, d, x1, z1, x2, z2, x3, z3;
-    s16 *w;
 
-    for (; p != end; p += LEVEL_TRI_SIZE) {
-        if (p[0x13] != 0)
+    for (; p != end; p++) {
+        if (p->flag != 0)
             continue;
-        w = (s16 *)p;
-        x1 = w[0] << 5, z1 = w[2] << 5, x2 = w[3] << 5, z2 = w[5] << 5, x3 = w[6] << 5, z3 = w[8] << 5;
+        x1 = p->v[0][0] << 5, z1 = p->v[0][2] << 5, x2 = p->v[1][0] << 5, z2 = p->v[1][2] << 5;
+        x3 = p->v[2][0] << 5, z3 = p->v[2][2] << 5;
         if (!tri_under(x, z, x1, z1, x2, z2, x3, z3))
             continue;
-        h = func_802AA2E4(x, z, x1, w[1] << 5, z1, x2, w[4] << 5, z2, x3, w[7] << 5, z3);
+        h = func_802AA2E4(x, z, x1, p->v[0][1] << 5, z1, x2, p->v[1][1] << 5, z2, x3, p->v[2][1] << 5, z3);
         d = y - h;
         if (d < 0 || dist < (u32)d)
             continue;
@@ -1309,14 +1248,14 @@ s32 func_802ABFC8(s32 found, s32 x, s32 z, s32 y, u8 *model) {
    (func_802ABFC8) */
 s32 func_802ABEDC(s32 x, s32 y, s32 z) {
     Building *p;
-    u8 *model;
-    s16 *r;
+    Model *model;
+    ModelShadow *r;
     s32 found = 0, x1, z1, x2, z2;
 
     for (p = D_803F4030; p != D_803F7654; p++) {   /* the level's objects */
-        model = (u8 *)p->model;
-        r = (s16 *)(model + *(s32 *)(model + 0x20));
-        x1 = r[0] << 5, z1 = r[1] << 5, x2 = r[2] << 5, z2 = r[3] << 5;
+        model = p->model;
+        r = (ModelShadow *)MODEL_PTR(model, unk20);
+        x1 = r->x0 << 5, z1 = r->z0 << 5, x2 = r->x1 << 5, z2 = r->z1 << 5;
         if (func_802AA5E0(x, z, x1, z1, x2, z2, x2, z1) || func_802AA5E0(x, z, x1, z1, x2, z2, x1, z2))
             found = func_802ABFC8(found, x, z, y, model);
     }
@@ -1327,17 +1266,16 @@ s32 func_802ABEDC(s32 x, s32 y, s32 z) {
    D_803BDAF8), at any height: the nearest's in D_803EBBFC */
 REGS(t0, t1, t2 -> a1)
 s32 func_802AC0BC(s32 x, s32 z, s32 y) {
-    u8 *p;
+    GroundTri *p;
     u32 dist = NO_GROUND, d;
     s32 h, found = 0, x1, z1, x2, z2, x3, z3;
-    s16 *w;
 
-    for (p = (u8 *)D_803BDAF4; p != (u8 *)D_803BDAF8; p += LEVEL_TRI_SIZE) {
-        w = (s16 *)p;
-        x1 = w[0] << 5, z1 = w[2] << 5, x2 = w[3] << 5, z2 = w[5] << 5, x3 = w[6] << 5, z3 = w[8] << 5;
+    for (p = D_803BDAF4; p != D_803BDAF8; p++) {
+        x1 = p->v[0][0] << 5, z1 = p->v[0][2] << 5, x2 = p->v[1][0] << 5, z2 = p->v[1][2] << 5;
+        x3 = p->v[2][0] << 5, z3 = p->v[2][2] << 5;
         if (!tri_under(x, z, x1, z1, x2, z2, x3, z3))
             continue;
-        h = func_802AA2E4(x, z, x1, w[1] << 5, z1, x2, w[4] << 5, z2, x3, w[7] << 5, z3);
+        h = func_802AA2E4(x, z, x1, p->v[0][1] << 5, z1, x2, p->v[1][1] << 5, z2, x3, p->v[2][1] << 5, z3);
         d = udist(y, h);
         if (dist < d)
             continue;
@@ -1411,21 +1349,17 @@ s32 func_802AAF64(s32 x, s32 z, s32 x1, s32 z1, s32 x2, s32 z2, s32 x3, s32 z3, 
 
 /* the first triangle of object id's (from D_803EBDB0, which has one) that
    has (x, z) under it: by its world corners, or its own */
-static u8 *moving_tri_under(s32 id, s32 x, s32 z, s32 own) {
-    u8 *p;
-    s32 *w;
-    s16 *h;
+static ObjectTri *moving_tri_under(s32 id, s32 x, s32 z, s32 own) {
+    ObjectTri *p;
 
-    for (p = D_803EBDB0;; p += MOVING_TRI_SIZE) {
-        if (MOVING_TRI_ID(p) != id)
+    for (p = D_803EBDB0;; p++) {
+        if (p->id != id)
             continue;
         if (own) {
-            h = MOVING_TRI_OWN(p);
-            if (tri_under(x, z, h[0], h[2], h[3], h[5], h[6], h[8]))
+            if (tri_under(x, z, p->own[0][0], p->own[0][2], p->own[1][0], p->own[1][2], p->own[2][0], p->own[2][2]))
                 return p;
         } else {
-            w = (s32 *)p;
-            if (tri_under(x, z, w[0], w[2], w[3], w[5], w[6], w[8]))
+            if (tri_under(x, z, p->v[0][0], p->v[0][2], p->v[1][0], p->v[1][2], p->v[2][0], p->v[2][2]))
                 return p;
         }
     }
@@ -1434,27 +1368,19 @@ static u8 *moving_tri_under(s32 id, s32 x, s32 z, s32 own) {
 /* where (x, z), on object id's world triangles, is on its own ones */
 REGS(a3, t0, t1 -> t3, t4)
 s32 func_802AAD0C(s32 id, s32 x, s32 z, s32 *v_out) {
-    u8 *p;
-    s32 *w;
-    s16 *h;
+    ObjectTri *p = moving_tri_under(id, x, z, 0);
 
-    p = moving_tri_under(id, x, z, 0);
-    w = (s32 *)p;
-    h = MOVING_TRI_OWN(p);
-    return func_802AAF64(x, z, w[0], w[2], w[3], w[5], w[6], w[8], h[0], h[2], h[3], h[5], h[6], h[8], v_out);
+    return func_802AAF64(x, z, p->v[0][0], p->v[0][2], p->v[1][0], p->v[1][2], p->v[2][0], p->v[2][2],
+                         p->own[0][0], p->own[0][2], p->own[1][0], p->own[1][2], p->own[2][0], p->own[2][2], v_out);
 }
 
 /* the reverse: from its own triangles to the world's */
 REGS(a3, t0, t1 -> t3, t4)
 s32 func_802AAE54(s32 id, s32 x, s32 z, s32 *v_out) {
-    u8 *p;
-    s32 *w;
-    s16 *h;
+    ObjectTri *p = moving_tri_under(id, x, z, 1);
 
-    p = moving_tri_under(id, x, z, 1);
-    w = (s32 *)p;
-    h = MOVING_TRI_OWN(p);
-    return func_802AAF64(x, z, h[0], h[2], h[3], h[5], h[6], h[8], w[0], w[2], w[3], w[5], w[6], w[8], v_out);
+    return func_802AAF64(x, z, p->own[0][0], p->own[0][2], p->own[1][0], p->own[1][2], p->own[2][0], p->own[2][2],
+                         p->v[0][0], p->v[0][2], p->v[1][0], p->v[1][2], p->v[2][0], p->v[2][2], v_out);
 }
 
 void func_802AACD4(s32 id, s32 x, s32 z, s16 *u, s16 *v) {
@@ -1478,15 +1404,15 @@ void func_802AAE1C(s32 id, s32 x, s32 z, s32 *u, s32 *v) {
    something stands on (recursively).  Returns 1 or 0. */
 REGS(s2 -> t0)
 s32 func_802AB8D8(s32 id) {
-    u8 *p;
+    WheelLink *p;
 
-    for (p = D_803ED3B8; !RECORDS_END(p); p += 4) {
-        if (p[1] == id) {
-            if (p[2] != id || p[3] != id)
+    for (p = D_803ED3B8; !WHEEL_LINK_FREE(p); p++) {
+        if (p->on[0] == id) {
+            if (p->on[1] != id || p->on[2] != id)
                 return 1;
-            if (p[0] != 0 && func_802AB8D8(p[0]) == 1)
+            if (p->type != 0 && func_802AB8D8(p->type) == 1)
                 return 1;
-        } else if (p[2] == id || p[3] == id) {
+        } else if (p->on[1] == id || p->on[2] == id) {
             return 1;
         }
     }
@@ -1499,34 +1425,33 @@ s32 func_802AB878(s32 id) {
 
 /* ---- a point through a chain of matrices -------------------------------- */
 
-extern u8 D_803EBB98[];                 /* the product's scratch matrix */
 
 /* An Mtx's halves by their words (element 2n is word n's high half; in
    native-endian memory a halfword's address is another, docs/PORT.md) */
-static u32 mtx_half(u8 *m, s32 off) {
-    u32 w = *(u32 *)(m + (off & ~3));
+static u32 mtx_half(const s32 *m, s32 k) {
+    u32 w = m[k >> 1];
 
-    return off & 2 ? w & 0xFFFF : w >> 16;
+    return k & 1 ? w & 0xFFFF : w >> 16;
 }
 
-static void mtx_set_half(u8 *m, s32 off, u32 v) {
-    u32 *w = (u32 *)(m + (off & ~3));
+static void mtx_set_half(s32 *m, s32 k, u32 v) {
+    u32 *w = (u32 *)&m[k >> 1];
 
-    *w = off & 2 ? (*w & 0xFFFF0000) | (v & 0xFFFF) : (*w & 0xFFFF) | (v << 16);
+    *w = k & 1 ? (*w & 0xFFFF0000) | (v & 0xFFFF) : (*w & 0xFFFF) | (v << 16);
 }
 
-/* a 4x4 16.16 matrix's element at this offset (the integer halves first,
-   the fractions 0x20 on) */
-static s32 mtx_el(u8 *m, s32 off) {
-    return (s32)((mtx_half(m, off) << 16) | mtx_half(m, off + 0x20));
+/* a 4x4 16.16 matrix's element k (the integer halves first, the
+   fractions 16 halves on) */
+static s32 mtx_el(const s32 *m, s32 k) {
+    return (s32)((mtx_half(m, k) << 16) | mtx_half(m, k + 16));
 }
 
 /* all 16 elements, row by row */
-static void mtx_load(u8 *m, s32 *e) {
+static void mtx_load(const s32 *m, s32 *e) {
     s32 k;
 
     for (k = 0; k < 16; k++)
-        e[k] = mtx_el(m, k * 2);
+        e[k] = mtx_el(m, k);
 }
 
 /* (x, y, z) through the n matrices at base + offs[i], multiplied in
@@ -1538,33 +1463,33 @@ static void mtx_load(u8 *m, s32 *e) {
 REGS(v0, v1, a0, a1, a2, s4, s0, s1, s2 -> v0, v1, a0, s1, s2)
 s32 func_802AA890(s32 x, s32 y, s32 z, s32 n, s32 *offs, u8 *base, s32 s0, s32 s1, s32 s2, s32 *y_out, s32 *z_out,
                   s32 *s1_out, s32 *s2_out) {
-    u8 *cur = (u8 *)D_803EBB58;
-    u32 *src;
+    s32 *cur = D_803EBB58;
+    s32 *src;
     s32 i, j, k, a[16], b[16];
     u64 sum;
 
     if (n != 0) {
-        src = (u32 *)(base + *offs++);
+        src = (s32 *)(base + *offs++);
         for (k = 0; k < 16; k++)
-            ((u32 *)cur)[k] = src[k];
+            cur[k] = src[k];
         for (n--; n != 0; n--) {
             mtx_load(cur, a);
-            mtx_load(base + *offs++, b);
+            mtx_load((s32 *)(base + *offs++), b);
             for (i = 0; i < 4; i++) {
                 for (j = 0; j < 4; j++) {
                     sum = 0;
                     for (k = 0; k < 4; k++)
                         sum += (u64)((s64)a[i * 4 + k] * b[k * 4 + j]);
                     sum >>= 16;
-                    mtx_set_half(D_803EBB98, 0x20 + (i * 4 + j) * 2, (u32)sum);
-                    mtx_set_half(D_803EBB98, (i * 4 + j) * 2, (u32)(sum >> 16));
+                    mtx_set_half(D_803EBB98, 16 + i * 4 + j, (u32)sum);
+                    mtx_set_half(D_803EBB98, i * 4 + j, (u32)(sum >> 16));
                 }
             }
             for (k = 0; k < 16; k++)
-                ((u32 *)cur)[k] = ((u32 *)D_803EBB98)[k];
+                cur[k] = D_803EBB98[k];
         }
         mtx_load(cur, a);
-        s0 = (u32)a[0] * x + (u32)a[4] * y + (u32)a[8] * z + (mtx_half(cur, 0x18) << 16);
+        s0 = (u32)a[0] * x + (u32)a[4] * y + (u32)a[8] * z + (mtx_half(cur, 12) << 16);
         s1 = (u32)a[1] * x + (u32)a[5] * y + (u32)a[9] * z + (u32)a[13];
         s2 = (u32)a[2] * x + (u32)a[6] * y + (u32)a[10] * z + (u32)a[14];
     }
@@ -1584,25 +1509,22 @@ REGS(t3, t4, s4, s1, s2)
 void func_802AABE4(s32 id, u16 *data, u8 *base, s32 s1, s32 s2) {
     s32 n = data[1], count, x, y = 0, z = 0, k;
     s32 *offs = (s32 *)(data + 2);
-    s16 *t = (s16 *)((u8 *)data + 4 + n * 4);
-    u8 *end = D_803EBBEC, *r = D_803EBDB0;
-    s16 *h;
-    s32 *w;
+    GroundTri *t = (GroundTri *)((u8 *)data + 4 + n * 4);
+    ObjectTri *end = D_803EBBEC, *r = D_803EBDB0;
 
-    for (count = data[0]; count != 0; count--, t += 10, r += MOVING_TRI_SIZE) {
+    for (count = data[0]; count != 0; count--, t++, r++) {
         /* this id's next triangle, or a new one at the end */
-        for (; r != end; r += MOVING_TRI_SIZE)
-            if (MOVING_TRI_ID(r) == id)
+        for (; r != end; r++)
+            if (r->id == id)
                 break;
         if (r == end)
-            end += MOVING_TRI_SIZE;
-        MOVING_TRI_ID(r) = id;
-        h = MOVING_TRI_OWN(r);
-        w = (s32 *)r;
-        for (k = 0; k < 9; k += 3) {
-            h[k] = t[k], h[k + 1] = t[k + 1], h[k + 2] = t[k + 2];
-            x = func_802AA890(t[k], t[k + 1], t[k + 2], n, offs, base, (u32)(uintptr_t)r, s1, s2, &y, &z, &s1, &s2);
-            w[k] = x, w[k + 1] = y, w[k + 2] = z;
+            end++;
+        r->id = id;
+        for (k = 0; k < 3; k++) {
+            r->own[k][0] = t->v[k][0], r->own[k][1] = t->v[k][1], r->own[k][2] = t->v[k][2];
+            x = func_802AA890(t->v[k][0], t->v[k][1], t->v[k][2], n, offs, base, (u32)(uintptr_t)r, s1, s2, &y, &z,
+                              &s1, &s2);
+            r->v[k][0] = x, r->v[k][1] = y, r->v[k][2] = z;
         }
     }
     D_803EBBEC = end;
@@ -1618,7 +1540,7 @@ void func_802AABE4(s32 id, u16 *data, u8 *base, s32 s1, s32 s2) {
    all braking (Z) while stopped.  Returns the speed, or 1 with a wheel in
    the air (0 braking while stopped). */
 REGS(t6, t8, t7, s0, s7, f2, gp -> t1)
-s32 func_802A843C(s16 *speed, s32 limit, s32 type, s8 *wheels, s32 *h, f32 div, VS *vs) {
+s32 func_802A843C(s16 *speed, s32 limit, s32 type, s8 *wheels, s32 *h, f32 div, VehicleState *vs) {
     s32 v, lim, friction;
 
     if (PAD_Z != 0 && *speed == 0)
@@ -1658,7 +1580,6 @@ s32 func_802A843C(s16 *speed, s32 limit, s32 type, s8 *wheels, s32 *h, f32 div, 
 
 /* ---- the vehicle's pitch and roll from its wheels' heights --------------- */
 
-extern s16 D_803ED402, D_803ED404;     /* the wheels' spans: along, across */
 
 /* the angle of a height difference d over a span (func_802ACF64 of
    d / span in 16.16), / 16, negative when d is (or with `neg` when it
@@ -1693,7 +1614,6 @@ s32 func_802A8B10(s32 *across_out) {
 
 /* ---- the angle to turn a vehicle on a moving object to ------------------- */
 
-extern s16 D_803ED3E8;                  /* an angle func_802A94A4 turns by */
 
 /* wheel 0's offset (pts) at heading h, through D_803ED3E8 */
 static s32 wheel0_at(s16 *pts, s32 h, s32 *dz) {
@@ -1738,7 +1658,6 @@ s32 func_802AB9A4(s32 id, s32 x, s32 z, s32 x2, s32 z2, s16 *pts, u16 *angle) {
 
 #include "game/audio.h"
 
-extern u8 D_803ED40B;                   /* the vehicle's wheels make a sound landing */
 
 /* how far a wheel has fallen after `t` frames from rising at `rise`:
    rise * t + gravity * t * t */
@@ -1769,7 +1688,6 @@ s32 func_802A9710(s32 i, s32 *h, s32 *state, s32 *ground, s32 g, s32 y) {
 
 /* ---- one wheel's step in the air --------------------------------------------- */
 
-extern u8 D_803F7C49;                   /* the J-Bomb flies: it passes ground far above */
 #define JETPACK_PASS_ABOVE 0x6A5
 
 /* Wheel i one frame on in the air (its frames count up): where it would
@@ -1780,7 +1698,7 @@ extern u8 D_803F7C49;                   /* the J-Bomb flies: it passes ground fa
    Returns the drop, or func_802A9710's speed. */
 REGS(v0, a1, a2, a3, t0, t1, s7, v1, s4, t8, gp, fp -> s6)
 s32 func_802A95A4(s32 i, s32 *h, s32 *state, s32 *ground, s32 x, s32 z, s32 *heights, s16 *pts, s16 *a,
-                  s32 self, VS *vs, s32 mat) {
+                  s32 self, VehicleState *vs, s32 mat) {
     s32 t = state[i], drop, y, dx, dz, g;
 
     state[i] = t + 1;
@@ -1799,8 +1717,6 @@ s32 func_802A95A4(s32 i, s32 *h, s32 *state, s32 *ground, s32 x, s32 z, s32 *hei
 
 /* ---- turning toward an angle --------------------------------------------- */
 
-extern u8 D_803ED3F8;                   /* frames since the turning sound */
-extern f32 D_803ED3FC, D_8030D890;      /* its pitch, and the speed's part in it */
 
 /* a 12-bit angle a step toward a target, the short way round, not past
    it */
@@ -1836,7 +1752,7 @@ static s32 turn_toward(s32 a, s32 target, s32 step) {
    (10) every TURN_SOUND_FRAMES frames at a pitch from the speed.  *out
    (VS_MOVE_HEADING) gets the angle. */
 REGS(t5, t6, t1, s4, s5, s6, s7, gp)
-void func_802A7FD8(s32 rate, s16 *speed, u16 *angle, u16 *target, u16 *out, s8 *turning, s32 sound, VS *vs) {
+void func_802A7FD8(s32 rate, s16 *speed, u16 *angle, u16 *target, u16 *out, s8 *turning, s32 sound, VehicleState *vs) {
     s32 v = *speed, a, t = *target, step, d, n;
 
     step = func_802A8314(rate);
@@ -1892,7 +1808,7 @@ static s32 in_camera_range(s32 h, s32 lo, s32 hi) {
    when that end is outside it), at the speed times `rate`, signed the
    short way to h2.  Returns the heading, the turn in *rate_out. */
 REGS(a0, a1, f0, gp -> a0, a1)
-s32 func_802A71DC(s32 h, s32 h2, f32 rate, VS *vs, s32 *rate_out) {
+s32 func_802A71DC(s32 h, s32 h2, f32 rate, VehicleState *vs, s32 *rate_out) {
     s32 lo = (u16)D_803A7410, hi = (u16)D_803A7412, dl, dh, s, neg;
 
     if (in_camera_range(h2, lo, hi)) {
@@ -1931,9 +1847,7 @@ s32 func_802A71DC(s32 h, s32 h2, f32 rate, VS *vs, s32 *rate_out) {
 
 /* ---- out of the level's bounds ------------------------------------------- */
 
-extern s16 D_803BE730, D_803BE732, D_803BE734, D_803BE736; /* the level's bounds (game/level.h) */
-/* D_803BE6F8: the start points, 9-byte records, a key, then (x, y, z) as s16 pairs of bytes */
-extern u8 D_80364412;
+/* D_803BE6F8: the start points (LevelVehicle), keyed by type */
 
 /* a start point's coordinate: a big-endian s16 at p, << 5 */
 #define START_COORD(p) ((s32)(((u32)((s8)(p)[0] << 8) | (p)[1]) << 5))
@@ -1946,9 +1860,9 @@ extern u8 D_80364412;
    matrices (func_802AC6FC) and a sound (func_80277EDC).  Returns whether
    it put it back. */
 REGS(t0, t1, t7, s2, s1, t8, gp -> v0)
-s32 func_802A8CCC(s32 x, s32 z, s32 *xo, s32 *yo, s32 *zo, s32 type, VS *vs) {
+s32 func_802A8CCC(s32 x, s32 z, s32 *xo, s32 *yo, s32 *zo, s32 type, VehicleState *vs) {
     s32 cx = x >> 5, cz = z >> 5, key, rx, ry, rz, i, out;
-    u8 *r;
+    LevelVehicle *r;
 
     out = cx < D_803BE730 || D_803BE732 < cx || cz < D_803BE734 || D_803BE736 < cz;
 #ifndef VERSION_US_V10
@@ -1959,12 +1873,12 @@ s32 func_802A8CCC(s32 x, s32 z, s32 *xo, s32 *yo, s32 *zo, s32 type, VS *vs) {
     if (!out)
         return 0;
     key = D_80364AA8 == 1 || D_80364AA8 == 0x80 ? type : 1;
-    for (r = D_803BE6F8; r[0] != key; r += 9)
+    for (r = D_803BE6F8; r->type != key; r++)
         ;
     D_80364412 = 1;
-    *xo = rx = START_COORD(r + 1);
-    *yo = ry = START_COORD(r + 3);
-    *zo = rz = START_COORD(r + 5);
+    *xo = rx = START_COORD(r->x);
+    *yo = ry = START_COORD(r->y);
+    *zo = rz = START_COORD(r->z);
     func_802A754C(vs);
     for (i = 0; i < 9; i++)
         VS_WHEEL_H(vs)[i] = ry;
@@ -1979,27 +1893,25 @@ s32 func_802A8CCC(s32 x, s32 z, s32 *xo, s32 *yo, s32 *zo, s32 type, VS *vs) {
    (A point with no matrices would be whatever the original's s0, s1 and
    s2 held: no model has one.) */
 static void abbec(s32 id, u8 *p, u8 *end, u8 *base) {
-    u8 *r;
+    VehiclePoint *r;
     s16 *h;
     s32 x, y, z, n, s1, s2;
 
-    for (r = D_803EBC10; !RECORDS_END(r) && r[0xC] != id; r += 0x10)
+    for (r = D_803EBC10; r->x != -1 && r->id != id; r++)
         ;
-    for (; p != end; p += n * 4 + 8, r += 0x10) {
+    for (; p != end; p += n * 4 + 8, r++) {
         h = (s16 *)p;
         n = (u16)h[3];
         x = func_802AA890(h[0], h[1], h[2], n, (s32 *)(p + 8), base, 0, 0, 0, &y, &z, &s1, &s2);
-        ((s32 *)r)[0] = x;
-        ((s32 *)r)[1] = y;
-        ((s32 *)r)[2] = z;
-        r[0xC] = id;
+        r->x = x;
+        r->y = y;
+        r->z = z;
+        r->id = id;
     }
 }
 
 /* ---- a wheeled vehicle one step on the ground ---------------------------- */
 
-extern s16 D_803ED406;                  /* the heading, for the shadow */
-extern u8 D_803ED40E, D_803ED40F;
 
 /* The wheeled vehicle (type, at (x, z), vs) one frame on: back in the
    level's bounds (func_802A8CCC); its spans (along, across) and heading
@@ -2016,7 +1928,7 @@ extern u8 D_803ED40E, D_803ED40F;
    t3 (VS_CARRY_WHEELS) are vs's in every caller. */
 REGS(t0, t1, t7, s1, s2, t8, t9, fp, v1, a1, a2, a3, t3, gp)
 void func_802A8768(s32 x, s32 z, s32 *px, s32 *pz, s32 *py, s32 type, s32 t9, s32 fp, s16 *v1, s32 *a1, s32 *a2,
-                   s32 *a3, s16 *t3, VS *vs) {
+                   s32 *a3, s16 *t3, VehicleState *vs) {
     u8 *air = VS_AIRBORNE(vs);
     s16 *heading = (s16 *)&VS_HEADING(vs);
     s32 *hist = VS_WHEEL_H(vs);

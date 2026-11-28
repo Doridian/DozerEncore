@@ -24,35 +24,7 @@
 #include "buildings.h"
 
 /* the hotrod's .bss (asm/data/hd_code/72B80.bss.s) */
-extern Part D_803EEB70[32];
-extern VS D_803EEE70;
-extern s32 D_803EEF18, D_803EEF1C, D_803EEF20;  /* x, y, z */
-extern u8 *D_803EEF24;                          /* its model file */
-extern u8 *D_803EEF28;                          /* two 0x100-byte buffers, one per frame */
-extern u8 *D_803EEF2C;
-extern u16 D_803EEF30;                          /* the heading it turns to against a wall (D_803A7425) */
-extern u8 D_803EEF32;                           /* frames until the next sparks */
-extern s8 D_803EEF33;                           /* turning to it */
-extern u8 D_803EEF34;                           /* frames without the throttle after a hit */
 /* the chopper's */
-extern Part D_803EEF40[32];
-extern VS D_803EF240;
-extern SndState *D_803EF2E8;                    /* its rotor's sound, while the player is near */
-extern s32 D_803EF2EC, D_803EF2F0, D_803EF2F4;  /* x, y, z */
-extern u8 *D_803EF2F8;                          /* its model file */
-extern u8 *D_803EF2FC;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803EF300;
-extern s32 D_803EF304;                          /* the height it flies at */
-extern s32 D_803EF308, D_803EF30C;              /* where it flies to: x, z */
-extern s32 D_803EF310, D_803EF314, D_803EF318;  /* where the player gets out */
-extern s32 D_803EF31C;                          /* the ground's height under it */
-extern s32 D_803EF320;                          /* the distance to go, last frame */
-extern s16 D_803EF324;                          /* its turn a frame (4 hovering) */
-extern s16 D_803EF326;
-extern s16 D_803EF328, D_803EF32A;              /* its speed and heading when it landed */
-extern u8 D_803EF32C;                           /* its state (CHOPPER_*) */
-extern u8 D_803EF32D;                           /* it has landed */
-extern u8 D_803EF32E;                           /* the rotor has stopped */
 
 #define P D_803EEB70
 #define Q D_803EEF40
@@ -69,44 +41,35 @@ extern u8 D_803EF32E;                           /* the rotor has stopped */
 #define CH_BUF0 D_803EF2FC
 #define CH_BUF1 D_803EF300
 
-extern u8 D_80305D30[];                         /* the hotrod's parts' collision (56040's func_8029A800) */
-extern char D_80305D40[];                       /* "moving to zoom2\n" */
-
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern s32 D_80368030, D_80368044, D_80368048;
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-
 /* 60D50.c's */
 REGS(a0)
 void func_802A5604(LevelHeader *level);
 /* 62740's */
 REGS(v0, t0, t1, t2, t8, gp, fp -> t3)
-s32 func_802A9B1C(s32 i, s32 x, s32 z, s32 y, s32 self, VS *vs, s32 mat);
+s32 func_802A9B1C(s32 i, s32 x, s32 z, s32 y, s32 self, VehicleState *vs, s32 mat);
 
 void func_802B78B0(void);
 REGS(gp)
-void func_802B7F98(VS *vs);
+void func_802B7F98(VehicleState *vs);
 REGS(gp)
-void func_802B80D8(VS *vs);
+void func_802B80D8(VehicleState *vs);
 REGS(gp)
-void func_802B8278(VS *vs);
+void func_802B8278(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802B83B0(VS *vs);
+s32 func_802B83B0(VehicleState *vs);
 REGS()
 void func_802B8424(void);
 static void chopper_frame(void);
 REGS(gp)
-void func_802B8C18(VS *vs);
+void func_802B8C18(VehicleState *vs);
 REGS()
 void func_802B8D04(void);
 REGS(-> s1+f0)
 s64 func_802B988C(void);
 REGS(gp)
-void func_802B98E0(VS *vs);
+void func_802B98E0(VehicleState *vs);
 REGS(gp)
-void func_802B9B4C(VS *vs);
+void func_802B9B4C(VehicleState *vs);
 
 
 static s32 f2i(f32 f) {
@@ -120,7 +83,7 @@ static s32 f2i(f32 f) {
 }
 
 /* part i's frame (func_802A04BC's v1), and its f0 */
-static s32 part(s32 i, Part *parts, f32 *f0) {
+static s32 part(s32 i, Anim *parts, f32 *f0) {
     s32 f11, f12, f14, fC, fE, f13;
     f32 f4;
     s32 r = func_802A04BC(i, parts, &f11, &f12, &f14, &fC, &fE, &f13, &f4);
@@ -151,8 +114,8 @@ static s32 part(s32 i, Part *parts, f32 *f0) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802B7340(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EEE70;
+void func_802B7340(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EEE70;
     s32 avg;
 
     HR_MODEL = model;
@@ -185,7 +148,7 @@ void func_802B7340(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803EEF32 = 0;
     D_803EEF33 = 0;
     D_803EEF34 = 0;
-    func_8029C354(VEHICLE_HOTROD, MODEL_AT(HR_MODEL, 4), MODEL_AT(HR_MODEL, 8), HOTROD_SCALE);
+    func_8029C354(VEHICLE_HOTROD, VMODEL_PTR(HR_MODEL, unk0[1]), VMODEL_PTR(HR_MODEL, unk0[2]), HOTROD_SCALE);
     func_80258230(VEHICLE_HOTROD, 0x3C, 0x19, 0x19);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -216,7 +179,7 @@ void func_802B7754(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802B77A0(void) {
-    VS *vs = &D_803EEE70;
+    VehicleState *vs = &D_803EEE70;
 
     func_802A9A60(VS_WHEELS(vs), HR_Y, HR_X, HR_Z, VS_WHEEL_H(vs), &HR_Y, (s16 *)&VS_HEADING(vs), VEHICLE_HOTROD, vs,
                   0);
@@ -232,7 +195,7 @@ void func_802B78B0(void) {
 /* hit something: back to where it was at the frame's start (and its
    vertices), the throttle off for HOTROD_HIT_FRAMES, the speed turned
    round and halved (at least HOTROD_HIT_MIN_SPEED before) */
-static void hotrod_bounce(VS *vs) {
+static void hotrod_bounce(VehicleState *vs) {
     s32 v;
 
     D_803EEF33 = 0;
@@ -252,7 +215,7 @@ static void hotrod_bounce(VS *vs) {
 
 /* each frame */
 void func_802B7A88(void) {
-    VS *vs = &D_803EEE70;
+    VehicleState *vs = &D_803EEE70;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -310,17 +273,17 @@ void func_802B7A88(void) {
 /* the dust, sparks every other frame while turning (with room for them),
    and the engine's sound */
 REGS(gp)
-void func_802B7F98(VS *vs) {
+void func_802B7F98(VehicleState *vs) {
     func_802B80D8(vs);
     if (D_803EEF32 != 0) {
         D_803EEF32--;
     } else if (VS_TURNING(vs) != 0) {
         D_803EEF32 = 1;
         if (func_802A5ED0() < 0xF) {
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_HOTROD, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x29810, 1, VEHICLE_HOTROD, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x1D4C0, 1, VEHICLE_HOTROD, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-            func_802A6274(D_802C2954, 0x1D4C0, 1, VEHICLE_HOTROD, 4, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_HOTROD, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x29810, 1, VEHICLE_HOTROD, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x1D4C0, 1, VEHICLE_HOTROD, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+            func_802A6274(&D_802C2954, 0x1D4C0, 1, VEHICLE_HOTROD, 4, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         }
     }
     func_802C4584((u32)iabs(VS_SPEED(vs)) >> 5);
@@ -329,7 +292,7 @@ void func_802B7F98(VS *vs) {
 /* dust behind it while turning on soft ground (grip under 3, not the
    static triangles) with its back wheel down */
 REGS(gp)
-void func_802B80D8(VS *vs) {
+void func_802B80D8(VehicleState *vs) {
     if (VS_TURNING(vs) != 0 && VS_AIRBORNE(vs)[2] != 1 && VS_GRIP(vs) < 3 && VS_ON_STATIC(vs) == 0)
         func_8027BE7C(3, VS_WHEEL_H(vs)[6], 0xFA, -0x190, -0x190, -0x190, HR_X, HR_Z, VS_MOVE_HEADING(vs), 3, 0x32,
                       0x32, 0);
@@ -337,19 +300,20 @@ void func_802B80D8(VS *vs) {
 
 /* the hotrod's matrix, its vertices and its collision */
 REGS(gp)
-void func_802B8278(VS *vs) {
-    u8 *model = HR_MODEL, *buf = FRAME_BUF(HR_BUF0, HR_BUF1);
+void func_802B8278(VehicleState *vs) {
+    VehicleModel *model = HR_MODEL;
+    u8 *buf = FRAME_BUF(HR_BUF0, HR_BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(HR_X, HR_Y, HR_Z, HOTROD_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(HR_X, HR_Y, HR_Z, VEHICLE_HOTROD, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_HOTROD, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(HR_X, HR_Y, HR_Z, VEHICLE_HOTROD, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_HOTROD, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over HOTROD_STEER_DIV, or over
    HOTROD_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802B83B0(VS *vs) {
+s32 func_802B83B0(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? HOTROD_STEER_DIV_AIR : HOTROD_STEER_DIV));
 }
 
@@ -388,8 +352,8 @@ void func_802B8424(void) {
 /* set up: from the level loader (func_802A3134), with the model file; its
    position is the level's (D_803EF2EC..F4, 1D990.c) */
 REGS(s2)
-void func_802B8480(u8 *model) {
-    VS *vs = &D_803EF240;
+void func_802B8480(VehicleModel *model) {
+    VehicleState *vs = &D_803EF240;
 
     CH_MODEL = model;
     CH_BUF0 = D_80358070;
@@ -462,17 +426,17 @@ void func_802B8794(void) {
 /* each frame: its flight, its rotors, its matrix, where the player would
    get out, and its shadow */
 static void chopper_frame(void) {
-    VS *vs = &D_803EF240;       /* (the $gp func_802B8D04 sets) */
-    s32 *p;
+    VehicleState *vs = &D_803EF240;       /* (the $gp func_802B8D04 sets) */
+    VehiclePoint *pt;
 
     func_802B8D04();
     func_802B98E0(vs);
     func_8029E558(Q, FRAME_BUF(CH_BUF0, CH_BUF1), OTHER_BUF(CH_BUF0, CH_BUF1));
     func_802B9B4C(vs);
-    p = (s32 *)func_802ABC88(VEHICLE_CHOPPER, 1);
-    D_803EF310 = p[0];
-    D_803EF314 = p[1];
-    D_803EF318 = p[2];
+    pt = func_802ABC88(VEHICLE_CHOPPER, 1);
+    D_803EF310 = pt->x;
+    D_803EF314 = pt->y;
+    D_803EF318 = pt->z;
     func_802B8C18(vs);
 }
 
@@ -485,7 +449,7 @@ void func_802B899C(void) {
    chopper's mode (0x1000) the level's end once it is down or the player is
    above the ground, else that mode once it is landing */
 void func_802B8AE4(void) {
-    VS *vs = &D_803EF240;
+    VehicleState *vs = &D_803EF240;
     u8 s = D_803EF32C;
 
     D_803EF32A = VS_MOVE_HEADING(vs);
@@ -508,7 +472,7 @@ void func_802B8AE4(void) {
    address func_802B9B4C leaves in it, as a height: a shadow at a height
    that depends on where the model was loaded.) */
 REGS(gp)
-void func_802B8C18(VS *vs) {
+void func_802B8C18(VehicleState *vs) {
     s32 x = CH_X, z = CH_Z, h = D_803EF31C;
 
     if (x > 0 && z > 0 && x < D_803BE732 << 5 && z < D_803BE736 << 5)
@@ -528,7 +492,7 @@ static s32 axis_step(s32 cur, s32 target, s32 dist, s32 speed) {
 }
 
 /* the heading by the turn, and on at the speed */
-static void chopper_turn(VS *vs) {
+static void chopper_turn(VehicleState *vs) {
     s32 h = wrap_fff((u16)VS_MOVE_HEADING(vs) + D_803EF324), z;
 
     VS_MOVE_HEADING(vs) = h;
@@ -541,7 +505,7 @@ static void chopper_turn(VS *vs) {
    within CHOPPER_SLOW_DIST.  On its flight into a level (mode 0x800), near
    enough (a distance by the level), the next stop is the level's
    (D_80368044/48) and the intro ends. */
-static void chopper_fly(VS *vs) {
+static void chopper_fly(VehicleState *vs) {
     s32 x = CH_X, z = CH_Z, tx = D_803EF308, tz = D_803EF30C, near, d1, d2, dir, diff, max, xr, zr;
     s64 dist = func_802B988C();
 
@@ -600,7 +564,7 @@ static void chopper_fly(VS *vs) {
 
 /* coming in: its turn back to 0, and straight to the target at the speed
    until it is there or the distance stops shrinking; then landing */
-static void chopper_come_in(VS *vs) {
+static void chopper_come_in(VehicleState *vs) {
     s64 dist;
 
     D_803EF324 = step_toward(D_803EF324, 0, 1);
@@ -624,7 +588,7 @@ static void chopper_come_in(VS *vs) {
    ground (func_802A5604) and its height toward its flying height */
 REGS()
 void func_802B8D04(void) {
-    VS *vs = &D_803EF240;
+    VehicleState *vs = &D_803EF240;
     f32 f0;
     s32 t;
 
@@ -706,7 +670,7 @@ s64 func_802B988C(void) {
 /* its sound's pitch by its speed, its tail's tilt (part 2) by its speed and
    its body's lean (part 3) by its turn */
 REGS(gp)
-void func_802B98E0(VS *vs) {
+void func_802B98E0(VehicleState *vs) {
     s32 t = CHOPPER_TOP_SPEED - VS_SPEED(vs), last = VS_SOUND_SPEED(&D_803EF240);
     f32 tilt = (f32)t / (f32)0x140;
 
@@ -725,15 +689,16 @@ void func_802B98E0(VS *vs) {
 
 /* the chopper's matrix and its collision */
 REGS(gp)
-void func_802B9B4C(VS *vs) {
-    u8 *model = CH_MODEL, *buf = FRAME_BUF(CH_BUF0, CH_BUF1);
+void func_802B9B4C(VehicleState *vs) {
+    VehicleModel *model = CH_MODEL;
+    u8 *buf = FRAME_BUF(CH_BUF0, CH_BUF1);
     s32 *m = (s32 *)(buf + MODEL_MTX_OFF(model));
 
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(CH_X, CH_Y, CH_Z, CHOPPER_SCALE, m);
-    func_802ABBEC(VEHICLE_CHOPPER, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_802ABBEC(VEHICLE_CHOPPER, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* 62740's carrying (shared.h): where it stands on its carrier, and back

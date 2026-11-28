@@ -13,36 +13,17 @@
 #include "game/game.h"
 #include "game/audio.h"
 
-/* a communication point (0x14 bytes, D_803FBBB0[D_803FC1F0]) */
-typedef struct CommPoint {
-    /* 0x00 */ s32 x, y, z;      /* << 5 */
-    /* 0x0C */ s32 r;
-    /* 0x10 */ u16 lit;          /* the player has been near (the dish turns) */
-    /* 0x12 */ u16 spin;         /* LevelCommPoint.spin */
-} CommPoint;
-SIZE_CHECK(CommPoint, 0x14);
-
-extern CommPoint D_803FBBB0[];
-extern u8 D_803FC1F0;                           /* how many */
-extern u8 *D_803FBBD8;                          /* their model */
-extern Part D_803FBBE0[32], D_803FBEE0[32];     /* the dish's parts, turning and still */
-extern u8 *D_803FC1E0, *D_803FC1E4;             /* the turning parts' two buffers */
-extern u8 *D_803FC1E8, *D_803FC1EC;             /* the still ones' */
-extern s16 D_803FBAB0[];                        /* each one's box, 8 Vtx (0x80 bytes) */
-extern s32 D_803643E0, D_803643E4, D_803643E8;  /* the player's position */
-extern u8 D_803F3FF8[];                         /* a debris record being made (77E20) */
+/* CommPoint, D_803FBBB0: game/buildings.h */
 
 /* 5CB60's: model n, loaded */
 REGS(t3 -> s2)
-u8 *func_802A396C(u32 type);
+VehicleModel *func_802A396C(u32 type);
 /* 60F60's */
 REGS()
 void func_802A5E60(void);
 /* 56040's */
-REGS(t0, t1, v1, a0)
-void func_8029F85C(Part *parts, u8 *model, u8 *buf1, u8 *buf2);
 REGS(t0, v0, v1)
-void func_8029E558(Part *parts, u8 *buf, u8 *other);
+void func_8029E558(Anim *parts, u8 *buf, u8 *other);
 
 REGS(t4, t5, t6)
 void func_802CEE14(s32 x, s32 y, s32 z);
@@ -57,7 +38,7 @@ void func_802CF3E0(CommPoint *c);
 #define COMM_SPARK_RISE 0xA0000     /* and its height (16.16: 10 units) */
 
 /* one set of the dish's parts, set up in the two buffers b1, b2 */
-static void dish_parts(Part *parts, u8 *b1, u8 *b2, s32 still) {
+static void dish_parts(Anim *parts, u8 *b1, u8 *b2, s32 still) {
     func_8029F85C(parts, D_803FBBD8, b1, b2);
     func_802A039C(0, 100, parts);
     func_802A03D4(0, 0, parts);
@@ -73,14 +54,14 @@ static void dish_parts(Part *parts, u8 *b1, u8 *b2, s32 still) {
 /* the level's communication points (LevelCommPoint records, from the level
    header in $t0: +0x28 to +0x2C), their model and the dish's parts */
 REGS(t0)
-void func_802CEAA0(u8 *level) {
+void func_802CEAA0(LevelHeader *level) {
     LevelCommPoint *p, *end;
     CommPoint *c;
     u8 *heap;
 
     D_803FC1F0 = 0;
-    p = (LevelCommPoint *)(level + *(s32 *)(level + 0x28));
-    end = (LevelCommPoint *)(level + *(s32 *)(level + 0x2C));
+    p = (LevelCommPoint *)LEVEL_PTR(level, commPoint);
+    end = (LevelCommPoint *)LEVEL_PTR(level, animTextures);
     if (p != end) {
         D_803FBBD8 = func_802A396C(0x96);
         for (c = D_803FBBB0; p != end; c++, p++) {
@@ -119,17 +100,16 @@ void func_802CEAA0(u8 *level) {
    in y, -10..20 in z (whole units) */
 REGS(t4, t5, t6)
 void func_802CEE14(s32 x, s32 y, s32 z) {
-    s16 *v = &D_803FBAB0[D_803FC1F0 * 0x40];
+    Vtx *v = D_803FBAB0[D_803FC1F0];
     s32 x0 = x - 10, x1 = x + 10, y1 = y + 20, z0 = z - 10, z1 = z + 20;
+    s32 i;
 
-    v[0x00] = x0, v[0x01] = y, v[0x02] = z0;
-    v[0x08] = x0, v[0x09] = y1, v[0x0A] = z0;
-    v[0x10] = x1, v[0x11] = y, v[0x12] = z0;
-    v[0x18] = x1, v[0x19] = y1, v[0x1A] = z0;
-    v[0x20] = x0, v[0x21] = y, v[0x22] = z1;
-    v[0x28] = x0, v[0x29] = y1, v[0x2A] = z1;
-    v[0x30] = x1, v[0x31] = y, v[0x32] = z1;
-    v[0x38] = x1, v[0x39] = y1, v[0x3A] = z1;
+    /* corner i: y1 for bit 0, x1 for bit 1, z1 for bit 2 */
+    for (i = 0; i < 8; i++) {
+        v[i].v.ob[0] = i & 2 ? x1 : x0;
+        v[i].v.ob[1] = i & 1 ? y1 : y;
+        v[i].v.ob[2] = i & 4 ? z1 : z0;
+    }
 }
 
 /* Draw them: the model's segment, then for each its parts' buffer (this
@@ -141,13 +121,14 @@ Gfx *func_802CEEFC(Gfx *gfx, u8 frame, void *dl_, void *mtx_) {
     s32 *mtx = mtx_;
     CommPoint *c;
     s32 n, i = 0;
-    u8 *model, *buf;
+    VehicleModel *model;
+    u8 *buf;
 
     if (D_803FC1F0 == 0) {
         return gfx;
     }
     model = D_803FBBD8;
-    gfx = dl_put(gfx, DL_SEGMENT(6), DL_ADDR(model + *(s32 *)(model + 0x14)));     /* the model's section 0x14 */
+    gfx = dl_put(gfx, DL_SEGMENT(6), DL_ADDR(VMODEL_PTR(model, unk14)));     /* the model's textures */
     for (n = D_803FC1F0, c = D_803FBBB0; n != 0; n--, c++, i++) {
         if (c->lit != 0) {
             if (frame != 0) {
@@ -165,14 +146,14 @@ Gfx *func_802CEEFC(Gfx *gfx, u8 frame, void *dl_, void *mtx_) {
         gfx = dl_put(gfx, DL_SEGMENT(7), DL_ADDR(buf));        /* the parts */
         gfx = dl_put(gfx, DL_CALL, DL_ADDR(dl));                /* the display list below */
         /* its box: 8 vertices (their KSEG0 address, as the original has it) */
-        dl = dl_put(dl, 0x04700080, (uintptr_t)&D_803FBAB0[i * 0x40]);
+        dl = dl_put(dl, 0x04700080, (uintptr_t)D_803FBAB0[i]);
         dl = dl_put(dl, 0xBE000000, 0x140);                     /* culled by them */
         func_802ACA60(c->x << 11, c->y << 11, c->z << 11, mtx);
         func_802AC8CC((u32 *)mtx);
         model = D_803FBBD8;
         dl = dl_put(dl, DL_MTX_PUSH, DL_ADDR(mtx));             /* the matrix */
-        dl = dl_put(dl, DL_CALL, DL_ADDR(model + *(s32 *)(model + 0x24)));     /* the model's two lists */
-        dl = dl_put(dl, DL_CALL, DL_ADDR(model + *(s32 *)(model + 0x2C)));
+        dl = dl_put(dl, DL_CALL, DL_ADDR(VMODEL_PTR(model, unk24[0])));     /* the model's two lists */
+        dl = dl_put(dl, DL_CALL, DL_ADDR(VMODEL_PTR(model, unk24[2])));
         dl = dl_put(dl, DL_MTX_POP, 0);
         dl = dl_put(dl, DL_END, 0);
         mtx += 0x10;
@@ -215,7 +196,7 @@ void func_802CF1A4(void) {
 REGS(t1)
 void func_802CF3E0(CommPoint *c) {
     s32 x, y, z, k, speed;
-    u8 *d = D_803F3FF8;
+    Effect *d = &D_803F3FF8;
 
     func_802A5E60();
     func_802C049C();
@@ -224,25 +205,25 @@ void func_802CF3E0(CommPoint *c) {
     z = c->z << 11;
     speed = COMM_SPARK_SPEED;
     for (k = 0; k < COMM_SPARKS; k++) {
-        FX_W(d, FX_X) = x;
-        FX_W(d, FX_Y) = y;
-        FX_W(d, FX_Z) = z;
-        FX_W(d, FX_UNK28) = FX_UNK28_INIT;
-        FX_W(d, FX_SPEED) = speed;
-        FX_SET_H(d, FX_DELAY, k);
+        d->x = x;
+        d->y = y;
+        d->z = z;
+        d->unk28 = FX_UNK28_INIT;
+        d->speed = speed;
+        d->delay = k;
         y += COMM_SPARK_RISE;
         speed += COMM_SPARK_FASTER;
-        FX_W(d, FX_VEL) = 0;
-        FX_W(d, FX_VEL + 4) = 0;
-        FX_W(d, FX_VEL + 8) = 0;
-        FX_W(d, FX_UNK14) = 0;
-        FX_W(d, FX_UNK14 + 4) = 0;
-        FX_W(d, FX_UNK14 + 8) = 0;
-        FX_SET_B(d, FX_RADIUS, 0);
-        FX_SET_B(d, FX_AMOUNT, 0);
-        FX_SET_B(d, FX_KIND, FX_KIND_SPARK);
-        FX_SET_B(d, FX_DONE, 0);
-        FX_SET_B(d, FX_UNK35, 0);
+        d->vel[0] = 0;
+        d->vel[1] = 0;
+        d->vel[2] = 0;
+        d->unk1C[0] = 0;
+        d->unk1C[1] = 0;
+        d->unk1C[2] = 0;
+        d->radius &= 0xFF;
+        d->amount = 0;
+        d->kind = FX_KIND_SPARK;
+        d->done = 0;
+        d->unk35 = 0;
         func_802C04F0(d);
     }
     func_80260650(D_80367738, 0x5E, NULL);

@@ -3,7 +3,7 @@
 
 u8 *D_803F7830;
 u8 *D_803F7834;
-asm_D_803F7840 D_803F7840[2];
+s16 D_803F7840;
 struct SndState *D_803F7844;
-struct SndState *D_803F7848;
+SndState *D_803F7848;
 u8 D_803F784C[4];

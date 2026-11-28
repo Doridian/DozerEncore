@@ -155,7 +155,6 @@ void func_80258544(void *image, s32 x, s32 y, s32 z, f32 dist, Gfx *dl, void *se
     func_80284E54(D_803650B0, gfx - D_803650B0, 1, 0, 0x61F, 0);
 }
 
-extern FrameGame D_02000000;
 
 void func_80258B78(Gfx **arg0, Frame *arg1) {
     Gfx *gfx;
@@ -234,7 +233,7 @@ void func_80258B78(Gfx **arg0, Frame *arg1) {
                 gSPClearGeometryMode(gfx++, G_ZBUFFER);
                 gDPSetRenderMode(gfx++, G_RM_CLD_SURF | FREE_CAM_ZMODE, G_RM_CLD_SURF2);
             }
-            gSPVertex(gfx++, &D_02000000.unk1900[0x200 + sp6C - 4], 4, 0);
+            gSPVertex(gfx++, &D_02000000.game.unk1900[0x200 + sp6C - 4], 4, 0);
             gSP1Triangle(gfx++, 0, 1, 3, 0);
             gSP1Triangle(gfx++, 1, 2, 3, 0);
             break;
