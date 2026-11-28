@@ -17,36 +17,6 @@
 
 #ifdef VERSION_JP
 
-extern u8 D_802E8BD4;
-extern u8 D_803643D6;
-extern u8 D_803643DB;
-extern u8 D_8036BA48[];
-extern u8 D_8036BA98[];
-extern u32 D_8036BAFC;
-extern u16 D_8036BB04;
-extern f32 D_8036BB08;
-extern s16 D_8036BB0C;
-extern s8 D_8036BB0E;
-extern u16 D_8036BB14;
-extern u16 D_8036BB16;
-extern s16 D_8036BB1A;
-extern s16 D_8036BB1E;
-extern s16 D_8036BB20;
-extern f32 D_8036BB28;
-extern f32 D_8036BB2C;
-extern s32 D_8036BB30;
-extern f32 D_8036BB34;
-extern f32 D_8036BB38;
-extern u16 D_8036BB3C;
-extern u16 D_8036BB3E;
-extern u32 D_8036BB40;
-extern s32 D_8036BB44;
-extern s8 D_80370C11;
-extern s8 D_80370C12;
-extern s8 D_80370C13;
-extern s8 D_80370C14;
-extern Gfx D_802F98B0[];
-extern s32 D_802F9930;
 
 /* (f32) of a u32: cvt.s.w, and 2^32 added when it was negative */
 #define U2F(dst, v)                                                         \
@@ -772,7 +742,7 @@ Gfx *func_8026BCE0(Gfx *arg0, union Frame *arg1, s32 *arg2) {
                     } else {
                         s1 = 0;
                     }
-                    v = func_8026F644((UnkStruct_8026F644 *) w, &e->flags,
+                    v = func_8026F644(w, &e->flags,
                                       e->y + icon->unk2 - sp134 + D_8036BB30 + 8);
                     U2F(f, v);
                     IDO_CVT_U_S(u, f * D_8036BB38 * D_8036BB34);
@@ -784,7 +754,7 @@ Gfx *func_8026BCE0(Gfx *arg0, union Frame *arg1, s32 *arg2) {
                     } else {
                         s1 = 0;
                     }
-                    v = func_8026F644((UnkStruct_8026F644 *) w, &e->flags,
+                    v = func_8026F644(w, &e->flags,
                                       e->y + icon->unk2 - sp134 + D_8036BB30 + 8);
                     U2F(f, v);
                     IDO_CVT_U_D(u, (f64)(f * D_8036BB38 * D_8036BB34) * 0.7);
@@ -830,8 +800,8 @@ Gfx *func_8026BCE0(Gfx *arg0, union Frame *arg1, s32 *arg2) {
                     } else {
                         s1 = 0;
                     }
-                    s3 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30);
-                    s0 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
+                    s3 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30);
+                    s0 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
                     SDIV(a, alpha_of(D_8036BB20, port_color_pair(e->unk19).a0, s3), 2);
                     SDIV(b, alpha_of(D_8036BB20, port_color_pair(e->unk19).a0, s0), 2);
                     func_80259DC8(arg1, sp144, sp140, e->flags & 8, 0, e->x - sp136 - 3, s1 + (e->y - sp134) + 3,
@@ -846,8 +816,8 @@ Gfx *func_8026BCE0(Gfx *arg0, union Frame *arg1, s32 *arg2) {
                     } else {
                         s1 = 0;
                     }
-                    s3 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30);
-                    s0 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
+                    s3 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30);
+                    s0 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
                     SDIV(a, alpha_of(D_8036BB20, port_color_pair(e->unk18).a0, s3), 2);
                     SDIV(b, alpha_of(D_8036BB20, port_color_pair(e->unk18).a0, s0), 2);
                     func_80259DC8(arg1, sp144, sp140, e->flags & 8, 0, e->x - sp136 - 3, s1 + (e->y - sp134) + 3,
@@ -891,8 +861,8 @@ Gfx *func_8026BCE0(Gfx *arg0, union Frame *arg1, s32 *arg2) {
                 } else {
                     s1 = 0;
                 }
-                s3 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30);
-                s0 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
+                s3 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30);
+                s0 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
                 cp = port_color_pair(e->unk19);
                 c = &cp;
                 func_80259DC8(arg1, sp144, sp140, e->flags & 8, 0, e->x - sp136, s1 + (e->y - sp134), e->unk6,
@@ -908,8 +878,8 @@ Gfx *func_8026BCE0(Gfx *arg0, union Frame *arg1, s32 *arg2) {
                 } else {
                     s1 = 0;
                 }
-                s3 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30);
-                s0 = func_8026F644((UnkStruct_8026F644 *) w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
+                s3 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30);
+                s0 = func_8026F644(w, &e->flags, e->y - sp134 + D_8036BB30 + e->unk8);
                 cp = port_color_pair(e->unk18);
                 c = &cp;
                 func_80259DC8(arg1, sp144, sp140, e->flags & 8, 0, e->x - sp136, s1 + (e->y - sp134), e->unk6,

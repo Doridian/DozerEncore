@@ -21,7 +21,7 @@ extern s16 D_8036BB1C;
 typedef struct {
     /* 0x0000 */ u16 unk0;
     /* 0x0002 */ u16 unk2;
-    /* 0x0004 */ u8 pad4[4];
+    /* 0x0004 */ u32 unk4;         /* 0 in all the ROM's recordings; not read */
     /* 0x0008 */ u16 unk8;
     /* 0x000A */ u8 unkA;
     /* 0x000B */ u8 unkB;
@@ -34,9 +34,6 @@ extern u8 D_006AD3F0[];
 
 /* .bss, 0x80365580-0x803669C0 (tools/bss_c.py) */
 u8 D_80365580;
-u8 D_80365581[1];
-u8 D_80365582[2];
-u8 D_80365584[4];
 /* func_8025BBE8's records (splat made D_8036558D..D_80365590 of them) */
 #ifdef VERSION_EU
 UnkStruct_80365588 D_80365588[0xE00]; /* eu's are 0x3200 bytes longer */

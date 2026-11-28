@@ -15,7 +15,6 @@ extern s32 D_802E8BE8;
 extern OSMesgQueue D_80370BF8;
 extern u8 D_803A7424;
 extern u8 D_803F932C;
-extern Mtx D_02000000[];
 extern u8 D_803F932D;
 extern u8 D_803F932E;
 extern s32 D_803A73F0;

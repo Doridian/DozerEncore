@@ -27,10 +27,7 @@
 
 /* ---- the level file's and the run-time records -------------------------- */
 
-/* a LevelHeader (or Model, VehicleModel) offset field: what it points at */
-#define LEVEL_PTR(h, field) ((u8 *)(h) + (h)->field)
-#define MODEL_PTR(m, field) ((u8 *)(m) + ((Model *)(m))->field)
-#define VMODEL_PTR(m, field) ((u8 *)(m) + ((VehicleModel *)(m))->field)
+/* (LEVEL_PTR: game/level.h; MODEL_PTR: game/model.h; VMODEL_PTR: game/vehicle.h) */
 /* an address's low byte or half, which the originals leave in a
    triangle's byte or halfword from a register that held the address
    (func_802A41B0's 0x4F..0x58): the host's address's, not the N64's, and
@@ -53,120 +50,25 @@ typedef u32 u32_unaligned __attribute__((aligned(1)));
 /* the tables func_802A2D68 empties */
 #define N_KIND_PARTS 100        /* D_803A6B30 */
 #define N_SOLIDS 12             /* D_803A7300 */
-#define N_ED3B8 12              /* D_803ED3B8 */
-#define N_EBC10 26              /* D_803EBC10 */
 
 /* (TargetObj, D_80306480, and LevelLight, D_803BDFD8: level_tables.h) */
 
-/* LevelHeader.unk74's moving triangles: a word (the bytes of matrices the
-   section's parts need), then groups of triangles; D_803F7828's run-time
-   ones (77E20's func_802C2054 moves them each frame) */
-typedef struct MovingTriFile {
-    /* 0x00 */ s16 v[3][3];         /* the corners, world units */
-    /* 0x12 */ u8 unk12;
-    /* 0x13 */ u8 pad13[0x31];      /* (77E20 reads the parts' ids and
-                                       offsets in here) */
-} MovingTriFile;
-SIZE_CHECK(MovingTriFile, 0x44);
+/* LevelHeader.unk74's moving sections: game/level.h's SectionGroup and
+   SectionTriFile; D_803F7828's run-time triangles, game/collision.h's
+   SectionTri (77E20's func_802C2054 moves them each frame) */
 
-typedef struct MovingGroup {
-    /* 0x00 */ s16 next;            /* the next group's offset in the
-                                       section (77E20); -1 on the last */
-    /* 0x02 */ u8 pad2[0x26];
-    /* 0x28 */ u32 count;
-    /* 0x2C */ MovingTriFile tris[];
-} MovingGroup;
-SIZE_CHECK(MovingGroup, 0x2C);
+/* the level's records the loader reads a byte at a time: game/objects.h's
+   LevelVehicle and LevelCarrier */
 
-typedef struct MovingTri {
-    /* 0x00 */ s32 v[3][3];         /* << 5 */
-    /* 0x24 */ u8 unk24;
-    /* 0x25 */ u8 pad25[3];
-} MovingTri;
-SIZE_CHECK(MovingTri, 0x28);
+/* a building model's collision triangles: game/model.h's BuildingTri */
 
-/* the level's records the loader reads a byte at a time */
-typedef struct FileVehicle {    /* LevelHeader.vehicles (LEVEL_VEHICLE_SIZE) */
-    /* 0x0 */ u8 type;              /* VehicleType */
-    /* 0x1 */ u8 x[2], y[2], z[2];  /* s16, world units */
-    /* 0x7 */ u8 heading[2];
-} FileVehicle;
-SIZE_CHECK(FileVehicle, LEVEL_VEHICLE_SIZE);
+/* a building model's effects (Model.unk30..unk34, unk34..unk38): game/buildings.h's Effect */
 
-typedef struct FileCarrier {    /* LevelHeader.carrier (LEVEL_CARRIER_SIZE) */
-    /* 0x0 */ u8 speed;             /* 0: no carrier */
-    /* 0x1 */ u8 x[2], z[2];        /* s16, world units */
-    /* 0x5 */ u8 heading[2];
-    /* 0x7 */ u8 distance[2];       /* to the end of the level */
-    /* 0x9 */ u8 unk9;
-} FileCarrier;
-SIZE_CHECK(FileCarrier, LEVEL_CARRIER_SIZE);
+/* animated textures: game/model.h's AnimTex (a model's), game/level.h's
+   LevelTexAnim (the level's) */
 
-typedef struct FileBuilding {   /* LevelHeader.buildings (LevelBuilding) */
-    /* 0x0 */ u8 x[2], y[2], z[2];  /* u16, world units */
-    /* 0x6 */ u8 model[2];          /* the model table's index */
-    /* 0x8 */ u8 unk8;              /* Building.unkEB; a group member */
-    /* 0x9 */ u8 unk9;              /* Model.unk6, summed into D_8036EB93 */
-    /* 0xA */ u16 behavior;
-    /* 0xC */ u16 speed;            /* Building.unk34 */
-} FileBuilding;
-SIZE_CHECK(FileBuilding, 0xE);
-
-/* a building model's collision triangle (Model.unk48..unk4C) */
-typedef struct BuildingTri {
-    /* 0x00 */ u8 v[18];            /* nine big-endian s16: the corners */
-    /* 0x12 */ u8 heading[2];
-    /* 0x14 */ u8 unk14;            /* CollisionTri.unk56 */
-    /* 0x15 */ u8 group;            /* CollisionTri.group */
-    /* 0x16 */ u8 pushes;           /* CollisionTri.pushes */
-    /* 0x17 */ u8 group2;           /* CollisionTri.group2; not active */
-    /* 0x18 */ u8 unk18;            /* CollisionTri.unk55 */
-} BuildingTri;
-SIZE_CHECK(BuildingTri, 0x19);
-
-/* a building model's effect (Model.unk30..unk34, unk34..unk38) */
-typedef struct ModelEffect {
-    /* 0x00 */ s32 x, y, z;         /* world units; << 16 once placed */
-    /* 0x0C */ u8 padC[0x1C];
-    /* 0x28 */ s32 unk28;           /* a height: moves with y */
-    /* 0x2C */ u8 pad2C[4];
-    /* 0x30 */ u8 unk30[4];         /* a word (FX_AMOUNT..FX_LIMIT: buildings.h) */
-    /* 0x34 */ u8 pad34[4];
-} ModelEffect;
-SIZE_CHECK(ModelEffect, 0x38);
-
-/* animated textures: a count of frames at 4 and the frames' numbers (the
-   loader loads them; the readers look their addresses up, tex_phys); a
-   model's (Model.unk28..unk2C) has its
-   first frame at 0 and the rest from 0x10, the level's
-   (LevelHeader.animTextures) the rest from 0xC */
-typedef struct ModelAnimTex {
-    /* 0x00 */ u32 frame0;
-    /* 0x04 */ u8 nframes;
-    /* 0x05 */ u8 pad5[0xB];
-    /* 0x10 */ u32 frames[];
-} ModelAnimTex;
-SIZE_CHECK(ModelAnimTex, 0x10);
-
-typedef struct LevelAnimTex {
-    /* 0x00 */ u8 pad0[4];
-    /* 0x04 */ u8 nframes;
-    /* 0x05 */ u8 pad5[7];
-    /* 0x0C */ u32 frames[];
-} LevelAnimTex;
-SIZE_CHECK(LevelAnimTex, 0xC);
-
-extern f32 D_803EBBF0;          /* gravity */
-extern u8 D_803EBDB0[];
-extern u8 D_803ED3B8[N_ED3B8][4];
-extern s32 D_803EBC10[N_EBC10][4];
-extern u8 D_803A7426, D_803F7805, D_803F780A, D_803F780B, D_803F780C, D_803F7810;
-extern u8 D_803F7804;
 #ifndef VERSION_US_V10
-extern u8 D_803F7812;
 #endif
-extern s32 D_803A740C, D_803F77F8;
-extern u8 D_80364A6E;           /* the level's ambient light */
 
 /* func_802A2D68: the header's grids and constants; the run-time tables
    emptied */
@@ -177,8 +79,8 @@ void func_802A2D68(LevelHeader *h) {
 
     D_803EBBF0 = (f32)h->gravity;
     D_80364458 = (u8 *)h + sizeof(LevelHeader);
-    D_803BDAF4 = (s16 *)LEVEL_PTR(h, collisionFixes);
-    D_803BDAF8 = (s16 *)LEVEL_PTR(h, commPoint);        /* (the fixes' end) */
+    D_803BDAF4 = (GroundTri *)LEVEL_PTR(h, collisionFixes);
+    D_803BDAF8 = (GroundTri *)LEVEL_PTR(h, commPoint);        /* (the fixes' end) */
     D_803BE714 = h->unk0[0];
     D_803BE716 = h->unk0[1];
     D_803BE70C = h->unk4[0] << 5;
@@ -198,15 +100,15 @@ void func_802A2D68(LevelHeader *h) {
     for (i = 0; i < N_SOLIDS; i++) {
         D_803A7300[i].end = LIST_END;
     }
-    for (i = 0; i < N_ED3B8; i++) {
-        u8 *p = D_803ED3B8[i];
+    for (i = 0; i < N_WHEEL_LINKS; i++) {
+        WheelLink *p = &D_803ED3B8[i];
 
-        p[0] = p[1] = p[2] = p[3] = 0xFF;
+        p->type = p->on[0] = p->on[1] = p->on[2] = 0xFF;
     }
-    for (i = 0; i < N_EBC10; i++) {
-        D_803EBC10[i][0] = LIST_END;
+    for (i = 0; i < N_VEHICLE_POINTS; i++) {
+        D_803EBC10[i].x = LIST_END;
     }
-    D_803BE6F8 = (FileVehicle *)LEVEL_PTR(h, vehicles);
+    D_803BE6F8 = (LevelVehicle *)LEVEL_PTR(h, vehicles);
     b = (s16 *)LEVEL_PTR(h, levelBounds);
     D_803BE730 = b[0];
     D_803BE734 = b[1];
@@ -324,13 +226,13 @@ void func_802A4464(LevelHeader *h) {
     s32 n = (s16)h->unk8[0] * (s16)h->unk8[1];
     u8 *base = LEVEL_PTR(h, terrain);
     u8 *p = base;
-    u8 **out = D_803BDB10;
+    GroundTri **out = D_803BDB10;
 
     for (; n != 0; n--) {
-        *out++ = p + 4;
+        *out++ = (GroundTri *)(p + 4);
         p = base + UNALIGNED_W(p);
     }
-    *out = p + 4;
+    *out = (GroundTri *)(p + 4);
 }
 
 /* func_802A44E4: an address rounded up to 8, if it isn't a multiple of 4 */
@@ -430,7 +332,7 @@ void func_802A1A9C(LevelHeader *h) {
     u32 size = *(u32 *)src;
     u8 *t = D_80358070;
     u8 *end;
-    MovingTri *d;
+    SectionTri *d;
 
     D_803F7820 = t;
     D_803F7824 = t + size;
@@ -438,15 +340,15 @@ void func_802A1A9C(LevelHeader *h) {
     for (; t != end; t += MTX_SIZE) {
         mtx_identity(t);
     }
-    d = (MovingTri *)t;
+    d = (SectionTri *)t;
     D_803F7828 = d;
     if (size != 0) {
-        MovingGroup *g;
+        SectionGroup *g;
         s32 next;
 
-        g = (MovingGroup *)(src + 4);
+        g = (SectionGroup *)(src + 4);
         do {
-            MovingTriFile *e = g->tris;
+            SectionTriFile *e = g->tris;
             u32 n;
 
             next = g->next;
@@ -460,9 +362,9 @@ void func_802A1A9C(LevelHeader *h) {
                 d->v[2][0] = e->v[2][0] << 5;
                 d->v[2][1] = e->v[2][1] << 5;
                 d->v[2][2] = e->v[2][2] << 5;
-                d->unk24 = e->unk12;
+                d->material = e->material;
             }
-            g = (MovingGroup *)e;
+            g = (SectionGroup *)e;
         } while (next != -1);
     }
     D_803F782C = d;
@@ -759,20 +661,14 @@ void func_802A3F80(LevelHeader *h) {
 /* ---- the buildings' parts and the textures ---------------------------- */
 
 
-extern u8 D_802D30D0[], D_802D3194[], D_802D32A0[], D_802D331C[], D_802D33C8[], D_802D3444[],
-    D_802D3538[], D_802D3614[], D_802D36C0[], D_802D3784[], D_802D3890[], D_802D393C[],
-    D_802D3A00[], D_802D3A4C[], D_802D3BA0[], D_802D3BD4[], D_802D3CE0[], D_802D3DD4[],
-    D_802D3EB0[], D_802D3F74[];
-extern u8 D_8030631F[];
-
-/* func_802A1EC8: this level's table of group sets (D_803BE708, GroupSet;
-   its cursor D_803BE704 four bytes on), or none */
+/* func_802A1EC8: this level's table of group sets (D_803BE708, its cursor
+   D_803BE704 at the first), or none */
 REGS()
 void func_802A1EC8(void) {
     s32 level = D_802E8BDC;
-    u8 *t;
+    GroupSetTable *t;
 
-#define GROUPS(table) (t = (table))
+#define GROUPS(table) (t = &(table))
     if (level == LEVEL_SIMIAN_ACRES) GROUPS(D_802D30D0);
     else if (level == LEVEL_ANGEL_CITY) GROUPS(D_802D3194);
     else if (level == LEVEL_OUTLAND_FARM) GROUPS(D_802D32A0);
@@ -800,18 +696,18 @@ void func_802A1EC8(void) {
     }
 #undef GROUPS
     D_803BE708 = t;
-    D_803BE704 = t + 4;
+    D_803BE704 = t->sets;
 }
 
 #define MODE_RED_VERTICES 0x800 /* the game mode (D_80364A98) in which
                                    func_802A20F4 colours models red */
 
-/* func_802A20F4: in game mode 0x800, a model's vertex colours (from 0x50
-   to Model.unk1C) set to red, if `flag` */
+/* func_802A20F4: in game mode 0x800, a model's vertex colours (Model.vtx,
+   up to unk1C) set to red, if `flag` */
 REGS(t4, s0)
-void func_802A20F4(u8 *m, u32 flag) {
+void func_802A20F4(Model *m, u32 flag) {
     if (flag != 0 && (D_80364A98 == MODE_RED_VERTICES)) {
-        Vtx *v = (Vtx *)(m + 0x50), *end = (Vtx *)MODEL_PTR(m, unk1C);
+        Vtx *v = m->vtx, *end = (Vtx *)MODEL_PTR(m, unk1C);
 
         for (; v != end; v++) {
             v->v.cn[0] = 0xFF;
@@ -833,19 +729,19 @@ void func_802A2164(u32 n, Model *m) {
    0x31 through D_8030631F */
 REGS(v1)
 void func_802A23E0(Building *b) {
-    u8 *m = (u8 *)b->model;
-    ModelEffect *e = (ModelEffect *)MODEL_PTR(m, unk30);
-    ModelEffect *end = (ModelEffect *)MODEL_PTR(m, unk38);
+    Model *m = b->model;
+    Effect *e = (Effect *)MODEL_PTR(m, unk30);
+    Effect *end = (Effect *)MODEL_PTR(m, unk38);
 
     for (; e != end; e++) {
-        FX_SET_B(e, FX_KIND, D_8030631F[FX_B(e, FX_KIND)]);
+        e->kind = D_8030631F[e->kind];
     }
 }
 
 /* func_802A2458: a building's centre in x and z (unk28, unk2C), from its
    model's box (Model.unk1C: four corners) */
 REGS(v1, t4)
-void func_802A2458(Building *b, u8 *m) {
+void func_802A2458(Building *b, Model *m) {
     s16 (*box)[3] = (s16 (*)[3])MODEL_PTR(m, unk1C);
 
     b->unk28 = ((box[0][0] + box[1][0]) >> 1) << 5;
@@ -856,16 +752,16 @@ void func_802A2458(Building *b, u8 *m) {
    (The original puts each one's physical address over its number; the
    numbers stay, and 77E20's copy_dl looks the addresses up.) */
 REGS(t4)
-void func_802A2608(u8 *m) {
+void func_802A2608(Model *m) {
     u8 *a = MODEL_PTR(m, unk28), *end = MODEL_PTR(m, unk2C);
     u8 *fp = tex_param;
 
     while (a != end) {
-        ModelAnimTex *at = (ModelAnimTex *)a;
+        AnimTex *at = (AnimTex *)a;
         s32 n, k;
 
-        func_802A0CFC(at->frame0, fp);
-        n = at->nframes - 1;
+        func_802A0CFC(at->texture, fp);
+        n = at->n - 1;
         for (k = 0; k < n; k++) {
             func_802A0CFC(at->frames[k], fp);
         }
@@ -900,7 +796,7 @@ static void be16_add(u8 *p, s32 d) {
    (unkE, the behaviour, 0), its collision triangles (unk48..unk4C), its
    effects (unk30..unk38, made 16.16) and the points of unk2C..unk30 */
 REGS(t4, t5, t6, t7)
-void func_802A26A8(u8 *m, s32 dx, s32 dy, s32 dz) {
+void func_802A26A8(Model *m, s32 dx, s32 dy, s32 dz) {
     s32 i;
 
     {
@@ -940,8 +836,8 @@ void func_802A26A8(u8 *m, s32 dx, s32 dy, s32 dz) {
             c[i][2] += dz;
         }
     }
-    if (((Model *)m)->unkE == 0) {
-        Vtx *v = (Vtx *)(m + 0x50), *end = (Vtx *)MODEL_PTR(m, unk1C);
+    if (m->unkE == 0) {
+        Vtx *v = m->vtx, *end = (Vtx *)MODEL_PTR(m, unk1C);
 
         for (; v != end; v++) {
             v->v.ob[0] += dx;
@@ -961,7 +857,7 @@ void func_802A26A8(u8 *m, s32 dx, s32 dy, s32 dz) {
         }
     }
     {
-        ModelEffect *e = (ModelEffect *)MODEL_PTR(m, unk30), *end = (ModelEffect *)MODEL_PTR(m, unk34);
+        Effect *e = (Effect *)MODEL_PTR(m, unk30), *end = (Effect *)MODEL_PTR(m, unk34);
 
         for (; e != end; e++) {
             e->x = (e->x + dx) << 16;
@@ -971,7 +867,7 @@ void func_802A26A8(u8 *m, s32 dx, s32 dy, s32 dz) {
         }
     }
     {
-        ModelEffect *e = (ModelEffect *)MODEL_PTR(m, unk34), *end = (ModelEffect *)MODEL_PTR(m, unk38);
+        Effect *e = (Effect *)MODEL_PTR(m, unk34), *end = (Effect *)MODEL_PTR(m, unk38);
 
         for (; e != end; e++) {
             e->x = (e->x + dx) << 16;
@@ -1004,14 +900,14 @@ void func_802A1C20(LevelHeader *h) {
     u8 *fp = NULL;
 
     while (a != end) {
-        LevelAnimTex *at = (LevelAnimTex *)a;
+        LevelTexAnim *at = (LevelTexAnim *)a;
         s32 n, k;
 
-        n = at->nframes - 1;
+        n = at->n - 1;
         for (k = 0; k < n; k++) {
-            func_802A0CFC(at->frames[k], fp);
+            func_802A0CFC(at->tex1[k], fp);
         }
-        a = (u8 *)&at->frames[k];
+        a = (u8 *)&at->tex1[k];
     }
 }
 
@@ -1027,17 +923,9 @@ void func_802A3008(LevelHeader *h) {
 /* ---- the buildings ------------------------------------------------------ */
 
 u8 *func_802C4108(u8 *src, u8 *dst, struct huft *heap, u8 **dst_end);
-extern OSMesgQueue D_803150A0;
-extern OSIoMesg D_80370C58;
-extern u8 D_8036EB93;
-extern Dust D_803EFED0[NDUST];
-extern Smoke D_803F0900[NSMOKE];
-extern FallShadow D_803F1BE0[NSHADOW];
-extern s16 D_803F767C, D_803F767E, D_803F7680;
 
 /* init's memory (where models are DMA'd before inflating) and the pool's
    start (the gzip window): game/memmap.h's */
-extern u8 D_8004B400[];
 #define INIT_AREA MEM_INIT_AREA
 #define GZIP_WINDOW D_8004B400
 #define MODEL_TABLE_SIZE 0x800
@@ -1073,13 +961,14 @@ void func_802A2BB0(void) {
 /* func_802A2A98: model `n` of the model table, loaded onto the heap.
    Returns it (the original's $s0). */
 REGS(t3 -> s0)
-u8 *func_802A2A98(u32 n) {
+Model *func_802A2A98(u32 n) {
     u32 *table = D_803BE6F0;
     u32 start = table[n], size = table[n + 1] - start;
-    u8 *top, *m;
+    u8 *top;
+    Model *m;
 
     top = load_gz_model(ROM(D_006EC4C0) + start, size);
-    m = D_80358070;
+    m = (Model *)D_80358070;
     D_80358070 = top;
     return m;
 }
@@ -1089,7 +978,8 @@ u8 *func_802A2A98(u32 n) {
    unk34: the next Building, its collision triangles (the model's
    BuildingTris) on the heap */
 REGS(t4, t3, t5, t6, t7, s0, t9)
-void func_802A21AC(u8 *m, u32 n, u32 x, u32 y, u32 z, u32 flag, u32 unk34) {    Building *b;
+void func_802A21AC(Model *m, u32 n, u32 x, u32 y, u32 z, u32 flag, u32 unk34) {
+    Building *b;
     u32 k, ngroups, cell, a0;
     BuildingTri *src, *end;
     CollisionTri *t;
@@ -1110,12 +1000,12 @@ void func_802A21AC(u8 *m, u32 n, u32 x, u32 y, u32 z, u32 flag, u32 unk34) {    
     b->unk30 = n;
     b->unkEB = flag;
     b->unkEA = 0;
-    b->model = (struct Model *)m;
-    b->unkC = ((Model *)m)->unk2 << 5;
+    b->model = m;
+    b->unkC = m->unk2 << 5;
     b->x = b->unk1C = x << 5;
     b->y = b->unk20 = y << 5;
     b->z = b->unk24 = z << 5;
-    ngroups = ((Model *)m)->unk0;
+    ngroups = m->unk0;
     b->unkE9 = ngroups;
     /* per group: its damage, falling and the frames it has fallen */
     for (k = 0; k < ngroups; k++) {
@@ -1135,9 +1025,9 @@ void func_802A21AC(u8 *m, u32 n, u32 x, u32 y, u32 z, u32 flag, u32 unk34) {    
        last).  A building past the last set gets none, as an unflagged one
        has. */
     if (D_803BE704 != NULL && (flag != 0) &&
-        D_803BE704 < D_803BE708 + 4 + *(u32 *)D_803BE708 * sizeof(GroupSet)) {
-        ((GroupSet *)D_803BE704)->building = GROUP_SET_KEY(b);
-        D_803BE704 += sizeof(GroupSet);
+        D_803BE704 < &D_803BE708->sets[D_803BE708->n]) {
+        D_803BE704->building = GROUP_SET_KEY(b);
+        D_803BE704++;
     }
     /* the object grid's cell it is in */
     a0 = (u32)D_803BE70C >> 5;
@@ -1170,7 +1060,7 @@ void func_802A21AC(u8 *m, u32 n, u32 x, u32 y, u32 z, u32 flag, u32 unk34) {    
    destruction tables are reset and the model table is in */
 REGS(t0)
 void func_802A1D54(LevelHeader *h) {
-    FileBuilding *p, *end;
+    LevelBuilding *p, *end;
     s32 i;
 
     D_8036EB93 = 0;
@@ -1190,25 +1080,25 @@ void func_802A1D54(LevelHeader *h) {
     }
     D_803F7654 = D_803F4030;
     func_802A2BB0();
-    p = (FileBuilding *)LEVEL_PTR(h, buildings);
-    end = (FileBuilding *)LEVEL_PTR(h, unk60);
+    p = (LevelBuilding *)LEVEL_PTR(h, buildings);
+    end = (LevelBuilding *)LEVEL_PTR(h, unk60);
     for (; p != end; p++) {
         u32 n, x, y, z;
-        u8 *m;
+        Model *m;
 
-        n = BE16U(p->model);
+        n = p->type;
         m = func_802A2A98(n);
-        func_802A2164(n, (Model *)m);
+        func_802A2164(n, m);
         func_802A08E4((Gfx *)MODEL_PTR(m, unk10), (Gfx *)MODEL_PTR(m, unk14));
-        ((Model *)m)->unkE = p->behavior;
-        x = BE16U(p->x);
-        y = BE16U(p->y);
-        z = BE16U(p->z);
+        m->unkE = p->behavior;
+        x = (u16)p->x;
+        y = (u16)p->y;
+        z = (u16)p->z;
         func_802A26A8(m, x, y, z);
-        func_802A20F4(m, p->unk8);
-        ((Model *)m)->unk6 = p->unk9;
+        func_802A20F4(m, p->counts);
+        m->unk6 = p->unk9;
         D_8036EB93 += p->unk9;
-        func_802A21AC(m, n, x, y, z, p->unk8, p->speed);
+        func_802A21AC(m, n, x, y, z, p->counts, p->speed);
     }
 }
 
@@ -1226,9 +1116,8 @@ void func_802A1D54(LevelHeader *h) {
    func_80278BF0, through 802A1558), unless in the attract mode without
    `a1` */
 REGS(a0, a1, v0, v1, s2)
-void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, u8 *model) {
+void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, VehicleModel *vm) {
     Vehicle *v = D_803649D0;
-    VehicleModel *vm = (VehicleModel *)model;
     Gfx *src, *end, *dst;
     s32 delta;
 
@@ -1237,19 +1126,19 @@ void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, u8 *model) {
     v->unk4 = buf1;
     v->unk8 = buf2;
     v->type = type;
-    v->unk0 = model + vm->unk14;
-    v->unkC = model + vm->unk24[0];
-    v->unk10 = model + vm->unk24[1];
-    v->unk14 = model + vm->unk24[2];
-    v->unk18 = model + vm->unk24[3];
-    v->unk1C = model + vm->unk24[4];
-    v->unk20 = model + vm->unk24[5];
-    v->unk24 = model + vm->unk24[6];
-    v->unk28 = model + vm->unk24[7];
-    v->unk2C = model + vm->unk24[8];
-    v->unk54 = (Gfx *)(model + vm->unk48);
-    src = (Gfx *)(model + vm->unk1C);
-    end = (Gfx *)(model + vm->unk20);
+    v->unk0 = VMODEL_PTR(vm, unk14);
+    v->unkC = VMODEL_PTR(vm, unk24[0]);
+    v->unk10 = VMODEL_PTR(vm, unk24[1]);
+    v->unk14 = VMODEL_PTR(vm, unk24[2]);
+    v->unk18 = VMODEL_PTR(vm, unk24[3]);
+    v->unk1C = VMODEL_PTR(vm, unk24[4]);
+    v->unk20 = VMODEL_PTR(vm, unk24[5]);
+    v->unk24 = VMODEL_PTR(vm, unk24[6]);
+    v->unk28 = VMODEL_PTR(vm, unk24[7]);
+    v->unk2C = VMODEL_PTR(vm, unk24[8]);
+    v->unk54 = (Gfx *)VMODEL_PTR(vm, unk48);
+    src = (Gfx *)VMODEL_PTR(vm, unk1C);
+    end = (Gfx *)VMODEL_PTR(vm, unk20);
     dst = (Gfx *)D_80358070;
     delta = (u8 *)dst - (u8 *)v->unkC;      /* (bytes: the copy's place from the original's) */
     for (; src != end; src++, dst++) {
@@ -1274,7 +1163,7 @@ void func_802A1388(s32 type, s32 a1, u8 *buf1, u8 *buf2, u8 *model) {
 /* func_802A133C (the vehicle modules'): the Vehicle of `type` moves to
    (x, y, z), with the state's byte 0x9B */
 REGS(v0, v1, a0, a1, gp)
-void func_802A133C(s32 x, s32 y, s32 z, s32 type, VS *vs) {
+void func_802A133C(s32 x, s32 y, s32 z, s32 type, VehicleState *vs) {
     Vehicle *v;
 
     for (v = D_80364460; v->type != type; v++) {
@@ -1297,9 +1186,10 @@ void func_8029DF78(Gfx *dl, Gfx *end, u32 type);
    the shuttle's, the comm point's or the scientist's): returns it ($s2),
    its display list's textures put in (8029DF78 and 802A08E4) */
 REGS(t3 -> s2)
-u8 *func_802A396C(u32 type) {
+VehicleModel *func_802A396C(u32 type) {
     RomAddr start, end;
-    u8 *top, *m;
+    u8 *top;
+    VehicleModel *m;
 
     if (type == VEHICLE_DRIVER) ROM_RANGE(D_00491E00, D_004929D0);
     else if (type == VEHICLE_SIDESWIPE) ROM_RANGE(D_004929D0, D_00494390);
@@ -1328,7 +1218,7 @@ u8 *func_802A396C(u32 type) {
         *(volatile u32 *)0 = 0;     /* (the original's syscall: an unknown type) */
     }
     top = load_gz_model(start, end - start);
-    m = D_80358070;
+    m = (VehicleModel *)D_80358070;
     D_80358070 = top;
     func_8029DF78((Gfx *)VMODEL_PTR(m, unk1C), (Gfx *)VMODEL_PTR(m, unk20), type);
     func_802A08E4((Gfx *)VMODEL_PTR(m, unk1C), (Gfx *)VMODEL_PTR(m, unk20));
@@ -1338,9 +1228,10 @@ u8 *func_802A396C(u32 type) {
 /* func_802A32CC: the carrier's cargo model `type` (the vehicles 3, 4, 5, 8,
    9, 10, 13, 14, 15): returns it ($s2), its display list's textures put in */
 REGS(t3 -> s2)
-u8 *func_802A32CC(u32 type) {
+VehicleModel *func_802A32CC(u32 type) {
     RomAddr start, end;
-    u8 *top, *m;
+    u8 *top;
+    VehicleModel *m;
 
     if (type == VEHICLE_BUGGY) ROM_RANGE(D_00490AC0, D_00491E00);
     else if (type == VEHICLE_BULLDOZER) ROM_RANGE(D_00496AD0, D_00497AF0);
@@ -1355,7 +1246,7 @@ u8 *func_802A32CC(u32 type) {
         *(volatile u32 *)0 = 0;     /* (the original's syscall) */
     }
     top = load_gz_model(start, end - start);
-    m = D_80358070;
+    m = (VehicleModel *)D_80358070;
     D_80358070 = top;
     func_802A08E4((Gfx *)VMODEL_PTR(m, unk1C), (Gfx *)VMODEL_PTR(m, unk20));
     return m;
@@ -1366,12 +1257,10 @@ u8 *func_802A32CC(u32 type) {
 /* func_802A3824: the vehicle the player starts in (D_803BE73A): the one
    standing where the driver's record (the first of type 0) is, or the
    chosen one (D_803643D4) outside the attract modes */
-extern u8 D_803643D4;
-extern u8 D_803BE73A;
 
 REGS(t0)
 void func_802A3824(LevelHeader *h) {
-    FileVehicle *r = (FileVehicle *)LEVEL_PTR(h, vehicles), *end;
+    LevelVehicle *r = (LevelVehicle *)LEVEL_PTR(h, vehicles), *end;
     s32 x, y, z;
 
     while (r->type != VEHICLE_DRIVER) {
@@ -1380,8 +1269,8 @@ void func_802A3824(LevelHeader *h) {
     x = BE16S(r->x);
     y = BE16S(r->y);
     z = BE16S(r->z);
-    r = (FileVehicle *)LEVEL_PTR(h, vehicles);
-    end = (FileVehicle *)LEVEL_PTR(h, carrier);
+    r = (LevelVehicle *)LEVEL_PTR(h, vehicles);
+    end = (LevelVehicle *)LEVEL_PTR(h, carrier);
     for (; r != end; r++) {
         u32 type;
 
@@ -1405,7 +1294,7 @@ u32 func_802A1320(void) {
 
 /* the vehicles' setups (the vehicle modules), with the model in $s2, the
    position in $t7, $s3, $s0 and the heading in $s1 */
-#define SETUP(f) REGS(s2, t7, s3, s0, s1) void f(u8 *model, s32 x, s32 y, s32 z, s32 heading)
+#define SETUP(f) REGS(s2, t7, s3, s0, s1) void f(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading)
 SETUP(func_802AE370);
 SETUP(func_802AFC60);
 SETUP(func_802B0DA0);
@@ -1422,15 +1311,15 @@ SETUP(func_802CC920);
 SETUP(func_802CF6A0);
 SETUP(func_802D07E0);
 REGS(t3, s2, t7, s3, s0, s1)
-void func_802C80D0(s32 type, u8 *model, s32 x, s32 y, s32 z, s32 heading);
+void func_802C80D0(s32 type, VehicleModel *model, s32 x, s32 y, s32 z, s32 heading);
 REGS(s2, t4, t5, t6, t7, s1)
-void func_802B9C50(u8 *model, s32 x, s32 z, s32 heading, s32 dist, s32 speed);
+void func_802B9C50(VehicleModel *model, s32 x, s32 z, s32 heading, s32 dist, s32 speed);
 REGS(s2)
-void func_802B8480(u8 *model);
+void func_802B8480(VehicleModel *model);
 REGS(s2)
-void func_802D2570(u8 *model);
+void func_802D2570(VehicleModel *model);
 REGS(t0)
-void func_802CEAA0(u8 *level);
+void func_802CEAA0(LevelHeader *level);
 REGS()
 void func_802A0700(void);
 void func_8029DC80(void);
@@ -1449,11 +1338,6 @@ void func_802A3198(void);
 void func_802A19F4(void);
 void func_802A350C(LevelHeader *h);
 
-extern u8 D_8039CA61, D_8039CA7E, D_8039CAB7;  /* the level's extras: a carrier model's, its number; another */
-extern s16 D_8039CAB0, D_8039CAB2, D_8039CAB4;  /* ... the other's offset */
-extern u8 D_8036698C;
-extern u8 D_803ED40F;
-extern u8 D_80364AC1, D_803643DB, D_803643DC;
 
 
 /* hd.c's: the level at h loaded into the run-time tables, its vehicles set
@@ -1505,7 +1389,7 @@ void func_802A1674(LevelHeader *hp, u8 *status) {
         func_802A3134(h);
     }
     func_802A3198();
-    func_802CEAA0((u8 *)hp);
+    func_802CEAA0(hp);
     func_802A19F4();
     D_803BE6FC = (struct LevelUnk58 *)LEVEL_PTR(hp, unk58);
     D_803BE700 = (struct LevelUnk58 *)LEVEL_PTR(hp, buildings);
@@ -1525,7 +1409,7 @@ void func_802A1674(LevelHeader *hp, u8 *status) {
 REGS()
 void func_802A19F4(void) {
     if (D_8039CAB7 != 0) {
-        u8 *m;
+        VehicleModel *m;
         Vtx *v, *end;
 
         m = func_802A396C(VEHICLE_SCIENTIST);
@@ -1544,11 +1428,11 @@ void func_802A19F4(void) {
 /* the missile carrier (LevelHeader.carrier) */
 REGS(t0)
 void func_802A303C(LevelHeader *h) {
-    FileCarrier *r = (FileCarrier *)LEVEL_PTR(h, carrier);
+    LevelCarrier *r = (LevelCarrier *)LEVEL_PTR(h, carrier);
     s32 speed = r->speed;
 
     if (speed != 0) {
-        u8 *m;
+        VehicleModel *m;
 
         m = func_802A396C(VEHICLE_CMO);
         func_802B9C50(m, BE16S(r->x) << 5, BE16S(r->z) << 5, BE16S(r->heading),
@@ -1564,7 +1448,7 @@ void func_802A30DC(void) {
 
     has = func_80268EE8(D_802E8BDC);
     if (has != 0) {
-        u8 *m;
+        VehicleModel *m;
 
         D_80364AC1 = 1;
         m = func_802A396C(VEHICLE_SHUTTLE);
@@ -1576,10 +1460,10 @@ void func_802A30DC(void) {
    modes */
 REGS(t0)
 void func_802A3134(LevelHeader *h) {
-    FileCarrier *r = (FileCarrier *)LEVEL_PTR(h, carrier);
+    LevelCarrier *r = (LevelCarrier *)LEVEL_PTR(h, carrier);
 
     if (r->speed != 0 && (D_80364AA8 != ATTRACT_DEMO2)) {
-        u8 *m;
+        VehicleModel *m;
 
         m = func_802A396C(VEHICLE_CHOPPER);
         func_802B8480(m);
@@ -1594,20 +1478,23 @@ void func_802A3134(LevelHeader *h) {
 REGS()
 void func_802A3198(void) {
     if (D_8039CA61 != 0) {
-        u8 *m, *heap;
-        s32 n, *src, *w, *wend;
+        VehicleModel *m;
+        VehicleModelBlock *blk;
+        u8 *heap;
+        s32 n;
+        u32 *w, *wend;
 
         m = func_802A32CC(D_8039CA7E);
         D_803BDAFC = m;
         D_803BDB04 = VMODEL_PTR(m, unk14);
-        D_803BDB08 = VMODEL_PTR(m, unk24[0]);
+        D_803BDB08 = (Gfx *)VMODEL_PTR(m, unk24[0]);
         heap = D_80358070;
         D_803BDB00 = heap;
-        src = (s32 *)VMODEL_PTR(m, unk18);
-        n = src[0];
-        wend = (s32 *)((u8 *)(src + 2) + src[1]);
-        for (w = src + 2; w != wend; w++) {
-            *(s32 *)heap = *w;
+        blk = (VehicleModelBlock *)VMODEL_PTR(m, unk18);
+        n = blk->size;
+        wend = (u32 *)((u8 *)blk->words + blk->mtxOffset);
+        for (w = blk->words; w != wend; w++) {
+            *(u32 *)heap = *w;
             heap += 4;
             n -= 4;
         }
@@ -1625,16 +1512,16 @@ void func_802A3198(void) {
    outside the attract modes */
 REGS(t0)
 void func_802A350C(LevelHeader *h) {
-    FileVehicle *r, *end;
-    u8 *m;
+    LevelVehicle *r, *end;
+    VehicleModel *m;
     u32 type;
     s32 x, y, z, heading;
 
     func_802A3824(h);
     D_803ED3F5 = 0;
     D_803ED40F = 0;
-    r = (FileVehicle *)LEVEL_PTR(h, vehicles);
-    end = (FileVehicle *)LEVEL_PTR(h, carrier);
+    r = (LevelVehicle *)LEVEL_PTR(h, vehicles);
+    end = (LevelVehicle *)LEVEL_PTR(h, carrier);
     for (; r != end; r++) {
         type = r->type;
         if (type == VEHICLE_SIDESWIPE && (D_80364AA8 != ATTRACT_DEMO) &&

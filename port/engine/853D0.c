@@ -17,25 +17,6 @@
 #include "buildings.h"
 
 /* the Ballista's .bss (asm/data/hd_code/853D0.bss.s) */
-extern Part D_803F87A0[32];
-extern VS D_803F8AA0;
-extern s32 D_803F8B48, D_803F8B4C, D_803F8B50;  /* x, y, z */
-extern u8 *D_803F8B54;                          /* its model file */
-extern u8 *D_803F8B58;                          /* two 0x700-byte buffers, one per frame */
-extern u8 *D_803F8B5C;
-extern f32 D_803F8B60;                          /* the lean, 0..1 (0.5 upright) */
-extern s32 D_803F8B64, D_803F8B68, D_803F8B6C;  /* the wheelie: its speed, its frames, where it started */
-extern u16 D_803F8B70;                          /* the wheelie's boosts so far */
-extern u16 D_803F8B74;                          /* the heading it turns to against a wall (D_803A7425) */
-extern u8 D_803F8B76;                           /* frames until the next sparks */
-extern u8 D_803F8B77;
-extern s8 D_803F8B78;                           /* turning to it */
-extern s8 D_803F8B79;                           /* a sound to play this frame, or -1 */
-extern u8 D_803F8B7A;                           /* frames without the throttle after a hit */
-extern u8 D_803F8B7B;                           /* bounced (once, until it is clear) */
-extern s8 D_803F8B7C;                           /* in a wheelie */
-extern u8 D_803F8B7D;                           /* frames until the next missile */
-extern u8 D_803F8B7E;                           /* the launcher that fires next */
 
 #define BK D_803F87A0
 #define X D_803F8B48
@@ -45,24 +26,17 @@ extern u8 D_803F8B7E;                           /* the launcher that fires next 
 #define BUF0 D_803F8B58
 #define BUF1 D_803F8B5C
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80364A6B;
-extern u8 D_80306420[];                         /* its parts' collision (56040's func_8029A800) */
-extern u8 D_802C2954[];                         /* the sparks' effect record (60F60) */
-
 void func_802CA308(void);
 REGS(gp)
-void func_802CAAFC(VS *vs);
+void func_802CAAFC(VehicleState *vs);
 REGS(gp)
-void func_802CB224(VS *vs);
+void func_802CB224(VehicleState *vs);
 REGS(gp, s2 -> f2)
-f32 func_802CB3C8(VS *vs, s32 up);
+f32 func_802CB3C8(VehicleState *vs, s32 up);
 REGS(gp)
-void func_802CB42C(VS *vs);
+void func_802CB42C(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802CB564(VS *vs);
+s32 func_802CB564(VehicleState *vs);
 void func_802CB5D8(void);
 
 
@@ -112,8 +86,8 @@ static s32 wheelie(s32 v, s32 t) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802C9B90(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803F8AA0;
+void func_802C9B90(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803F8AA0;
     s32 avg;
 
     MODEL = model;
@@ -152,7 +126,7 @@ void func_802C9B90(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803F8B77 = 0x32;
     D_803F8B7D = 0;
     D_803F8B72 = 0;
-    func_8029C354(VEHICLE_BIKE, MODEL_AT(model, 4), MODEL_AT(model, 8), BIKE_SCALE);
+    func_8029C354(VEHICLE_BIKE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), BIKE_SCALE);
     func_80258230(VEHICLE_BIKE, 0x64, 0x2D, 0x2D);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -206,7 +180,7 @@ void func_802CA1AC(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802CA1F8(void) {
-    VS *vs = &D_803F8AA0;
+    VehicleState *vs = &D_803F8AA0;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_BIKE, vs, 0);
     func_802CB42C(vs);
@@ -221,7 +195,7 @@ void func_802CA308(void) {
 /* hit something: once (until a frame without), the throttle off for
    BIKE_HIT_FRAMES and the speed turned round, within BIKE_HIT_FWD_* going
    forward, BIKE_HIT_BACK_* going back; it stays where it is */
-static void bike_bounce(VS *vs) {
+static void bike_bounce(VehicleState *vs) {
     s32 v;
 
     D_803F8B78 = 0;
@@ -246,7 +220,7 @@ static void bike_bounce(VS *vs) {
 
 /* each frame */
 void func_802CA4E0(void) {
-    VS *vs = &D_803F8AA0;
+    VehicleState *vs = &D_803F8AA0;
     s32 step = 0, x, z, rate_i;
     s8 *stick_addr;
     s32 stick;
@@ -311,7 +285,8 @@ void func_802CA4E0(void) {
    frames): from the two launchers in turn (parts 4 and 5, each between
    two of the model's points), as fast as the bike and more. */
 static void bike_missile(void) {
-    s32 *rec, sx, sy, sz, ex, ey, ez;
+    VehiclePoint *rec;
+    s32 sx, sy, sz, ex, ey, ez;
 
     if (D_803F8B7D != 0) {
         D_803F8B7D--;
@@ -328,16 +303,16 @@ static void bike_missile(void) {
         func_802A0360(4, 0, BK, 0.0f);
         func_802A0290(4, 1, BK);
         rec = func_802ABC88(VEHICLE_BIKE, 3);
-        sx = rec[0], sy = rec[1], sz = rec[2];
+        sx = rec->x, sy = rec->y, sz = rec->z;
         rec = func_802ABC88(VEHICLE_BIKE, 4);
     } else {
         func_802A0360(5, 0, BK, 0.0f);
         func_802A0290(5, 1, BK);
         rec = func_802ABC88(VEHICLE_BIKE, 1);
-        sx = rec[0], sy = rec[1], sz = rec[2];
+        sx = rec->x, sy = rec->y, sz = rec->z;
         rec = func_802ABC88(VEHICLE_BIKE, 2);
     }
-    ex = rec[0], ey = rec[1], ez = rec[2];
+    ex = rec->x, ey = rec->y, ez = rec->z;
     func_80292288((u32)iabs(VS_SPEED(&D_803F8AA0)) * 0x140 / 0x104 + 0x280, ex, ey, ez, sx, sy, sz, 0, 0x1A4);
     D_803F8B7D = BIKE_MISSILE_WAIT;
 }
@@ -346,7 +321,7 @@ static void bike_missile(void) {
    BIKE_WHEELIE_V, boosted while held; the front wheel's height (part 2)
    over the parabola, a hard landing bouncing it up at half, down when it
    lands otherwise. */
-static void bike_wheelie(VS *vs) {
+static void bike_wheelie(VehicleState *vs) {
     s32 h, last, now;
     f32 f;
 
@@ -398,7 +373,7 @@ static void bike_wheelie(VS *vs) {
    them), their spin and the engine's sound; the dust; the lean (the 0x200
    and 0x100 buttons); the missiles; the wheelie */
 REGS(gp)
-void func_802CAAFC(VS *vs) {
+void func_802CAAFC(VehicleState *vs) {
     f32 f, g;
 
     if (D_803F8B76 != 0) {
@@ -406,7 +381,7 @@ void func_802CAAFC(VS *vs) {
     } else if (VS_TURNING(vs) != 0) {
         D_803F8B76 = 1;
         if (func_802A5ED0() < 4)
-            func_802A6274(D_802C2954, 0x30D40, 1, VEHICLE_BIKE, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0);
+            func_802A6274(&D_802C2954, 0x30D40, 1, VEHICLE_BIKE, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0);
     }
     func_802A03D4(1, VS_SPEED(vs) < 0 ? 1 : 0, BK);
     func_802A039C(1, (u32)iabs(VS_SPEED(vs)) / BIKE_WHEEL_SPIN_DIV, BK);
@@ -436,7 +411,7 @@ void func_802CAAFC(VS *vs) {
 /* dust behind it while turning on soft ground (grip under 3, not the
    static triangles) with its back wheel down */
 REGS(gp)
-void func_802CB224(VS *vs) {
+void func_802CB224(VehicleState *vs) {
     if (VS_TURNING(vs) != 0 && VS_AIRBORNE(vs)[2] != 1 && VS_GRIP(vs) < 3 && VS_ON_STATIC(vs) == 0)
         func_8027BE7C(3, VS_WHEEL_H(vs)[6], 0, -0x320, 0, -0x320, X, Z, VS_MOVE_HEADING(vs), 5, 0x28, 0, 1);
 }
@@ -444,7 +419,7 @@ void func_802CB224(VS *vs) {
 /* the lean's limit at this speed: upright less (or, `up`, more) half the
    speed over BIKE_LEAN_SPEED */
 REGS(gp, s2 -> f2)
-f32 func_802CB3C8(VS *vs, s32 up) {
+f32 func_802CB3C8(VehicleState *vs, s32 up) {
     f32 f = (f32)iabs(VS_SPEED(vs)) / BIKE_LEAN_SPEED * 0.5f;
 
     return up != 0 ? f + BIKE_UPRIGHT : BIKE_UPRIGHT - f;
@@ -452,19 +427,20 @@ f32 func_802CB3C8(VS *vs, s32 up) {
 
 /* the Ballista's matrix, its vertices and its collision */
 REGS(gp)
-void func_802CB42C(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802CB42C(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, BIKE_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(X, Y, Z, VEHICLE_BIKE, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_BIKE, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(X, Y, Z, VEHICLE_BIKE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_BIKE, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: the speed over BIKE_STEER_DIV, or over
    BIKE_STEER_DIV_AIR with a wheel in the air */
 REGS(gp -> s3)
-s32 func_802CB564(VS *vs) {
+s32 func_802CB564(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / (ANY_AIRBORNE(vs) ? BIKE_STEER_DIV_AIR : BIKE_STEER_DIV));
 }
 

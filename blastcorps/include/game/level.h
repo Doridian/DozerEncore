@@ -89,11 +89,11 @@ typedef struct LevelInfo {
     /* 0x0E */ u16 unkE;
     /* 0x10 */ u16 unk10;
     /* 0x12 */ u8 unk12[4];
-    /* 0x16 */ u8 unk16[2];
     /* 0x18 */ u32 goal;          /* "FINISH %d LAPS IN", "CAUSE $%d DAMAGE", "FIND %d RDUS IN" */
     /* 0x1C */ s16 unk1C;         /* << 5 into D_803F7C10 */
     /* 0x1E */ s16 unk1E;         /* << 5 into D_803F7C14 */
-    /* 0x20 */ u8 unk20[4];
+    /* 0x20 */ s16 unk20;         /* unk20, unk22: set in six levels, not read */
+    /* 0x22 */ s16 unk22;
     /* 0x24 */ s16 unk24;         /* compared with the player's y >> 5 */
     /* 0x26 */ s16 unk26;         /* unk26..unk2A: a position (<< 5 into D_803EF2EC..F4) */
     /* 0x28 */ s16 unk28;
@@ -101,7 +101,6 @@ typedef struct LevelInfo {
     /* 0x2C */ u32 unk2C;         /* bit flags, 1 << n */
     /* 0x30 */ u16 medalTimes[4]; /* in tenths of a second, fastest first (func_801EF2BC); [3] is the time limit */
     /* 0x38 */ u8 unk38;
-    /* 0x39 */ u8 pad39[3];
     /* 0x3C */ s32 unk3C;
     /* 0x40 */ u16 unk40;
     /* 0x42 */ u16 unk42;
@@ -133,8 +132,11 @@ extern s32 D_802E8BDC; /* the current level: academy.c's `levelno` ("levelno==50
 #define LEVEL_DONE_IN(player, level) \
     (((player).medal[level] > 0 && (player).medal[level] < 6) ? 1 : 0)
 
-/* D_802E8F38[6] (1D990.c's .data): a spot in six of the levels; 52D70.c
- * copies the one for the current level to D_8039CAB0..B4. */
+/* A spot in a level: D_802E8F38[6] (1D990.c's .data), one in six of the
+ * levels, which 52D70.c copies for the current level to D_8039CAB0..B4;
+ * D_802E8F74[4] (1D990.c's), the position func_802633E0 starts four levels'
+ * vehicles at (D_80364404..0C); and jp's D_802FC520 (39050.c), a list to a
+ * level 255 of 39050's positions. */
 typedef struct UnkStruct_802E8F38 {
     /* 0x0 */ u8 level;
     /* 0x2 */ s16 x;
@@ -203,7 +205,7 @@ typedef struct LevelHeader {
     /* 0x1C */ u32 unk1C;            /* 0 in dip, level9, level18, level20, level34, level43 */
     /* 0x20 */ AssetOffset ammoBoxes;      /* s16 x, y, z, type (0 missiles, 1 hydraulics) */
     /* 0x24 */ AssetOffset collisionFixes; /* 0x14-byte triangles */
-    /* 0x28 */ AssetOffset commPoint;
+    /* 0x28 */ AssetOffset commPoint;      /* LevelCommPoint, to animTextures */
     /* 0x2C */ AssetOffset animTextures;
     /* 0x30 */ AssetOffset terrain;
     /* 0x34 */ AssetOffset rdus;           /* s16 x, y, z */
@@ -228,6 +230,59 @@ typedef struct LevelHeader {
     /* 0xC4 */ u32 unkC4;             /* not an offset: 0 in chimp (tools/assetlib/level.py keeps it as a value) */
 } LevelHeader;
 SIZE_CHECK(LevelHeader, 0xC8);
+/* the section of level file h that its AssetOffset field `field` starts */
+#define LEVEL_PTR(h, field) ((u8 *)(h) + (h)->field)
+
+/*
+ * LevelHeader.unk74: the level's moving sections (39050.c moves their
+ * parts: func_802C1F30).  A word, the bytes of matrices their parts need
+ * (5CB60's func_802A1A9C makes two sets of them, D_803F7820 and
+ * D_803F7824), then the sections, each a SectionGroup followed by its
+ * triangles; the next one is `next` bytes from the word (-1 on the last).
+ */
+typedef struct SectionCorner {
+    /* 0x00 */ s32 mtx;             /* the part it moves with: its matrix's
+                                       offset (SectionGroup.mtx) */
+    /* 0x04 */ s32 pos[3];          /* where that part is (whole units) */
+} SectionCorner;
+
+typedef struct SectionTriFile {
+    /* 0x00 */ s16 v[3][3];         /* the corners, whole units, from their
+                                       parts */
+    /* 0x12 */ u8 material;
+    /* 0x13 */ u8 pad13;
+    /* 0x14 */ SectionCorner corner[3];
+} SectionTriFile;
+SIZE_CHECK(SectionTriFile, 0x44);
+
+typedef struct SectionGroup {
+    /* 0x00 */ s16 next;            /* the next one's offset; -1 on the last */
+    /* 0x02 */ s16 corners[4][2];   /* its rectangle, x and z (39050.c's
+                                       func_8027DA10, by func_802C1EE0) */
+    /* 0x12 */ u8 pad12[2];
+    /* 0x14 */ u16 mtx[10];         /* part n's matrix offset at mtx[n - 1] */
+    /* 0x28 */ u32 count;
+    /* 0x2C */ SectionTriFile tris[];
+} SectionGroup;
+SIZE_CHECK(SectionGroup, 0x2C);
+
+/*
+ * LevelHeader.animTextures, to LevelHeader.terrain: the level's animated
+ * textures, 8 + 4 n bytes each (port/engine/5FD50.c steps them; the
+ * loader relocates their numbers).  Frame 0 is the display list's own
+ * texture.
+ */
+typedef struct LevelTexAnim {
+    /* 0x00 */ s32 key;
+    /* 0x04 */ u8 n;            /* frames */
+    /* 0x05 */ u8 cur;
+    /* 0x06 */ u8 blend;        /* blends into the next frame */
+    /* 0x07 */ u8 lodFrac;      /* by this much, 0..LEVEL_TEXANIM_LOD_MAX */
+    /* 0x08 */ u16 period;      /* game frames per animation frame */
+    /* 0x0A */ u16 count;       /* game frames into the current one */
+    /* 0x0C */ u32 tex1[1];     /* frames 1 .. n - 1, their numbers */
+} LevelTexAnim;
+#define LEVEL_TEXANIM_LOD_MAX 0xFF
 
 /*
  * LevelHeader.unkA0's records, the terrain's pieces of display list (port/
@@ -265,13 +320,14 @@ extern LevelHeader *D_80358074;
  * the collision's), each given by a cell size (<< 5) and a count.
  */
 extern void *D_803BDAF0;        /* D_803BD310: 0xFC-byte records (the walls, LevelHeader.unk64) */
-extern s16 *D_803BDAF4;         /* LevelHeader.collisionFixes: triangles of 9 s16 and a pad */
-extern s16 *D_803BDAF8;         /* ... and its end */
-extern void *D_803BDAFC;        /* a model func_802A32CC loaded for the missile carrier (func_802A3198) */
+extern struct GroundTri *D_803BDAF4; /* LevelHeader.collisionFixes: the water's triangles ... */
+extern struct GroundTri *D_803BDAF8; /* ... and their end */
+extern struct VehicleModel *D_803BDAFC;        /* a model func_802A32CC loaded for the missile carrier (func_802A3198) */
 extern void *D_803BDB00;        /* a heap block: segment 7 while 50670.c draws */
 extern void *D_803BDB04;        /* that model + its unk14: segment 6 */
-extern void *D_803BDB08;        /* that model + its unk24: a display list */
-extern u8 *D_803BDB10[102];     /* LevelHeader.terrain: each group's first triangle (func_802A4464) */
+extern Gfx *D_803BDB08;        /* that model + its unk24: a display list */
+extern struct GroundTri *D_803BDB10[102]; /* LevelHeader.terrain: each cell's first triangle, the next's
+                                    (less its 4-byte offset) its end (func_802A4464) */
 /* LevelHeader.collisionXZ and playerCollisionXZ: each cell's first CollisionTri,
    the next cell's its end (func_802A3D54, func_802A3DF8).  D_803BDE40 is one
    short of the cells and their end: its last is the lights' end D_803BDFD4,
@@ -287,9 +343,9 @@ extern u32 *D_803BE6F0;         /* the model table (DMA'd, func_802A2BB0) */
 extern u8 *D_803BE6F4;         /* func_802A1674's second argument: the Controller Pak's */
 extern struct LevelUnk58 *D_803BE6FC;  /* LevelHeader.unk58 (game/objects.h) ... */
 extern struct LevelUnk58 *D_803BE700;  /* ... to LevelHeader.buildings */
-extern void *D_803BE6F8;        /* LevelHeader.vehicles: the vehicles' records, read as their start points */
-extern u8 *D_803BE704;          /* the level's building groups (0x18-byte records): the next one ... */
-extern u8 *D_803BE708;          /* ... and the first */
+extern struct LevelVehicle *D_803BE6F8;        /* LevelHeader.vehicles: the vehicles' records, read as their start points */
+extern struct GroupSet *D_803BE704; /* the level's group sets (GroupSetTable): the next one ... */
+extern struct GroupSetTable *D_803BE708; /* ... and the table */
 extern s32 D_803BE70C;          /* the object grid (the RDUs' Rdu.cell): cell width in x, << 5 */
 extern s32 D_803BE710;          /* ... in z */
 extern u16 D_803BE714;          /* ... cells in x (LevelHeader.unk0[0]) */
@@ -317,11 +373,11 @@ extern u8 *D_80364458;          /* 00000.c's: the level's display data, after it
 extern u8 *D_80365330;          /* 13A70.c's: a texture of the level (func_802A0CFC 0xF81) */
 extern Gfx *D_8039CABC;         /* 52D70.c's: the level's extra model's display list ... */
 extern void *D_8039CAC0;        /* ... and its vertices (segment 6) */
-extern u8 *D_803EBBEC;          /* 62740's: the end of D_803EBDB0's records */
+extern struct ObjectTri *D_803EBBEC; /* 62740's: the end of D_803EBDB0's records */
 extern u8 *D_803F7820;          /* 77E20's: the moving sections' matrices (segment 10), two sets */
 extern u8 *D_803F7824;
-extern void *D_803F7828;        /* ... their triangles (0x28 bytes each) ... */
-extern void *D_803F782C;        /* ... to here */
+extern struct SectionTri *D_803F7828; /* ... their triangles ... */
+extern struct SectionTri *D_803F782C; /* ... to here */
 extern struct Building *D_8036B974;  /* 23C20.c's: the building the hint is about */
 
 /* 30C70.c's: the radar's outline of the target (its corners, x y z) */
@@ -378,7 +434,6 @@ typedef struct LevelStats {
     /* 0xA */ u8 coin;            /* the medal (PlayerInfo.medal) */
     /* 0xB */ u8 bdn;             /* PlayerInfo.unk92[level]: which time slot */
     /* 0xC */ u16 rt;             /* RDUs collected, out of D_8036EB90 */
-    /* 0xE */ u8 padE[2];
 } LevelStats;
 SIZE_CHECK(LevelStats, 0x10);
 
@@ -397,5 +452,69 @@ extern u8 D_8036EB98;
 extern u8 D_8036EB99;
 extern s8 D_80367BFF;
 extern u8 D_80367C00;
+
+/*
+ * Run-time tables the level loader (hd_code 5CB60) fills from the level
+ * file and other modules read: the objects to destroy (77E20) and the
+ * lights (62740, 77E20).
+ */
+/* D_80306480: the level's objects to destroy, 0x30-byte records to one
+   whose level is -1 (77E20's func_802BC714): a position, the ids
+   (func_8029D210's) of the triangles that make each up, the level it is
+   in, and its box's corners, which the radar draws (D_8036C790) */
+typedef struct TargetObj {
+    /* 0x00 */ s32 x, y, z;         /* << 5 */
+    /* 0x0C */ s8 ids[8];           /* -1 after the last */
+    /* 0x14 */ u8 size;             /* half the box's width, world units */
+    /* 0x15 */ s8 level;            /* LevelId; -1 after the last record */
+    /* 0x16 */ s16 corners[4][3];   /* (func_802A1934): (-,-), (+,-), (-,+), (+,+) in x, z */
+} TargetObj;
+SIZE_CHECK(TargetObj, 0x30);
+extern TargetObj D_80306480[];
+
+/* D_803BDFD8..D_803BDFD4: the level's lights (5CB60's func_802A2C54 from
+   LevelHeader.unk60; 62740's func_802ABD54 lights the vehicles) */
+typedef struct LevelLight {
+    /* 0x00 */ s32 x, y, z;         /* << 5 */
+    /* 0x0C */ s32 radius;          /* << 5: its reach */
+    /* 0x10 */ u8 full;             /* 1: full brightness in its reach, else fading */
+    /* 0x11 */ u8 building;         /* the Building it is on, + 1 (77E20's
+                                       func_802BF534 turns it off with it) */
+    /* 0x12 */ u8 on;
+    /* 0x13 */ u8 ntypes;           /* the VehicleTypes it lights */
+    /* 0x14 */ u8 shade;            /* its own light level (0: white) */
+    /* 0x15 */ u8 types[15];
+} LevelLight;
+SIZE_CHECK(LevelLight, 0x24);
+extern LevelLight D_803BDFD8[];
+extern LevelLight *D_803BDFD4;          /* one past the last */
+
+/* D_803BE708: the level's group sets (5CB60's func_802A1EC8 picks one of
+   the tables D_802D30D0...; hd_code's .text island 8E910), a u32 count,
+   then these: the groups of a building whose destruction counts as the
+   building's (77E20's func_802BD064).  The ROM has 0 in `building`; the
+   level loader (func_802A21AC) gives the sets to the buildings flagged
+   for one, in order, at each load of the level.  (The original keeps the
+   building's address there.) */
+typedef struct GroupSet {
+    /* 0x00 */ u32 building;        /* GROUP_SET_KEY: the Building, + 1 (0: none) */
+    /* 0x04 */ u32 n;
+    /* 0x08 */ u8 groups[16];       /* 0-based */
+} GroupSet;
+SIZE_CHECK(GroupSet, 0x18);
+/* a level's table of them (hd_code's .text island 8E910) */
+typedef struct GroupSetTable {
+    /* 0x00 */ u32 n;
+    /* 0x04 */ GroupSet sets[];
+} GroupSetTable;
+extern GroupSetTable D_802D30D0, D_802D3194, D_802D32A0, D_802D331C, D_802D33C8, D_802D3444, D_802D3538,
+    D_802D3614, D_802D36C0, D_802D3784, D_802D3890, D_802D393C, D_802D3A00, D_802D3A4C, D_802D3BA0,
+    D_802D3BD4, D_802D3CE0, D_802D3DD4, D_802D3EB0, D_802D3F74;
+
+/* 5FD50's visibility walk: a quadtree's nodes over the level's grid */
+typedef struct QuadNode {
+    /* 0x0 */ s16 x, z, w, h;     /* in cells */
+} QuadNode;
+SIZE_CHECK(QuadNode, 8);
 
 #endif

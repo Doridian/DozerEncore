@@ -28,6 +28,8 @@
 #include "functions.h"
 #include "port.h"
 #include "game/memmap.h"
+#include "game/game.h"
+#include "game/globals.h"
 
 /* where the version's .hd_front_end_data and .hd_front_end_bss are in the
    front end's area (CMake reads the sections from the N64 link) */
@@ -35,8 +37,8 @@
 #define FE_BSS (PORT_FE_BSS - PORT_FE_TEXT)
 #define FE_SIZE PORT_REGION_SIZE_D_801E7000
 
-extern u8 D_80370C50;           /* "front end loaded" */
-extern u32 *D_802FDB30, *D_802FDB34;    /* the compressed front end's ROM range */
+/* D_80370C50, "front end loaded": game/game.h; D_802FDB30 and D_802FDB34,
+   the compressed front end's ROM range: game/globals.h */
 extern void *memmove(void *, const void *, unsigned int);
 extern void *memset(void *, int, unsigned int);
 

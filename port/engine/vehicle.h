@@ -21,6 +21,8 @@
 
 #include "shared.h"
 
+/* VehicleSave, D_803EB7A0: game/vehicle.h */
+
 /* ---- VehicleState's fields ------------------------------------------------ */
 
 /* f32: the speed over the wheels' height difference (func_802A83B8): the
@@ -117,7 +119,6 @@ static inline s32 iabs(s32 v) {
 /* one byte a button (1 held), and the stick (45BB0.c) */
 extern u8 D_80370C15, D_80370C16, D_80370C17, D_80370C18, D_80370C19, D_80370C1A, D_80370C1B, D_80370C1C,
     D_80370C1D, D_80370C1E, D_80370C1F, D_80370C20, D_80370C21, D_80370C22, D_80370C23;
-extern s8 D_80370C2C, D_80370C2D;
 #define PAD_LEFT D_80370C15     /* button 0x200 (the d-pad's left, as 45BB0.c maps it) */
 #define PAD_RIGHT D_80370C16    /* button 0x100 (its right) */
 #define PAD_L D_80370C1A        /* the L trigger (0x20) */
@@ -135,21 +136,18 @@ extern s8 D_80370C2C, D_80370C2D;
 #include "game/game.h"
 #include "game/camera.h"
 
-extern u8 D_8035805C;                   /* which of the two frame buffers is this frame's (game/frame.h) */
-extern s16 D_8036444C, D_80364450;      /* the camera's distance and height for the vehicle the player is in */
 
 /* this frame's of a vehicle's two buffers (its vertices and matrices, one
    per frame buffer), and the other */
 #define FRAME_BUF(a, b) (D_8035805C != 0 ? (a) : (b))
 #define OTHER_BUF(a, b) (D_8035805C != 0 ? (b) : (a))
 
-/* a model file's part at the offset its table holds at `off`
-   (VehicleModel: 0 the collision points, 4 and 8 the parts' lists, 0xC
-   the crane's, 0x18 the matrices' table, 0x20 the bounding rectangle,
-   0x24..0x28 the triangles) */
-#define MODEL_AT(model, off) ((u8 *)(model) + *(s32 *)((u8 *)(model) + (off)))
+/* a vehicle model file's parts (game/vehicle.h's VehicleModel, VMODEL_PTR):
+   unk0[0] the collision points, unk0[1] and unk0[2] the parts' lists,
+   unk0[3] the crane's, unk18 the matrices' table (VehicleModelBlock),
+   unk20 the bounding rectangle, unk24[] the triangles */
 /* the offset of the vehicle's matrix in its buffers */
-#define MODEL_MTX_OFF(model) (*(s32 *)(MODEL_AT(model, 0x18) + 4))
+#define MODEL_MTX_OFF(model) (((VehicleModelBlock *)VMODEL_PTR(model, unk18))->mtxOffset)
 
 /* the gear table, five rows at once (lowest, highest, acceleration a
    frame) */
@@ -187,7 +185,7 @@ extern s16 D_8036444C, D_80364450;      /* the camera's distance and height for 
    D_803A7425): the vehicle's move heading turned along it at `rate` times
    the speed (func_802A71DC), into *target too, its heading turned toward
    that, and the speed brought toward 0 (func_802A6FE4) */
-static inline void turn_along_wall(VS *vs, u16 *target, f32 rate) {
+static inline void turn_along_wall(VehicleState *vs, u16 *target, f32 rate) {
     s32 turn;
 
     func_8029A914(vs);
@@ -249,7 +247,7 @@ static inline s32 pad_lever(s32 v, s32 step, s32 back) {
 /* a part's lift (0..1) a frame: B or Z lowers it by LIFT_STEP, A raises
    it, unless the speed is within `range` of the top (func_802A7CB0); else
    it goes back to the middle (0.5) by LIFT_BACK */
-static inline f32 pad_lift(VS *vs, f32 f, s32 range) {
+static inline f32 pad_lift(VehicleState *vs, f32 f, s32 range) {
     s32 near_top = func_802A7CB0(range, vs);
 
     if (!near_top && PAD_B_OR_Z != 0) {

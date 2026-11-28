@@ -21,40 +21,21 @@
 #include "game/audio.h"
 #include "buildings.h"
 
-extern Part D_803ED460[32];
-extern VS D_803ED760;
-extern s32 D_803ED814;                          /* the coordinate it walks out to */
-extern s32 D_803ED81C;                          /* the ground's height under it */
-extern s16 D_803ED820;                          /* part 1's frame, last time */
-extern u16 D_803ED822;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s8 D_803ED824;                           /* turning to D_803ED822 */
-extern u8 D_803ED825;                           /* it can get out */
-extern u8 D_803F7812;                           /* set on getting out (not by us.v10) */
-extern u8 D_803ED827;                           /* getting out (func_802AE888) */
-extern u8 D_803ED828;                           /* the side it gets out on: 0 +z, 1 -z, 2 +x, 3 -x */
-extern u8 *D_803ED82C;                          /* two 0xC80-byte buffers, one per frame */
-extern u8 *D_803ED830;
-extern s32 D_803ED3A8[4];
 
-extern u8 D_80305CB0[];                         /* its parts' collision (56040's func_8029A800) */
-extern s8 D_80305CB1[];                         /* where to get out of a vehicle: level, vehicle, side, distance, a test */
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
 
 REGS(t3, t6, t7, s0, s1, s2, s3, s4, gp -> t2, t3, s3)
-s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, s32 rate, u16 *h, VS *vs,
+s32 func_802A7834(s32 step, s16 *speed, s32 mode, u8 *flags, s16 *rows, s32 brake, s32 rate, u16 *h, VehicleState *vs,
                   s32 *step_out, s32 *rate_out);
 
 static void driver_frame(void);
 REGS()
 void func_802AEE84(void);
 REGS(gp)
-void func_802AF340(VS *vs);
+void func_802AF340(VehicleState *vs);
 REGS(gp)
-void func_802AF4BC(VS *vs);
+void func_802AF4BC(VehicleState *vs);
 REGS(gp)
-void func_802AFA64(VS *vs);
+void func_802AFA64(VehicleState *vs);
 REGS(-> s3)
 s32 func_802AFB84(void);
 REGS()
@@ -62,10 +43,10 @@ void func_802AFBA0(void);
 REGS(a3 -> a1)
 s32 func_802AEB9C(s32 test);
 REGS(a2, gp -> a3)
-s32 func_802AEC3C(s32 d, VS *vs);
+s32 func_802AEC3C(s32 d, VehicleState *vs);
 
 #define DRV D_803ED460
-#define MODEL ((u8 *)D_803ED818)
+#define MODEL D_803ED818
 #define X D_803ED808
 #define Y D_803ED80C
 #define Z D_803ED810
@@ -117,7 +98,7 @@ s32 func_802AEC3C(s32 d, VS *vs);
 
 /* part i's state: func_802A04BC's first result (and its sixth, the
    frame) */
-static s32 part_state(s32 i, Part *parts, s32 *f13) {
+static s32 part_state(s32 i, Anim *parts, s32 *f13) {
     s32 f11, f12, f14, fC, fE, t1;
     f32 f4;
     s32 r = func_802A04BC(i, parts, &f11, &f12, &f14, &fC, &fE, &t1, &f4);
@@ -140,8 +121,8 @@ static void side_step(s32 side, s32 d, s32 *x, s32 *z) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802AE370(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803ED760;
+void func_802AE370(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803ED760;
     s32 avg, k;
 
     D_803ED818 = (VehicleModel *)model;
@@ -178,7 +159,7 @@ void func_802AE370(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     func_802A0290(0, 1, DRV);
     func_8029E558(DRV, BUF1, BUF0);
     SET_GEARS(vs, -0x28, 0, 2, 0, 0x28, 2, 0x28, 0x3C, 2, 0x3C, 0x50, 2, 0x50, 0x64, 2);
-    func_8029C354(VEHICLE_DRIVER, MODEL_AT(MODEL, 4), MODEL_AT(MODEL, 8), DRIVER_SCALE);
+    func_8029C354(VEHICLE_DRIVER, VMODEL_PTR(MODEL, unk0[1]), VMODEL_PTR(MODEL, unk0[2]), DRIVER_SCALE);
     func_80258230(VEHICLE_DRIVER, 0x28, 0xF, 0xF);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -206,13 +187,13 @@ void func_802AE860(void) {
 }
 
 /* hd.c's: the player gets out of the vehicle at distance `dist` (times the
-   table's): the spots beside it on the table's side (D_80305CB1: level,
-   vehicle, side, distance, a test), every DRIVER_SPOT_STEP and then `dist`
+   table's): the spots beside it on the table's side (D_80305CB1,
+   ExitSpot), every DRIVER_SPOT_STEP and then `dist`
    itself, must all be clear (func_802AEC3C); then it faces that side and
    walks out from where the vehicle is.  Whether it could. */
 u8 func_802AE888(s32 dist) {
-    VS *vs = &D_803ED760;
-    s8 *t;
+    VehicleState *vs = &D_803ED760;
+    ExitSpot *t;
     s32 side = 0, mul = 1, d, r = 0, h;
 
 #ifndef VERSION_US_V10
@@ -220,10 +201,10 @@ u8 func_802AE888(s32 dist) {
 #endif
     if (D_803ED825 == 0)
         goto done;
-    for (t = D_80305CB1; t[0] != -1; t += 5) {
-        if (t[0] == D_802E8BDC && (u8)t[1] == D_80364456 && (t[4] == 0 || func_802AEB9C((u8)t[4]) != 0)) {
-            side = (u8)t[2];
-            mul = (u8)t[3];
+    for (t = D_80305CB1; t->level != -1; t++) {
+        if (t->level == D_802E8BDC && t->vehicle == D_80364456 && (t->test == 0 || func_802AEB9C(t->test) != 0)) {
+            side = t->side;
+            mul = t->mul;
             break;
         }
     }
@@ -266,7 +247,7 @@ done:
     return r;
 }
 
-/* the table's test for a spot (D_80305CB1's fifth byte): 1, the player's z
+/* the table's test for a spot (ExitSpot.test): 1, the player's z
    (>> 5) in 0xCCD..0xDB4; 2, its x in 0x834..0x960 and z in 0x4B0..0x5DC */
 REGS(a3 -> a1)
 s32 func_802AEB9C(s32 test) {
@@ -283,7 +264,7 @@ s32 func_802AEB9C(s32 test) {
    put there on the ground, and whether nothing is in the way (the
    original saves and loads back $v0, $v1, $a0, $a2, $t0..$t9 and $gp) */
 REGS(a2, gp -> a3)
-s32 func_802AEC3C(s32 d, VS *vs) {
+s32 func_802AEC3C(s32 d, VehicleState *vs) {
     s32 r;
 
     X = D_803643E0;
@@ -326,7 +307,7 @@ static u64 game_mode(void) {
    (func_802AF340); then, unless getting out or in those modes, what it
    hits */
 static void driver_frame(void) {
-    VS *vs = &D_803ED760;
+    VehicleState *vs = &D_803ED760;
     s32 step = 0, x, z, rate_i;
     f32 rate;
     u64 mode;
@@ -387,7 +368,7 @@ static void driver_frame(void) {
 /* Getting out: a step of DRIVER_OUT_STEP toward the side, on the ground,
    until it is past D_803ED814 (then walking, stopped); and its shadow. */
 REGS(gp)
-void func_802AF340(VS *vs) {
+void func_802AF340(VehicleState *vs) {
     s32 v, past;
 
     VS_SPEED(vs) = DRIVER_OUT_SPEED;
@@ -419,8 +400,8 @@ void func_802AF340(VS *vs) {
    1) with the speed, backwards in reverse, and a footstep's sound on their
    frames 2 and 6. */
 REGS(gp)
-void func_802AF4BC(VS *vs) {
-    Part *p = DRV;
+void func_802AF4BC(VehicleState *vs) {
+    Anim *p = DRV;
     s32 s = VS_SPEED(vs), v, f13, last, k;
 
     if (s == 0) {
@@ -486,15 +467,16 @@ void func_802AF4BC(VS *vs) {
 
 /* the driver's matrix and its vertices */
 REGS(gp)
-void func_802AFA64(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802AFA64(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
     s32 *m = (s32 *)(buf + MODEL_MTX_OFF(model));
 
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, DRIVER_SCALE, m);
-    func_8029C454(X, Y, Z, VEHICLE_DRIVER, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
+    func_8029C454(X, Y, Z, VEHICLE_DRIVER, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
 }
 
 /* the steering rate */

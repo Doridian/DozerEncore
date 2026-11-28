@@ -14,12 +14,6 @@
 
 extern Gfx D_01000010[];
 extern Gfx D_01000038[];
-extern u16 D_8020E350[];
-extern u8 D_8021A8F0;
-extern u8 D_8021A908;
-extern s16 D_8021AB2C;
-extern PlayerInfo *D_8021AB30;
-extern f32 D_802E8C84[2];
 
 /* the level screen's display list: the level's name, its medals */
 Gfx *func_801F9258(Gfx *arg0, u8 *arg1, s32 *arg2) {

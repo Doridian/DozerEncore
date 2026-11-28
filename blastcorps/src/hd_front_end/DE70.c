@@ -4,17 +4,6 @@
 #include "game/vehicle.h"
 #include "functions.h"
 
-/* A loaded asset's header: the fields are offsets from its start. */
-typedef struct {
-    /* 0x00 */ s32 unk0;
-    /* 0x04 */ s32 unk4;
-    /* 0x08 */ u8 unk8[0xC];
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ s32 unk20;
-} UnkStruct_801F4E70;
-
 extern u8 D_006E8980[];
 extern u8 D_006EA850[];
 extern u8 D_006EAB90[];
@@ -28,18 +17,18 @@ u32 D_802182C4;
 void *D_802182C8;
 void *D_802182CC;
 Mtx D_802182D0[2];
-UnkStruct_801F4E70 *D_80218350;
+VehicleModel *D_80218350;
 u8 *D_80218358[2];
 Gfx *D_80218360[4];
 Mtx D_80218370;
 Mtx D_802183B0;
 Mtx D_802183F0;
-UnkStruct_803ED460 D_80218430[32]; /* the model's parts */
+Anim D_80218430[32]; /* the model's parts */
 u32 D_80218730;
 u16 D_80218734;
 
 void func_801F4E70(u8 arg0) {
-    UnkStruct_801F4E70 *sp34;
+    VehicleModel *sp34;
     void *sp30;
 
     func_802A0700();
@@ -58,7 +47,7 @@ void func_801F4E70(u8 arg0) {
             break;
     }
     func_8028B4C4(D_802182C4, D_80358070, &D_802182C0, 0xC, 0xA, 1);
-    sp34 = (UnkStruct_801F4E70 *)D_80358070;
+    sp34 = (VehicleModel *)D_80358070;
     D_80358070 += D_802182C0;
     D_802182C8 = ASSET_PTR(sp34, sp34->unk1C);
     sp30 = ASSET_PTR(sp34, sp34->unk20);
@@ -95,7 +84,7 @@ Gfx *func_801F51C8(Frame *arg0, Gfx *arg1) {
         s32 sp4C;
         Mtx *sp48;
 
-        sp4C = ((UnkStruct_801F4E70 *)ASSET_PTR(D_80218350, D_80218350->unk18))->unk4;
+        sp4C = ((VehicleModelBlock *)ASSET_PTR(D_80218350, D_80218350->unk18))->mtxOffset;
         sp48 = (Mtx *)(D_80218358[D_8035805C] + sp4C);
         func_802021FC(D_80218430, D_80218358[D_8035805C], D_80218358[D_8035805C ^ 1]);
         D_80218730 += 3;

@@ -7,7 +7,6 @@
 #include "game/objects.h"
 #include "functions.h"
 
-extern FrameGame D_02000000;
 
 void func_80291724(s32 arg0);
 
@@ -365,7 +364,7 @@ void func_802917B0(Gfx **arg0, Frame *arg1) {
     }
     for (i = 0; i < D_8039C710; i++) {
         guTranslate(&arg1->game.unk2C0[0x21 + i], D_8039C550[i].x / 32.0f, D_8039C550[i].y / 32.0f, D_8039C550[i].z / 32.0f);
-        gSPMatrix(gfx++, &D_02000000.unk2C0[0x21 + i], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+        gSPMatrix(gfx++, &D_02000000.game.unk2C0[0x21 + i], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
         gDPLoadTextureBlock(gfx++, OS_K0_TO_PHYSICAL(D_8039C550[i].unk30), G_IM_FMT_RGBA, G_IM_SIZ_16b,
                             D_802FDC08[D_8039C550[i].type].unk282, D_802FDC08[D_8039C550[i].type].unk283, 0,
                             G_TX_MIRROR | G_TX_CLAMP, G_TX_MIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK,

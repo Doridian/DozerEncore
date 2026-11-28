@@ -12,7 +12,7 @@
  * started (the effect records, D_803F3968) and the damage counts towards
  * the level's (D_803649F0).
  *
- * The model file's sections are buildings.h's MS_; the per-frame rates
+ * The model file's sections are buildings.h's B_DL...; the per-frame rates
  * (falling, smoke, dust, shadows, the queue's delay, the push) its named
  * constants.
  */
@@ -28,83 +28,19 @@
 
 /* (the level's group sets, GroupSet: level_tables.h) */
 
-/* the models a vehicle type can't harm (D_803059F0), to a mask of 0 */
-typedef struct Immune {
-    u32 level;                  /* 0xFFFF: any */
-    u32 model;
-    u32 types;                  /* a bit per vehicle type */
-} Immune;
+/* D_803059F0: game/buildings.h's BuildingRule */
 
-extern u8 D_803F3FF8[FX_SIZE];          /* the one being made */
-extern DelayedHit D_803F7690[NDELAYED];
-extern u8 *D_803F77D4;                  /* the part numbers hit this frame (D_803F77D8...) */
-extern u8 D_803F77D8[];
-extern u8 *D_803F77E4;                  /* and last frame's (D_803F77E8...) */
-extern u8 D_803F77E8[];
-extern u8 D_803F24D0[], D_803F2ED0[];   /* (one per frame) */
-extern s32 D_803F38D0[16];              /* a matrix being made */
-extern Mtx *D_803F7658;                 /* the falling groups' shadows' matrices */
-extern Mtx *D_803F765C;                 /* the next free matrix */
-extern s32 D_803F7660;
-extern s32 D_803F7664, D_803F7668, D_803F766C;  /* where a moving building is now */
-extern s32 D_803F7670, D_803F7674, D_803F7678;
-extern s32 D_803F7684, D_803F7688;
-extern s32 D_803F77F4, D_803F77F8;      /* the frames of the last push, of the last hit */
-extern s16 D_803F77FC;                  /* the push's direction (its sign) */
-extern u16 D_803F77FE;                  /* the damage of the last hit */
-extern u8 D_803F7800, D_803F7801, D_803F7802, D_803F7803, D_803F7804, D_803F7805;
-extern u8 D_803F7806;                   /* every target building down (hd.c: func_802C1AA0) */
-extern u8 D_803F7807, D_803F7808, D_803F7809;
-extern s8 D_803F780A;
-extern u8 D_803F780B, D_803F780C, D_803F780D, D_803F780E, D_803F780F, D_803F7810, D_803F7812;
-extern Smoke D_803F0900[NSMOKE];
-extern Dust D_803EFED0[NDUST];
-extern FallShadow D_803F1BE0[NSHADOW];
 
-extern u8 D_803643D6, D_803643D7, D_803643DB, D_80364AC1;
-extern u32 D_803649E8;
-extern u64 D_803649D8;                  /* a random state */
-extern s32 D_802E8BDC;                  /* the level */
-extern s32 D_80358068;                  /* a frame count */
-extern UnkStruct_8039C800 D_8039C800[];
-extern u8 D_8039C940;
-extern u8 D_803BE738;
-extern u16 D_803EF6FC;
-extern s32 D_8036C7C8;
-extern s16 D_803C30A8[];                /* the visible cells, to -1 */
-extern s32 D_803643F8, D_80364400;      /* the camera's position */
-extern s32 D_803A740C;
-extern Immune D_803059F0[];
-extern u8 D_8036B971;
-extern u8 D_80370C2C;
-extern u8 D_8036CB2E, D_8036CB2F;
-extern u16 D_8036CB2A, D_8036CB2C;
-extern u8 D_80305E50[];
-extern u32 D_80305E10[];
-extern s16 D_80305E38[];
-extern u8 D_8030633C[];
 /* the chance tables, one variable (asm2c.py's LABEL_TYPES): their walks
    (func_802BF978, func_802BFDAC) run on from one table into the next */
-extern u8 D_80306344[0xAC];
-#define CHANCES_HIT D_80306344                  /* (D_80306344) */
-#define CHANCES_DESTROYED (D_80306344 + 0xC)    /* (D_80306350) */
-#define CHANCES_LANDED (D_80306344 + 0x90)      /* (D_803063D4) */
-#define DEBRIS_COUNTS (D_80306344 + 0x9C)       /* (D_803063E0) */
-extern u8 *D_80306270[];
-extern u8 D_8036DCD4, D_8036DCD7;
-extern Gfx D_802F46C0[12][2];          /* a smoke cloud's commands: {as the model has it, as the cloud does} */
-extern Gfx D_802F4780[6];               /* the dust's set-up */
-extern u8 D_8036EB92;
-extern u32 D_80364A40;
-extern u16 D_803649E0, D_803649E2, D_803649E4;  /* the spin a falling group starts with */
+#define CHANCES_HIT (&D_80306344.hit)          /* (D_80306344) */
+#define CHANCES_DESTROYED D_80306344.destroyed  /* (D_80306350) */
+#define CHANCES_LANDED (&D_80306344.landed)    /* (D_803063D4) */
+#define DEBRIS_COUNTS D_80306344.debris         /* (D_803063E0) */
 
 /* 56040: the object `id`'s state byte */
 REGS(t4 -> t5)
 s32 func_8029D210(s32 id);
-/* 60F60 (engine-B's) */
-REGS(t0, t1, t2, t3, t4, t5, t6, t7, s0, s1, s2, s3, s4, s5, a3 -> t0)
-s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 t7, s32 s0, s32 s1, s32 s2,
-                  s32 s3, s32 s4, s32 s5, s32 a3);
 /* 62740 (native) */
 REGS(t3, t4, t5, t6, t7, s0 -> s1+f0)
 s64 func_802ABCDC(s32 x1, s32 y1, s32 z1, s32 x2, s32 y2, s32 z2);
@@ -137,7 +73,7 @@ Gfx *func_802BE3C8(Gfx *dl, Gfx *end, AnimTex *anim, AnimTex *anim_end, Gfx *src
 REGS(v0, a3, s6 -> s5)
 uintptr_t func_802BE574(Building *b, s32 g, s32 fall);
 REGS(t8, gp)
-void func_802BE77C(s32 type, VS *vs);
+void func_802BE77C(s32 type, VehicleState *vs);
 REGS(t3, t8 -> t9)
 s32 func_802BE944(Building *b, s32 type);
 REGS()
@@ -149,23 +85,23 @@ s32 func_802BEA70(s32 group, Building *b);
 REGS(t3, v0, v1, a0, a1, t8)
 void func_802BEADC(Building *b, s32 x, s32 y, s32 z, s32 r, s32 type);
 REGS(s0, t8, t9)
-void func_802BEBB0(Piece *p, s32 type, Building *b);
+void func_802BEBB0(CollisionTri *p, s32 type, Building *b);
 REGS(t9)
 void func_802BEF9C(Building *b);
 REGS()
 void func_802BEFF4(void);
 REGS(v0, t3, t5, t9)
-void func_802BF978(u8 *model, s32 group, s32 damage, Building *b);
+void func_802BF978(Model *model, s32 group, s32 damage, Building *b);
 REGS(a0, a1 -> s4)
 s32 func_802BFB50(s32 lo, s32 hi);
 REGS(v1, t9)
-void func_802BFBF4(u8 *fx, Building *b);
+void func_802BFBF4(Effect *fx, Building *b);
 REGS(v0, a3)
 void func_802BFD1C(Building *b, s32 g);
 REGS(v0, a3)
 void func_802BFDAC(Building *b, s32 group);
 REGS(gp)
-void func_802BFEE4(VS *vs);
+void func_802BFEE4(VehicleState *vs);
 REGS(t3, t7, t8, t9, gp, fp -> t7)
 s32 func_802BFF6C(s32 group, s32 power, s32 type, Building *b, s32 strength, s32 n);
 REGS(t7, t8, gp -> t2, t7)
@@ -321,7 +257,7 @@ void func_802BC888(s32 amount, s32 group, Building *b) {
    100 the group goes) */
 static void delayed_hit_apply(DelayedHit *h) {
     Building *b;
-    Piece *q;
+    CollisionTri *q;
     s32 amount, g, d;
 
     amount = h->amount;
@@ -354,7 +290,7 @@ static void delayed_hit_apply(DelayedHit *h) {
                 func_802BF384(b);
             }
         }
-        for (q = b->unk4; q != (Piece *)b->unk8; q++) {
+        for (q = b->unk4; q != (CollisionTri *)b->unk8; q++) {
             if (q->group == g) {
                 q->active = 0;
             }
@@ -525,7 +461,7 @@ void *func_802BCE40(void) {
     outline = 0;
     if (kind != 0) {
         if (kind == 1) {
-            outline = B_SECTION((Building *)found, MS_CORNERS);
+            outline = B_CORNERS((Building *)found);
         } else {
             if (kind == 3) {
                 outline = ((TargetObj *)found)->corners;
@@ -541,13 +477,13 @@ void *func_802BCE40(void) {
 
 /* building b's group set (D_803BE708), if it has one */
 static GroupSet *group_set_of(Building *b) {
-    u8 *sets = D_803BE708;
+    GroupSetTable *sets = D_803BE708;
     GroupSet *s;
     s32 n;
 
     if (sets == NULL)
         return NULL;
-    for (n = *(u32 *)sets, s = (GroupSet *)(sets + 4); n != 0; n--, s++) {
+    for (n = sets->n, s = sets->sets; n != 0; n--, s++) {
         if (s->building == GROUP_SET_KEY(b))
             return s;
     }
@@ -620,8 +556,6 @@ static inline Gfx *copy_cmds(Gfx *d, const Gfx *src, s32 n) {
         (d) = copy_cmds((d), (src), ncmd_);                                 \
     } while (0)
 
-/* the display list at offset `off` of a model file */
-#define M_DL(model, off) ((Gfx *)((u8 *)(model) + (off)))
 
 /* One look of building b's group gi (0-based): a falling group gets its
    matrix (func_802BE574) pushed around its lists and comes down a frame,
@@ -631,7 +565,7 @@ static inline Gfx *copy_cmds(Gfx *d, const Gfx *src, s32 n) {
    func_802BE3C8). */
 static void draw_look(Building *b, s32 gi, GroupDls *dls, AnimTex *anim, AnimTex *anim_end, Gfx **d0p, Gfx **d1p,
                       s32 *fell) {
-    u8 *model = B_MODEL(b);
+    Model *model = B_MODEL(b);
     Gfx *d0 = *d0p, *d1 = *d1p, *src, *src_end;
     uintptr_t mtx = 0;
     s32 falling, t, fall;
@@ -642,7 +576,7 @@ static void draw_look(Building *b, s32 gi, GroupDls *dls, AnimTex *anim, AnimTex
         B_FALL_T(b)[gi] = t;
         fall = (s32)((u32)t * (u32)t * (u32)-FALL_ACCEL);
         *fell = 1;
-        if (!(-(s32)((u32)((u16 *)B_SECTION(b, MS_FALLS))[gi] << 16) < fall)) {
+        if (!(-(s32)((u32)(u16)B_FALLS(b)[gi] << 16) < fall)) {
             /* it has landed */
             B_FALLING(b)[gi] = 0;
             func_802BFD1C(b, gi);
@@ -711,13 +645,14 @@ static void visible_cells_clear(void) {
    last.
 
    A building's lists: its model's head, then its groups' looks
-   (MS_GROUP_DLS) each unless a condition hides it; if the first is shown,
+   (B_GROUP_DLS) each unless a condition hides it; if the first is shown,
    only it (the building whole).  Every building, drawn or not, ends both
    its lists (and, moving, pops a matrix from g0 and g1) as the original
    does. */
 void func_802BD1F8(Gfx *g0, Gfx *g1, Gfx *d0, Gfx *d1, Mtx *arg4, Mtx *arg5, Gfx *g6, Gfx *g7) {
     Building *b, *end;
-    u8 *model, *r, *next, *grp_end;
+    Model *model;
+    u8 *r, *next, *grp_end;
     AnimTex *anim, *anim_end;
     Gfx *src, *src_end;
     Mtx *m;
@@ -766,16 +701,16 @@ void func_802BD1F8(Gfx *g0, Gfx *g1, Gfx *d0, Gfx *d1, Mtx *arg4, Mtx *arg5, Gfx
             func_802BD99C(b, D_803F7664 - ox, D_803F7668 - oy, D_803F766C - oz);
         }
         model = B_MODEL(b);
-        anim = (AnimTex *)B_SECTION(b, MS_ANIMS);
-        anim_end = (AnimTex *)B_SECTION(b, MS_CENTRES);
+        anim = B_ANIMS(b);
+        anim_end = (AnimTex *)B_CENTRES(b);
         func_802BDDB4(b, anim, anim_end);
         g0 = dl_put(g0, DL_SEGMENT(9), DL_ADDR(M_TEXTURES(model)));     /* the model's textures */
         g1 = dl_put(g1, DL_SEGMENT(9), DL_ADDR(M_TEXTURES(model)));
         g0 = dl_put(g0, DL_CALL, DL_ADDR(d0));                          /* its lists, made below */
         g1 = dl_put(g1, DL_CALL, DL_ADDR(d1));
         /* the head, in both */
-        src = (Gfx *)B_SECTION(b, MS_DL);
-        src_end = (Gfx *)B_SECTION(b, MS_DL_END);
+        src = B_DL(b);
+        src_end = B_DL_END(b);
         n = src_end - src;
         copy_cmds(d0, src, n);
         copy_cmds(d1, src, n);
@@ -783,8 +718,8 @@ void func_802BD1F8(Gfx *g0, Gfx *g1, Gfx *d0, Gfx *d1, Mtx *arg4, Mtx *arg5, Gfx
         d1 += n;
         /* the groups' looks */
         first = 1;
-        grp_end = B_SECTION(b, MS_FALLS);
-        for (r = B_SECTION(b, MS_GROUP_DLS); r != grp_end; r = next) {
+        grp_end = (u8 *)B_FALLS(b);
+        for (r = B_GROUP_DLS(b); r != grp_end; r = next) {
             gi = GDL_GROUP(r) - 1;
             n = GDL_N(r);
             next = GDL_NEXT(r);
@@ -831,10 +766,10 @@ void func_802BD1F8(Gfx *g0, Gfx *g1, Gfx *d0, Gfx *d1, Mtx *arg4, Mtx *arg5, Gfx
    switched off */
 REGS(v0, a3)
 void func_802BD85C(Building *b, s32 g) {
-    Piece *p;
+    CollisionTri *p;
 
     g++;
-    for (p = b->unk4; p != (Piece *)b->unk8; p++) {
+    for (p = b->unk4; p != (CollisionTri *)b->unk8; p++) {
         if (p->group != g)
             continue;
         if (p->group2 == 0)
@@ -860,7 +795,7 @@ s32 func_802BD8C8(void) {
 
 /* the axis piece p is flattest along, from its normal's sizes: z if |nz|
    is the largest, then y, else x */
-static void piece_axis(Piece *p, s64 ax, s64 ay, s64 az) {
+static void piece_axis(CollisionTri *p, s64 ax, s64 ay, s64 az) {
     if (!(az < ax)) {
         if (!(az < ay)) {
             p->axis = 0;
@@ -882,48 +817,48 @@ static void piece_axis(Piece *p, s64 ax, s64 ay, s64 az) {
    the chopper carries with it too.) */
 REGS(v0, a2, a3, t0)
 void func_802BD99C(Building *b, s32 dx, s32 dy, s32 dz) {
-    u8 *s, *e;
+    s16 *h, (*corner)[3];
+    ModelShadow *shadow;
+    GroundTri *t;
+    GroupCentre *c;
+    Effect *f;
     s32 sx = dx >> 5, sy = dy >> 5, sz = dz >> 5;
     s32 wx = dx << 11, wy = dy << 11, wz = dz << 11;
     s32 qx = dx >> 2, qy = dy >> 2, qz = dz >> 2;
     s32 n, k;
-    Piece *p;
+    CollisionTri *p;
 
-    for (s = B_SECTION(b, MS_HEIGHTS), e = B_SECTION(b, MS_SUPPORTS); s != e; s += 2) {
-        *(s16 *)s += sy;
+    for (h = B_HEIGHTS(b); h != (s16 *)B_SUPPORTS(b); h++) {
+        *h += sy;
     }
-    s = B_SECTION(b, MS_SHADOW);
-    ((s16 *)s)[0] += sx;
-    ((s16 *)s)[1] += sz;
-    ((s16 *)s)[2] += sx;
-    ((s16 *)s)[3] += sz;
-    for (s = B_SECTION(b, MS_TRIS), e = B_SECTION(b, MS_ANIMS); s != e; s += 0x14) {
-        for (k = 0; k < 9; k += 3) {
-            ((s16 *)s)[k] += sx;
-            ((s16 *)s)[k + 1] += sy;
-            ((s16 *)s)[k + 2] += sz;
+    shadow = B_SHADOW(b);
+    shadow->x0 += sx;
+    shadow->z0 += sz;
+    shadow->x1 += sx;
+    shadow->z1 += sz;
+    for (t = B_TRIS(b); t != (GroundTri *)B_ANIMS(b); t++) {
+        for (k = 0; k < 3; k++) {
+            t->v[k][0] += sx;
+            t->v[k][1] += sy;
+            t->v[k][2] += sz;
         }
     }
-    s = B_SECTION(b, MS_CORNERS);
-    for (n = 4; n != 0; n--, s += 6) {
-        ((s16 *)s)[0] += sx;
-        ((s16 *)s)[1] += sy;
-        ((s16 *)s)[2] += sz;
+    corner = B_CORNERS(b);
+    for (n = 4; n != 0; n--, corner++) {
+        (*corner)[0] += sx;
+        (*corner)[1] += sy;
+        (*corner)[2] += sz;
     }
-    for (s = B_SECTION(b, MS_FX_HIT), e = B_SECTION(b, MS_FX_LAND); s != e; s += FX_SIZE) {
-        FX_W(s, FX_X) += wx, FX_W(s, FX_Y) += wy, FX_W(s, FX_Z) += wz;
-        FX_W(s, FX_UNK28) += wy;
+    for (f = B_FX_HIT(b); f != (Effect *)B_GROUP_DLS(b); f++) {   /* both sections */
+        f->x += wx, f->y += wy, f->z += wz;
+        f->unk28 += wy;
     }
-    for (s = B_SECTION(b, MS_FX_LAND), e = B_SECTION(b, MS_GROUP_DLS); s != e; s += FX_SIZE) {
-        FX_W(s, FX_X) += wx, FX_W(s, FX_Y) += wy, FX_W(s, FX_Z) += wz;
-        FX_W(s, FX_UNK28) += wy;
+    for (c = B_CENTRES(b); c != (GroupCentre *)B_FX_HIT(b); c++) {
+        c->pos[0] += sx;
+        c->pos[1] += sy;
+        c->pos[2] += sz;
     }
-    for (s = B_SECTION(b, MS_CENTRES), e = B_SECTION(b, MS_FX_HIT); s != e; s += 8) {
-        ((s16 *)s)[0] += sx;
-        ((s16 *)s)[1] += sy;
-        ((s16 *)s)[2] += sz;
-    }
-    for (p = b->unk4; p != (Piece *)b->unk8; p++) {
+    for (p = b->unk4; p != (CollisionTri *)b->unk8; p++) {
         s32 x1, y1, z1, x2, y2, z2, x3, y3, z3;
         s32 ey, ez3, ez2, ey3, ex3, ex2;
         s64 nx, ny, nz, ax, ay, az;
@@ -1151,12 +1086,12 @@ Gfx *func_802BE3C8(Gfx *dl, Gfx *end, AnimTex *anim, AnimTex *anim_end, Gfx *src
    physical address. */
 REGS(v0, a3, s6 -> s5)
 uintptr_t func_802BE574(Building *b, s32 g, s32 fall) {
-    s32 *m = (s32 *)FALL_MTX;
+    s32 *m = &FALL_MTX->m[0][0];
     u32 t = B_FALL_T(b)[g];
     s32 ax, ay, az, cx, cy, cz;
-    u16 *c;
+    s16 *c;
 
-    FALL_MTX = (u8 *)m + 0x40;
+    FALL_MTX++;
     ax = (s32)(t * (u32)B_SPIN_X(b)[g]);
     if (ax < 0) {
         ax += 0xFFF;
@@ -1169,7 +1104,7 @@ uintptr_t func_802BE574(Building *b, s32 g, s32 fall) {
     if (az < 0) {
         az += 0xFFF;
     }
-    c = (u16 *)(B_SECTION(b, MS_CENTRES) + g * 8);
+    c = B_CENTRES(b)[g].pos;
     cx = c[0] << 16;
     cy = c[1] << 16;
     cz = c[2] << 16;
@@ -1198,7 +1133,7 @@ uintptr_t func_802BE574(Building *b, s32 g, s32 fall) {
    D_803A7300), each piece hit doing damage (func_802BEBB0); what happened
    into vs->unk9C..9E. */
 REGS(t8, gp)
-void func_802BE77C(s32 type, VS *vs) {
+void func_802BE77C(s32 type, VehicleState *vs) {
     Solid *s = D_803A7300;
     Building *b;
     s32 hit, t;
@@ -1243,16 +1178,16 @@ void func_802BE77C(s32 type, VS *vs) {
    for this level (or any) with the type's bit (D_803059F0) */
 REGS(t3, t8 -> t9)
 s32 func_802BE944(Building *b, s32 type) {
-    Immune *p;
+    BuildingRule *p;
     s32 model = B_ID(b), r = 0;
 
     if (model != MODEL_GOAL) {
         for (p = D_803059F0; p->types != 0; p++) {
-            if (p->level != 0xFFFF) {
-                if (p->level != (u32)D_802E8BDC)
+            if (p->level != ALL_LEVELS) {
+                if (p->level != D_802E8BDC)
                     continue;
             }
-            if (p->model != (u32)model) {
+            if (p->kind != model) {
                 continue;
             }
             if ((p->types & (1u << (type & 31))) == 0)
@@ -1301,13 +1236,13 @@ s32 func_802BEA70(s32 group, Building *b) {
    func_802BEBB0 */
 REGS(t3, v0, v1, a0, a1, t8)
 void func_802BEADC(Building *b, s32 x, s32 y, s32 z, s32 r, s32 type) {
-    Piece *p;
+    CollisionTri *p;
 
     x >>= 2;
     y >>= 2;
     z >>= 2;
     r >>= 2;
-    for (p = b->unk4; p != (Piece *)b->unk8; p++) {
+    for (p = b->unk4; p != (CollisionTri *)b->unk8; p++) {
         if (p->active == 0)
             continue;
         if (piece_touched(p, x, y, z, r)) {
@@ -1359,11 +1294,11 @@ static s32 hit_damages(s32 type, s32 n) {
    and what follows: the screen shaken, the camera turned, the goal's
    flag, the group destroyed at 100. */
 REGS(s0, t8, t9)
-void func_802BEBB0(Piece *p, s32 type, Building *b) {
+void func_802BEBB0(CollisionTri *p, s32 type, Building *b) {
     KindPart *k;
     s32 n = 0, g, d, dmg, seen;
     s8 *c;
-    Piece *q;
+    CollisionTri *q;
 
     /* the type's parts (numbered n from 1): the first that touches p */
     for (k = D_803A6B30;; k++) {
@@ -1427,7 +1362,7 @@ void func_802BEBB0(Piece *p, s32 type, Building *b) {
             func_802BF384(b);
             D_802E8BE4 = SHAKE_DOWN_FRAMES;
             D_802E8BE8 = SHAKE_DOWN;
-            for (q = b->unk4; q != (Piece *)b->unk8; q++) {
+            for (q = b->unk4; q != (CollisionTri *)b->unk8; q++) {
                 if (q->group == g) {
                     q->active = 0;
                 }
@@ -1530,23 +1465,23 @@ reset:
     D_803F780C = 0;
 }
 
-/* the triangles (MS_TRIS) of group `group` (1-based) marked gone */
+/* the triangles (B_TRIS) of group `group` (1-based) marked gone */
 REGS(t3, t9)
 void func_802BF1F0(s32 group, Building *b) {
-    u8 *t, *end = B_SECTION(b, MS_ANIMS);
+    GroundTri *t, *end = (GroundTri *)B_ANIMS(b);
 
-    for (t = B_SECTION(b, MS_TRIS); t != end; t += 0x14) {
-        if (t[0x12] == group) {
-            t[0x13] = 1;
+    for (t = B_TRIS(b); t != end; t++) {
+        if (t->tag == group) {
+            t->flag = 1;
         }
     }
 }
 
-/* a piece that pushes the camera (Piece.pushes): the camera kept within a
+/* a piece that pushes the camera (CollisionTri.pushes): the camera kept within a
    quarter turn of its side facing the player, unless the piece only works
    from one side (unk55, unk56) */
 REGS(s0)
-void func_802BF264(Piece *p) {
+void func_802BF264(CollisionTri *p) {
     s64 d;
     s32 h = p->heading, a, c;
 
@@ -1627,7 +1562,7 @@ void func_802BF534(Building *b) {
     v = M_VALUE(B_MODEL(b));
     D_80364A40 = v;
     D_803649F0 += v;
-    idx = (u32)((u8 *)b - (u8 *)D_803F4030) / sizeof(Building);
+    idx = b - D_803F4030;
     idx++;
     for (l = D_803BDFD8; l != D_803BDFD4; l++) {
         if (l->building == idx) {
@@ -1636,7 +1571,7 @@ void func_802BF534(Building *b) {
     }
 }
 
-/* The groups that rest on others (MS_SUPPORTS): one, still standing,
+/* The groups that rest on others (B_SUPPORTS): one, still standing,
    whose remaining support (the weights of the groups under it that are
    neither destroyed nor falling) is under its strength starts falling
    (B_FALLING; its spin from D_803649E0..E4), its triangles go
@@ -1646,12 +1581,12 @@ REGS(t9)
 void func_802BF668(Building *b) {
     u8 *r, *end, *s;
     s32 again, g, n, sum, q;
-    Piece *p;
+    CollisionTri *p;
 
     do {
         again = 0;
-        end = B_SECTION(b, MS_END);
-        for (r = B_SECTION(b, MS_SUPPORTS); r != end;) {
+        end = B_END(b);
+        for (r = B_SUPPORTS(b); r != end;) {
             g = r[0] - 1;
             if (B_FALLING(b)[g] != 0 || (B_DAMAGE(b)[g] == 100)) {
                 r = SUP_NEXT(r);
@@ -1681,7 +1616,7 @@ void func_802BF668(Building *b) {
                 B_SPIN_Y(b)[g] = D_803649E2;
                 B_SPIN_Z(b)[g] = D_803649E4;
                 g++;
-                for (p = b->unk4; p != (Piece *)b->unk8; p++) {
+                for (p = b->unk4; p != (CollisionTri *)b->unk8; p++) {
                     if (p->group == g) {
                         p->active = 0;
                     }
@@ -1702,10 +1637,10 @@ void func_802BF668(Building *b) {
 /* a model's effect record for the group hit (func_802BF898's): one marked
    0xFF fires on every hit of FX_STRONG_HIT or more, another once the
    group's damage reaches its own (and is done) */
-static void fx_fire(u8 *fx, s32 damage, Building *b) {
+static void fx_fire(Effect *fx, s32 damage, Building *b) {
     s32 t;
 
-    t = FX_B(fx, FX_LIMIT);
+    t = fx->limit;
     if (t == 0xFF) {
         if (D_803F77FE >= FX_STRONG_HIT) {
             func_802C04F0(fx);
@@ -1715,35 +1650,30 @@ static void fx_fire(u8 *fx, s32 damage, Building *b) {
     if (damage >= t) {
         func_802BFBF4(fx, b);
         func_802C04F0(fx);
-        FX_SET_B(fx, FX_DONE, 1);
+        fx->done = 1;
     }
 }
 
 /* The effects of a hit on group `group` (now at `damage`): with a model
    that has debris of its own (M_DEBRIS) func_802BF978's; else its effect
-   records (MS_FX_HIT) for the group fire once its damage reaches theirs,
+   records (B_FX_HIT) for the group fire once its damage reaches theirs,
    those marked 0xFF on every strong enough hit (FX_STRONG_HIT). */
 REGS(t3, t5, t9)
 void func_802BF898(s32 group, s32 damage, Building *b) {
-    u8 *model = B_MODEL(b), *fx, *end;
+    Model *model = B_MODEL(b);
+    Effect *fx, *end;
 
     if (M_DEBRIS(model) != 0) {
         func_802BF978(model, group, damage, b);
         return;
     }
-    end = B_SECTION(b, MS_FX_LAND);
-    for (fx = B_SECTION(b, MS_FX_HIT); fx != end; fx += FX_SIZE) {
-        if (FX_B(fx, FX_DONE) == 0 && (FX_B(fx, FX_GROUP) == group))
+    end = B_FX_LAND(b);
+    for (fx = B_FX_HIT(b); fx != end; fx++) {
+        if (fx->done == 0 && (fx->group == group))
             fx_fire(fx, damage, b);
     }
 }
 
-/* the chance tables' records (D_80306344, D_80306350, D_803063D4): kept
-   big-endian, 0xC bytes, to a chance over 100 */
-#define CHANCE(t) BE16U(t)
-#define CHANCE_KIND(t) BE16U((t) + 2)
-#define CHANCE_LO(t) BE32U((t) + 4)
-#define CHANCE_HI(t) BE32U((t) + 8)
 
 /* the record a roll of 0..100 picks from chance table t: the first whose
    chance is over the roll, the last (chance 100) for anything left.  (The
@@ -1751,9 +1681,9 @@ void func_802BF898(s32 group, s32 damage, Building *b) {
    table's last record, on through the next tables and into the counts
    after them, D_803063E0, where it takes a kind of 0x5502 and a speed
    range from the bytes after the table.) */
-static u8 *chance_pick(u8 *t, s32 roll) {
-    while (!(roll < CHANCE(t)) && CHANCE(t) < 100)
-        t += 0xC;
+static Chance *chance_pick(Chance *t, s32 roll) {
+    while (!(roll < t->chance) && t->chance < 100)
+        t++;
     return t;
 }
 
@@ -1764,18 +1694,20 @@ static u8 *chance_pick(u8 *t, s32 roll) {
    (doubled with D_803EF6FF), all but the first FX_DEBRIS_DELAY frames
    later; and the last one's sound. */
 REGS(v0, t3, t5, t9)
-void func_802BF978(u8 *model, s32 group, s32 damage, Building *b) {
-    s16 *c = (s16 *)(B_SECTION(b, MS_CENTRES) + (group - 1) * 8);
+void func_802BF978(Model *model, s32 group, s32 damage, Building *b) {
+    s16 *c = B_CENTRES(b)[group - 1].pos;
     /* (the counts are 1 to 3, and a weak hit returns before the first
        record, so the sound's record is always the last one made) */
-    u8 *t, *fx = NULL;
+    u8 (*d)[2];
+    Chance *t;
+    Effect *fx = NULL;
     s32 x = c[0] << 16, y = c[1] << 16, z = c[2] << 16;
     s32 roll, n, k, sp;
 
     roll = func_802BFB50(0, 100);
-    for (t = DEBRIS_COUNTS; t[0] < roll; t += 2) {
+    for (d = DEBRIS_COUNTS; (*d)[0] < roll; d++) {
     }
-    n = t[1];
+    n = (*d)[1];
     for (k = 0; k != n; k++) {
         if (damage >= 100) {
             t = CHANCES_DESTROYED;
@@ -1786,33 +1718,33 @@ void func_802BF978(u8 *model, s32 group, s32 damage, Building *b) {
         }
         roll = func_802BFB50(0, 100);
         t = chance_pick(t, roll);
-        fx = D_803F3FF8;
-        FX_W(fx, FX_X) = x;
-        FX_W(fx, FX_Y) = y;
-        FX_W(fx, FX_Z) = z;
-        roll = func_802BFB50(CHANCE_LO(t), CHANCE_HI(t));
+        fx = &D_803F3FF8;
+        fx->x = x;
+        fx->y = y;
+        fx->z = z;
+        roll = func_802BFB50(t->lo, t->hi);
         sp = (s32)((u32)M_DEBRIS(model) * (u32)roll);
         if (D_803EF6FF != 0) {
             sp <<= 1;
         }
-        FX_W(fx, FX_SPEED) = sp;
-        FX_W(fx, FX_VEL) = 0;
-        FX_W(fx, FX_VEL + 4) = 0;
-        FX_W(fx, FX_VEL + 8) = 0;
-        FX_W(fx, FX_UNK14) = 0;
-        FX_W(fx, FX_UNK14 + 4) = 0;
-        FX_W(fx, FX_UNK14 + 8) = 0;
-        FX_W(fx, FX_UNK28) = FX_UNK28_INIT;
+        fx->speed = sp;
+        fx->vel[0] = 0;
+        fx->vel[1] = 0;
+        fx->vel[2] = 0;
+        fx->unk1C[0] = 0;
+        fx->unk1C[1] = 0;
+        fx->unk1C[2] = 0;
+        fx->unk28 = FX_UNK28_INIT;
         if (k != 0) {
-            FX_SET_H(fx, FX_DELAY, FX_DEBRIS_DELAY);
+            fx->delay = FX_DEBRIS_DELAY;
         } else {
-            FX_SET_H(fx, FX_DELAY, 0);
+            fx->delay = 0;
         }
-        FX_SET_B(fx, FX_RADIUS, 0);
-        FX_SET_B(fx, FX_AMOUNT, 0);
-        FX_SET_B(fx, FX_DONE, 0);
-        FX_SET_B(fx, FX_UNK35, 0);
-        FX_SET_B(fx, FX_KIND, CHANCE_KIND(t));
+        fx->radius &= 0xFF;
+        fx->amount = 0;
+        fx->done = 0;
+        fx->unk35 = 0;
+        fx->kind = t->kind;
         func_802C04F0(fx);
     }
     func_802BFBF4(fx, b);
@@ -1830,38 +1762,38 @@ s32 func_802BFB50(s32 lo, s32 hi) {
 /* effect fx's sound, for the kinds D_8030633C lists (not on models of
    strength 1): one of four, at its place */
 REGS(v1, t9)
-void func_802BFBF4(u8 *fx, Building *b) {
+void func_802BFBF4(Effect *fx, Building *b) {
     s8 *k;
     s32 kind;
 
     if (M_STRENGTH(B_MODEL(b)) == 1)
         return;
-    kind = FX_B(fx, FX_KIND);
-    for (k = (s8 *)D_8030633C;;) {
+    kind = fx->kind;
+    for (k = D_8030633C;;) {
         if (*k == -1)
             return;
         if (*k++ == kind)
             break;
     }
-    func_80288284(((u32)D_803649D8 >> 8) % 4, (u32)FX_W(fx, FX_X) >> 11, (u32)FX_W(fx, FX_Y) >> 11,
-                  (u32)FX_W(fx, FX_Z) >> 11, b->y);
+    func_80288284(((u32)D_803649D8 >> 8) % 4, (u32)fx->x >> 11, (u32)fx->y >> 11,
+                  (u32)fx->z >> 11, b->y);
 }
 
 /* a group of building b (g, from 0) landed: its effect records for it
-   (MS_FX_LAND) fire, or with a model that has debris of its own,
+   (B_FX_LAND) fire, or with a model that has debris of its own,
    func_802BFDAC's */
 REGS(v0, a3)
 void func_802BFD1C(Building *b, s32 g) {
-    u8 *fx, *end;
+    Effect *fx, *end;
 
     g++;
     if (M_DEBRIS(B_MODEL(b)) != 0) {
         func_802BFDAC(b, g);
         return;
     }
-    end = B_SECTION(b, MS_GROUP_DLS);
-    for (fx = B_SECTION(b, MS_FX_LAND); fx != end; fx += FX_SIZE) {
-        if (FX_B(fx, FX_GROUP) == g) {
+    end = (Effect *)B_GROUP_DLS(b);  /* the section after */
+    for (fx = B_FX_LAND(b); fx != end; fx++) {
+        if (fx->group == g) {
             func_802C04F0(fx);
         }
     }
@@ -1871,38 +1803,40 @@ void func_802BFD1C(Building *b, s32 g) {
    D_803063D4's chances */
 REGS(v0, a3)
 void func_802BFDAC(Building *b, s32 group) {
-    u8 *model = B_MODEL(b), *t, *fx;
-    s16 *c = (s16 *)(B_SECTION(b, MS_CENTRES) + (group - 1) * 8);
+    Model *model = B_MODEL(b);
+    Chance *t;
+    Effect *fx;
+    s16 *c = B_CENTRES(b)[group - 1].pos;
     s32 x = c[0], y = b->y, z = c[2], roll;
 
     roll = func_802BFB50(0, 100);
     t = chance_pick(CHANCES_LANDED, roll);
-    fx = D_803F3FF8;
-    FX_W(fx, FX_X) = x << 16;
-    FX_W(fx, FX_Y) = y << 11;
-    FX_W(fx, FX_Z) = z << 16;
-    roll = func_802BFB50(CHANCE_LO(t), CHANCE_HI(t));
-    FX_W(fx, FX_VEL) = 0;
-    FX_W(fx, FX_VEL + 4) = 0;
-    FX_W(fx, FX_VEL + 8) = 0;
-    FX_W(fx, FX_UNK14) = 0;
-    FX_W(fx, FX_UNK14 + 4) = 0;
-    FX_W(fx, FX_UNK14 + 8) = 0;
-    FX_SET_H(fx, FX_DELAY, 0);
-    FX_SET_B(fx, FX_RADIUS, 0);
-    FX_SET_B(fx, FX_AMOUNT, 0);
-    FX_W(fx, FX_SPEED) = (s32)((u32)M_DEBRIS(model) * (u32)roll);
-    FX_W(fx, FX_UNK28) = FX_UNK28_INIT;
-    FX_SET_B(fx, FX_DONE, 0);
-    FX_SET_B(fx, FX_UNK35, 0);
-    FX_SET_B(fx, FX_KIND, CHANCE_KIND(t));
+    fx = &D_803F3FF8;
+    fx->x = x << 16;
+    fx->y = y << 11;
+    fx->z = z << 16;
+    roll = func_802BFB50(t->lo, t->hi);
+    fx->vel[0] = 0;
+    fx->vel[1] = 0;
+    fx->vel[2] = 0;
+    fx->unk1C[0] = 0;
+    fx->unk1C[1] = 0;
+    fx->unk1C[2] = 0;
+    fx->delay = 0;
+    fx->radius &= 0xFF;
+    fx->amount = 0;
+    fx->speed = (s32)((u32)M_DEBRIS(model) * (u32)roll);
+    fx->unk28 = FX_UNK28_INIT;
+    fx->done = 0;
+    fx->unk35 = 0;
+    fx->kind = t->kind;
     func_802C04F0(fx);
 }
 
 /* D_803F7800: whether the vehicle (vs) is dashing or so (D_803F7801 2, or
    one of its three flags at 0x96 is 1; never with D_803F7801 1) */
 REGS(gp)
-void func_802BFEE4(VS *vs) {
+void func_802BFEE4(VehicleState *vs) {
     s32 m = D_803F7801, dash;
 
     if (m == 1) {
@@ -2047,13 +1981,13 @@ out:
     return d;
 }
 
-/* whether the push (D_803F780C), this level's rules (D_80305E10: level,
-   types; on consecutive hits, D_803A740C) or the types 1, 10 and 16 at
+/* whether the push (D_803F780C), this level's rules (D_80305E10, HitRule;
+   on consecutive hits, D_803A740C) or the types 1, 10 and 16 at
    strength 1 make the hit 100 (*power_out 100); else *power_out stays
    `power` */
 REGS(t7, t8, gp -> t2, t7)
 s32 func_802C0284(s32 power, s32 type, s32 strength, s32 *power_out) {
-    u32 *p;
+    HitRule *p;
     s32 r = 0;
 
     if (D_803F780C != 0) {
@@ -2062,10 +1996,10 @@ s32 func_802C0284(s32 power, s32 type, s32 strength, s32 *power_out) {
         return 1;
     }
     if (D_803A740C + 1 == D_80358068) {
-        for (p = D_80305E10; p[1] != 0; p += 2) {
-            if ((p[1] & (1u << (type & 31))) == 0)
+        for (p = D_80305E10; p->types != 0; p++) {
+            if ((p->types & (1u << (type & 31))) == 0)
                 continue;
-            if (p[0] != (u32)D_802E8BDC)
+            if (p->level != (u32)D_802E8BDC)
                 continue;
             r = 1;
             power = 100;
@@ -2095,14 +2029,14 @@ s32 func_802C0284(s32 power, s32 type, s32 strength, s32 *power_out) {
 }
 
 /* whether group `group` (1-based) of building b can be hit from below:
-   every group it rests on (MS_SUPPORTS) that lists it is destroyed, and
-   its height (MS_HEIGHTS) is under the player's + 0x578 */
+   every group it rests on (B_SUPPORTS) that lists it is destroyed, and
+   its height (B_HEIGHTS) is under the player's + 0x578 */
 REGS(v0, t9 -> t3)
 s32 func_802C038C(s32 group, Building *b) {
-    u8 *r, *end = B_SECTION(b, MS_END), *s;
+    u8 *r, *end = B_END(b), *s;
     s32 k;
 
-    for (r = B_SECTION(b, MS_SUPPORTS); r != end; r = SUP_NEXT(r)) {
+    for (r = B_SUPPORTS(b); r != end; r = SUP_NEXT(r)) {
         for (k = r[2], s = r + 3; k != 0; k--, s += 2) {
             if (s[0] == group) {
                 if (B_DAMAGE(b)[r[0] - 1] == 100)
@@ -2111,7 +2045,7 @@ s32 func_802C038C(s32 group, Building *b) {
             }
         }
     }
-    if (D_803A73F4 + 0x578 < ((s16 *)B_SECTION(b, MS_HEIGHTS))[group - 1] << 5) {
+    if (D_803A73F4 + 0x578 < B_HEIGHTS(b)[group - 1] << 5) {
         return 0;
     }
     return 1;
@@ -2125,19 +2059,18 @@ void func_802C049C(void) {
     s32 i;
 
     for (i = 0; i < NFX; i++) {
-        FX_SET_B(FX_RECORDS[i], FX_DONE, 1);
+        FX_RECORDS[i].done = 1;
     }
 }
 
 /* effect record `src` copied into the first free one (none if none) */
 REGS(v1)
-void func_802C04F0(u8 *src) {
+void func_802C04F0(Effect *src) {
     s32 i;
 
     for (i = 0; i < NFX; i++) {
-        if (FX_B(FX_RECORDS[i], FX_DONE) != 0) {
-            /* (fourteen words: the copy's loop) */
-            __builtin_memcpy(FX_RECORDS[i], src, FX_SIZE);
+        if (FX_RECORDS[i].done != 0) {
+            FX_RECORDS[i] = *src;
             break;
         }
     }
@@ -2148,25 +2081,26 @@ void func_802C04F0(u8 *src) {
    at random, the "big" ones with a3 1), with its sound unless the game
    is ending; one with a radius does damage around (func_802C18D4). */
 void func_802C0574(void) {
-    u8 *fx, *kinds;
+    Effect *fx;
+    u8 *kinds;
     s32 i, t, k, big, started;
 
     for (i = 0; i < NFX; i++) {
-        fx = FX_RECORDS[i];
-        if (FX_B(fx, FX_DONE) != 0)
+        fx = &FX_RECORDS[i];
+        if (fx->done != 0)
             continue;
-        t = FX_H(fx, FX_DELAY);
+        t = fx->delay;
         if (t != 0) {
-            FX_SET_H(fx, FX_DELAY, t - 1);
+            fx->delay = t - 1;
             continue;
         }
-        kinds = D_80306270[FX_B(fx, FX_KIND)];
+        kinds = D_80306270[fx->kind];
         k = kinds[1 + engine_remu((u32)D_803649D8 >> 4, kinds[0])];
         if (kinds[0] == 0) {
             engine_break(N64_PC(0x802C0638), 7);
         }
         big = 1;
-        if (FX_B(fx, FX_KIND) != FX_KIND_SPARK) {
+        if (fx->kind != FX_KIND_SPARK) {
             if (D_803F7810 == 0) {
                 if (D_8036DCD4 == 0)
                     big = 0;
@@ -2176,21 +2110,21 @@ void func_802C0574(void) {
                 }
             }
         }
-        started = func_802A6274(D_802C3FFC[k], FX_W(fx, FX_SPEED), 0, FX_W(fx, FX_X), FX_W(fx, FX_Y),
-                                FX_W(fx, FX_Z), FX_W(fx, FX_VEL), FX_W(fx, FX_VEL + 4), FX_W(fx, FX_VEL + 8),
-                                FX_W(fx, FX_UNK14), FX_W(fx, FX_UNK14 + 4), FX_W(fx, FX_UNK14 + 8),
-                                FX_W(fx, FX_UNK28), FX_B(fx, FX_UNK35), big);
+        started = func_802A6274(D_802C3FFC[k], fx->speed, 0, fx->x, fx->y,
+                                fx->z, fx->vel[0], fx->vel[1], fx->vel[2],
+                                fx->unk1C[0], fx->unk1C[1], fx->unk1C[2],
+                                fx->unk28, fx->unk35, big);
         if (started != 0) {
             if (D_80364A98 == 0) {
                 if (D_803643D6 == 0) {
-                    func_802619D0(FX_B(fx, FX_KIND));
+                    func_802619D0(fx->kind);
                 }
             }
         }
-        FX_SET_B(fx, FX_DONE, 1);
-        t = FX_H(fx, FX_RADIUS);
+        fx->done = 1;
+        t = fx->radius;
         if (t != 0) {
-            func_802C18D4(t, FX_W(fx, FX_X), FX_W(fx, FX_Y), FX_W(fx, FX_Z), FX_B(fx, FX_AMOUNT) << 4);
+            func_802C18D4(t, fx->x, fx->y, fx->z, fx->amount << 4);
         }
     }
 }
@@ -2287,7 +2221,8 @@ static s32 copy_cmds_n(Gfx **d, Gfx *src, Gfx *src_end, s32 *k, s32 subst) {
    D_802F46C0), to fade from SMOKE_ALPHA. */
 REGS(t3, t9)
 void func_802C09B8(s32 group, Building *b) {
-    u8 *model = B_MODEL(b), *r, *end;
+    Model *model = B_MODEL(b);
+    u8 *r, *end;
     Smoke *s;
     GroupDls *dls;
     Gfx *d;
@@ -2305,8 +2240,8 @@ void func_802C09B8(s32 group, Building *b) {
     }
     d = dl_put(s->dl, DL_SEGMENT(9), DL_ADDR(M_TEXTURES(model)));
     k = SMOKE_DL_MAX;
-    end = B_SECTION(b, MS_FALLS);
-    for (r = B_SECTION(b, MS_GROUP_DLS); r != end; r = GDL_NEXT(r)) {
+    end = (u8 *)B_FALLS(b);
+    for (r = B_GROUP_DLS(b); r != end; r = GDL_NEXT(r)) {
         if (GDL_GROUP(r) != group || !look_shown(r, group, b)) {
             continue;
         }
@@ -2388,11 +2323,12 @@ void func_802C0CBC(Gfx *g) {
 /* The dust of group `group` of building b (a model D_80305E38 lists; not
    in some game modes), if the cloud is free: its corners (func_802C1214),
    D_802F4780's six commands, the group's looks shown as it goes (at most
-   DUST_DL_MAX - 1 commands), to rise from the group's height (MS_HEIGHTS)
+   DUST_DL_MAX - 1 commands), to rise from the group's height (B_HEIGHTS)
    to the building's. */
 REGS(t3, t9)
 void func_802C0E8C(s32 group, Building *b) {
-    u8 *model = B_MODEL(b), *r, *end;
+    Model *model = B_MODEL(b);
+    u8 *r, *end;
     s16 *id;
     Dust *s;
     GroupDls *dls;
@@ -2422,8 +2358,8 @@ void func_802C0E8C(s32 group, Building *b) {
     }
     d = dl_put(d, DL_MTX_PUSH, G_SEGADDR(12, 0));            /* segment 12's matrix */
     k = DUST_DL_MAX;
-    end = B_SECTION(b, MS_FALLS);
-    for (r = B_SECTION(b, MS_GROUP_DLS); r != end; r = GDL_NEXT(r)) {
+    end = (u8 *)B_FALLS(b);
+    for (r = B_GROUP_DLS(b); r != end; r = GDL_NEXT(r)) {
         if (GDL_GROUP(r) != group || !look_shown(r, group, b)) {
             continue;
         }
@@ -2434,20 +2370,20 @@ void func_802C0E8C(s32 group, Building *b) {
             return;
     }
     s->y = 0;
-    s->top = (((s16 *)B_SECTION(b, MS_HEIGHTS))[group - 1] << 5) - b->y;
+    s->top = (B_HEIGHTS(b)[group - 1] << 5) - b->y;
     s->speed = 0;
     s->active = 1;
     d = dl_put(d, DL_MTX_POP, 0);
     dl_put(d, DL_END, 0);
 }
 
-/* the dust's four corners: the model's shadow rectangle (MS_SHADOW)
+/* the dust's four corners: the model's shadow rectangle (B_SHADOW)
    DUST_MARGIN bigger, at the building's height */
 REGS(v1, t9)
 void func_802C1214(Dust *s, Building *b) {
-    s16 *r = (s16 *)B_SECTION(b, MS_SHADOW);
-    s32 y = b->y >> 5, x0 = r[0] - DUST_MARGIN, z0 = r[1] - DUST_MARGIN, x1 = r[2] + DUST_MARGIN,
-        z1 = r[3] + DUST_MARGIN;
+    ModelShadow *r = B_SHADOW(b);
+    s32 y = b->y >> 5, x0 = r->x0 - DUST_MARGIN, z0 = r->z0 - DUST_MARGIN, x1 = r->x1 + DUST_MARGIN,
+        z1 = r->z1 + DUST_MARGIN;
 
     s->corners[0][0] = x0, s->corners[0][1] = y, s->corners[0][2] = z0;
     s->corners[1][0] = x1, s->corners[1][1] = y, s->corners[1][2] = z0;
@@ -2506,7 +2442,8 @@ Gfx *func_802C12E0(Gfx *g0, Gfx *g1, Gfx **g1_out) {
    facing the player. */
 REGS(t3, t9)
 void func_802C1438(s32 group, Building *b) {
-    u8 *model = B_MODEL(b), *r, *end;
+    Model *model = B_MODEL(b);
+    u8 *r, *end;
     FallShadow *s;
     GroupDls *dls;
     s16 *c;
@@ -2532,8 +2469,8 @@ void func_802C1438(s32 group, Building *b) {
     d1 = dl_put(s->dl1, DL_MTX_PUSH, seg);
     k0 = SHADOW_DL_MAX;
     k1 = SHADOW_DL_MAX;
-    end = B_SECTION(b, MS_FALLS);
-    for (r = B_SECTION(b, MS_GROUP_DLS); r != end; r = GDL_NEXT(r)) {
+    end = (u8 *)B_FALLS(b);
+    for (r = B_GROUP_DLS(b); r != end; r = GDL_NEXT(r)) {
         if (GDL_GROUP(r) != group || !look_shown(r, group, b)) {
             continue;
         }
@@ -2552,7 +2489,7 @@ void func_802C1438(s32 group, Building *b) {
     s->growth = 1;
     s->held = 0;
     s->y = b->y >> 5;
-    c = (s16 *)(B_SECTION(b, MS_CENTRES) + (group - 1) * 8);
+    c = B_CENTRES(b)[group - 1].pos;
     s->x = c[0];
     s->z = c[2];
     h = heading_to(c[0] << 5, c[2] << 5, D_803A73F0, D_803A73F8);
@@ -2592,11 +2529,11 @@ void func_802C18D4(s32 r, s32 x, s32 y, s32 z, s32 amount) {
 }
 
 /* whether a group of building b's falls lower than group `group` (the
-   fall heights, MS_FALLS, M_NHEIGHTS of them): the count left when one is
+   fall heights, B_FALLS, M_NHEIGHTS of them): the count left when one is
    found, else 0 */
 REGS(t3, t9 -> a2)
 s32 func_802C1A28(s32 group, Building *b) {
-    s16 *f = (s16 *)B_SECTION(b, MS_FALLS);
+    s16 *f = B_FALLS(b);
     s32 n = M_NHEIGHTS(B_MODEL(b)), h = f[group - 1];
 
     for (; n != 0; f++, n--) {
@@ -2709,7 +2646,7 @@ void func_802C1DD0(s32 targets) {
     Building *b;
     s32 all = 0, down = 0, kind;
     u32 value = 0;
-    u8 *model;
+    Model *model;
 
     for (b = D_803F4030; b != D_803F7654; b++) {
         model = B_MODEL(b);
@@ -2737,37 +2674,38 @@ void func_802C1DD0(s32 targets) {
     D_803F7688 = 0;
 }
 
-/* ---- the level file's moving triangles (its 0x74 section) ------------ */
+/* ---- the level file's moving sections (LevelHeader.unk74) ------------- */
 
-/* The section: a count, then records, each from the section's start: a
-   u16 offset of the next (-1 after the last), a part's matrix offsets
-   (u16 at 0x14 + 2 * (part - 1)), a count of triangles at 0x28 and
-   0x44-byte triangles from 0x2C: three points (u16 x, y, z), and for each
-   corner a part's id and its place (s32 at 0x14..0x20, 0x24..0x30,
-   0x34..0x40). */
-#define L74(l) ((u8 *)(l) + *(u32 *)((u8 *)(l) + 0x74))
+/* game/level.h's SectionGroup records, from the word at the section's start
+   (their offsets are from there) */
+#define SECTIONS() ((u8 *)D_80358074 + D_80358074->unk74)
 
-/* the section's record n (from 1): its data */
-s16 *func_802C1EE0(s32 n) {
-    u8 *base = L74(D_80358074), *p;
+/* the section's record n (from 1) */
+static SectionGroup *section(s32 n) {
+    u8 *base = SECTIONS();
+    SectionGroup *g = (SectionGroup *)(base + 4);
 
-    for (p = base + 4, n--; n != 0; n--) {
-        p = base + *(u16 *)p;
+    for (n--; n != 0; n--) {
+        g = (SectionGroup *)(base + (u16)g->next);
     }
-    return (s16 *)(p + 2);
+    return g;
+}
+
+/* the section's record n (from 1): its rectangle's corners */
+s16 *func_802C1EE0(s32 n) {
+    return &section(n)->corners[0][0];
 }
 
 /* record n's part `part` (from 1) placed at (x, y, z) (16.16, 39050.c):
    its matrix (this frame's, D_803F7820/24 plus its offset), and its
-   corners with that id moved there */
+   corners with that matrix moved there */
 void func_802C1F30(s32 n, s32 part, s32 x, s32 y, s32 z) {
-    u8 *base = L74(D_80358074), *p, *t, *m;
-    s32 id, k;
+    SectionGroup *g = section(n);
+    SectionTriFile *t;
+    u8 *m;
+    s32 id, k, c;
 
-    for (p = base + 4, n--; n != 0; n--) {
-        p = *(u16 *)p + base;
-    }
-    id = ((u16 *)(p + 0x14))[part - 1];
+    id = g->mtx[part - 1];
     if (D_8035805C != 0) {
         m = D_803F7824;
     } else {
@@ -2778,47 +2716,36 @@ void func_802C1F30(s32 n, s32 part, s32 x, s32 y, s32 z) {
     x >>= 11;
     y >>= 11;
     z >>= 11;
-    for (k = *(s32 *)(p + 0x28), t = p + 0x2C; k != 0; k--, t += 0x44) {
-        s32 *w = (s32 *)t;
-
-        if (w[5] == id) {
-            w[6] = x, w[7] = y, w[8] = z;
-        }
-        if (w[9] == id) {
-            w[10] = x, w[11] = y, w[12] = z;
-        }
-        if (w[13] == id) {
-            w[14] = x, w[15] = y, w[16] = z;
+    for (k = g->count, t = g->tris; k != 0; k--, t++) {
+        for (c = 0; c < 3; c++) {
+            if (t->corner[c].mtx == id) {
+                t->corner[c].pos[0] = x, t->corner[c].pos[1] = y, t->corner[c].pos[2] = z;
+            }
         }
     }
 }
 
-/* each frame (hd.c): the section's triangles made (into D_803F7828's
-   0x28-byte records) from their points and their parts' places */
+/* each frame (hd.c): the sections' triangles made (into D_803F7828's
+   SectionTri records) from their points and their parts' places */
 void func_802C2054(void) {
-    u8 *base = L74(D_80358074), *r, *t;
-    u32 *d = (u32 *)D_803F7828;
-    s32 k, last;
+    u8 *base = SECTIONS();
+    SectionTri *d = D_803F7828;
+    SectionGroup *g;
+    SectionTriFile *t;
+    s32 k, c, last;
 
     if (*(u32 *)base == 0)
         return;
-    t = base + 4;
+    g = (SectionGroup *)(base + 4);
     do {
-        r = t;
-        last = *(s16 *)r;
-        for (k = *(s32 *)(r + 0x28), t = r + 0x2C; k != 0; k--, t += 0x44, d += 10) {
-            u16 *pt = (u16 *)t;
-            s32 *w = (s32 *)t;
-
-            d[0] = (pt[0] << 5) + w[6];
-            d[1] = (pt[1] << 5) + w[7];
-            d[2] = (pt[2] << 5) + w[8];
-            d[3] = (pt[3] << 5) + w[10];
-            d[4] = (pt[4] << 5) + w[11];
-            d[5] = (pt[5] << 5) + w[12];
-            d[6] = (pt[6] << 5) + w[14];
-            d[7] = (pt[7] << 5) + w[15];
-            d[8] = (pt[8] << 5) + w[16];
+        last = g->next;
+        for (k = g->count, t = g->tris; k != 0; k--, t++, d++) {
+            for (c = 0; c < 3; c++) {
+                d->v[c][0] = ((u16)t->v[c][0] << 5) + t->corner[c].pos[0];
+                d->v[c][1] = ((u16)t->v[c][1] << 5) + t->corner[c].pos[1];
+                d->v[c][2] = ((u16)t->v[c][2] << 5) + t->corner[c].pos[2];
+            }
         }
+        g = (SectionGroup *)t;
     } while (last != -1);
 }

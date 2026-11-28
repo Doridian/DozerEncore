@@ -86,18 +86,35 @@ extern u8 D_80364456; /* the player's VehicleType */
  * start (AssetOffset), which the handwritten code adds to the file's address
  * (func_802A1388 for the Vehicle record).  The vehicle modules keep a
  * pointer to their file (D_803ED818 and the like, below).  Every word up to
- * 0x48 is used as an offset somewhere.
+ * 0x48 is used as an offset somewhere.  The front end's models (its
+ * vehicles, hd_front_end 1B100's func_80202100, and DE70.c's three) are
+ * these files too.
  */
 typedef struct VehicleModel {
     /* 0x00 */ AssetOffset unk0[5];
-    /* 0x14 */ AssetOffset unk14;
-    /* 0x18 */ AssetOffset unk18;      /* its pointee's +4 is read by every module */
-    /* 0x1C */ AssetOffset unk1C;
-    /* 0x20 */ AssetOffset unk20;
+    /* 0x14 */ AssetOffset unk14;      /* segment 6: the textures */
+    /* 0x18 */ AssetOffset unk18;      /* VehicleModelBlock */
+    /* 0x1C */ AssetOffset unk1C;      /* the display list, */
+    /* 0x20 */ AssetOffset unk20;      /* and its end */
     /* 0x24 */ AssetOffset unk24[9];
     /* 0x48 */ AssetOffset unk48;
 } VehicleModel;
 SIZE_CHECK(VehicleModel, 0x4C);
+/* the part of vehicle model m that its AssetOffset field `field` starts */
+#define VMODEL_PTR(m, field) ((u8 *)(m) + (m)->field)
+
+/*
+ * VehicleModel.unk18's: the model's segment 7 block, which each frame
+ * buffer has a copy of (the vehicle's parts' matrices and vertices): its
+ * size, then how many bytes of words follow, which is where the vehicle's
+ * own matrix is in it (every module reads it; port/engine 5CB60's
+ * func_802A3198 copies the words and makes the rest identity matrices).
+ */
+typedef struct VehicleModelBlock {
+    /* 0x0 */ s32 size;
+    /* 0x4 */ s32 mtxOffset;
+    /* 0x8 */ u32 words[1];            /* mtxOffset bytes of them */
+} VehicleModelBlock;
 
 /*
  * The vehicles' simulation.  Each kind of vehicle is one handwritten object
@@ -105,7 +122,7 @@ SIZE_CHECK(VehicleModel, 0x4C);
  * switches on D_80364456 call into them by type), and each keeps its state
  * in its own .bss: a block per vehicle of
  *
- *   0x000  UnkStruct_803ED460 parts[32]   (hd_code 56040)
+ *   0x000  Anim parts[32]                 (hd_code 56040)
  *   0x300  VehicleState state             (hd_code 62740, through $gp)
  *   0x3A8  the vehicle's own variables: x, y, z (s32, << 5) first, then
  *          pointers to its model file and the rest (0x3AC in three)
@@ -143,26 +160,33 @@ SIZE_CHECK(VehicleModel, 0x4C);
  */
 
 /*
- * 32 per vehicle block (and a few more users: hd_front_end's models at
- * D_80211AC0 and D_80218430, hd_code's D_803B35F8), handled by hd_code
- * 56040.  unk0 points at a small record of bytes and halfwords.  Its role
- * isn't known.
+ * The state of one animation (hd_code 56040, port/engine/56040.c: the
+ * helpers set it, func_8029F1BC steps it).  32 per vehicle block, the
+ * vehicle's parts, and a few more: hd_front_end's models at D_80211AC0 and
+ * D_80218430, hd_code's texture animations at D_803B35F8.
  */
-typedef struct UnkStruct_803ED460 {
-    /* 0x00 */ void *unk0;
-    /* 0x04 */ f32 unk4;
-    /* 0x08 */ f32 unk8;
-    /* 0x0C */ s16 unkC;
-    /* 0x0E */ s16 unkE;
-    /* 0x10 */ s8 unk10;
-    /* 0x11 */ s8 unk11;
-    /* 0x12 */ s8 unk12;
-    /* 0x13 */ s8 unk13;
-    /* 0x14 */ u8 unk14;
-    /* 0x15 */ u8 unk15;
-    /* 0x16 */ u8 pad16[2];
-} UnkStruct_803ED460;
-SIZE_CHECK_C(UnkStruct_803ED460, 0x18);
+typedef struct Anim {
+    /* 0x00 */ union {
+        u8 *keys;                   /* a part's key frames (56040's, Anim.data) */
+        struct TexAnim *tex;        /* a texture animation's (D_803B35F8's) */
+    } data;
+    /* 0x04 */ f32 t;               /* the fraction from key `key` to the next */
+    /* 0x08 */ f32 tension;         /* the spline's (func_8029F110) */
+    /* 0x0C */ s16 loops;           /* the times it went past an end */
+    /* 0x0E */ s16 limit;           /* the loops it stops at; -1 never */
+    /* 0x10 */ s8 running;
+    /* 0x11 */ s8 back;             /* running backwards */
+    /* 0x12 */ s8 mode;             /* at an end: ANIM_WRAP or ANIM_BOUNCE */
+    /* 0x13 */ s8 key;
+    /* 0x14 */ u8 speed;            /* the rate's multiplier */
+    /* 0x15 */ u8 interp;           /* ANIM_KEYS or ANIM_SPLINE */
+} Anim;
+SIZE_CHECK_C(Anim, 0x18);
+
+#define ANIM_WRAP 0                     /* Anim.mode: start again */
+#define ANIM_BOUNCE 1                   /* ... turn round */
+#define ANIM_KEYS 0                     /* Anim.interp: straight between two keys */
+#define ANIM_SPLINE 1                   /* ... a cardinal spline through four */
 
 /*
  * A vehicle's physical state: hd_code 62740's functions take it in $gp, and
@@ -177,7 +201,6 @@ typedef struct VehicleState {
     /* 0x4C */ u16 unk4C;
     /* 0x4E */ u16 unk4E;
     /* 0x50 */ u8 unk50;
-    /* 0x51 */ u8 pad51;
     /* 0x52 */ s16 unk52[6];      /* two groups of six (func_802A90E4 takes either in $v1) */
     /* 0x5E */ s16 unk5E[6];
     /* 0x6A */ s16 unk6A;
@@ -206,25 +229,25 @@ typedef struct VehicleState {
 SIZE_CHECK(VehicleState, 0xA8);
 
 /* The vehicles' parts (the table above; the barges' are [3][32]). */
-extern UnkStruct_803ED460 D_803ED460[32]; /* DRIVER */
-extern UnkStruct_803ED460 D_803ED840[32]; /* SIDESWIPE */
-extern UnkStruct_803ED460 D_803EDC10[32]; /* MAGOO */
-extern UnkStruct_803ED460 D_803EDFE0[32]; /* BUGGY */
-extern UnkStruct_803ED460 D_803EE3C0[32]; /* BULLDOZER */
-extern UnkStruct_803ED460 D_803EE790[32]; /* TRUCK */
-extern UnkStruct_803ED460 D_803EEB70[32]; /* HOTROD */
-extern UnkStruct_803ED460 D_803EEF40[32]; /* 72B80's second */
-extern UnkStruct_803ED460 D_803EF330[32]; /* CMO */
-extern UnkStruct_803ED460 D_803EF720[32]; /* CRANE */
-extern UnkStruct_803ED460 D_803EFAF0[32]; /* TRAIN */
-extern UnkStruct_803ED460 D_803F7850[32]; /* JETPACK */
-extern UnkStruct_803ED460 D_803F7C50[3 * 32]; /* BARGE */
-extern UnkStruct_803ED460 D_803F87A0[32]; /* BIKE */
-extern UnkStruct_803ED460 D_803F8B80[32]; /* POLICE */
-extern UnkStruct_803ED460 D_803F8F50[32]; /* ATEAM */
-extern UnkStruct_803ED460 D_803FC200[32]; /* STARSKI */
-extern UnkStruct_803ED460 D_803FC5D0[32]; /* MINIMAGOO */
-extern UnkStruct_803ED460 D_803FC9A0[32]; /* CHOPPER */
+extern Anim D_803ED460[32]; /* DRIVER */
+extern Anim D_803ED840[32]; /* SIDESWIPE */
+extern Anim D_803EDC10[32]; /* MAGOO */
+extern Anim D_803EDFE0[32]; /* BUGGY */
+extern Anim D_803EE3C0[32]; /* BULLDOZER */
+extern Anim D_803EE790[32]; /* TRUCK */
+extern Anim D_803EEB70[32]; /* HOTROD */
+extern Anim D_803EEF40[32]; /* 72B80's second */
+extern Anim D_803EF330[32]; /* CMO */
+extern Anim D_803EF720[32]; /* CRANE */
+extern Anim D_803EFAF0[32]; /* TRAIN */
+extern Anim D_803F7850[32]; /* JETPACK */
+extern Anim D_803F7C50[3 * 32]; /* BARGE */
+extern Anim D_803F87A0[32]; /* BIKE */
+extern Anim D_803F8B80[32]; /* POLICE */
+extern Anim D_803F8F50[32]; /* ATEAM */
+extern Anim D_803FC200[32]; /* STARSKI */
+extern Anim D_803FC5D0[32]; /* MINIMAGOO */
+extern Anim D_803FC9A0[32]; /* CHOPPER */
 
 /* The vehicles' states (the table above). */
 extern VehicleState D_803ED760; /* DRIVER */
@@ -323,7 +346,95 @@ extern u8 D_803FCD70;
 extern u8 D_803FCD75;
 
 /* What the vehicle modules share (the handwritten code's .bss: 77E20, 7F8B0). */
-extern UnkStruct_803ED460 *D_803F77D0;   /* the player vehicle's parts */
+extern Anim *D_803F77D0;   /* the player vehicle's parts */
 extern struct SndState *D_803F7844; /* its engine (rolling) sound: a sound handle (func_80260650) */
+
+/* D_803B7FC8: the parts' matrices to copy from one frame's buffer to the
+   other's (func_8029DDC8 does it when the frame comes round) */
+typedef struct MtxCopy {
+    /* 0x00 */ u32 *from;            /* 0: free */
+    /* 0x04 */ u32 *to;
+    /* 0x08 */ u32 frame;           /* the D_8035805C to copy at */
+} MtxCopy;
+SIZE_CHECK_C(MtxCopy, 0xC);
+#define MTX_COPIES 0x78
+extern MtxCopy D_803B7FC8[MTX_COPIES];
+/* [0] the last one in use; [1] a word nothing uses (the original's
+   func_8029DD54 walked one record past the end, onto these two) */
+extern MtxCopy *D_803B8568[2];
+
+/* The vehicles' points (hd_code 62740's func_802ABBEC: a model's part
+   list through its matrices), each vehicle's in a run: the n-th (from 1)
+   is func_802ABC88(id, n).  The list ends at one whose x is LIST_END. */
+typedef struct VehiclePoint {
+    s32 x, y, z;
+    u8 id;                      /* the vehicle's */
+} VehiclePoint;
+SIZE_CHECK_C(VehiclePoint, 0x10);
+#define N_VEHICLE_POINTS 26
+extern VehiclePoint D_803EBC10[N_VEHICLE_POINTS];
+
+/* What stands on what (hd_code 62740): a vehicle's type and what each of
+   its three wheels is on (0: the ground).  A free one is all 0xFF; the
+   list ends at the first free one. */
+typedef struct WheelLink {
+    u8 type;
+    u8 on[3];
+} WheelLink;
+SIZE_CHECK_C(WheelLink, 4);
+#define WHEEL_LINK_FREE(p) ((p)->type == 0xFF && (p)->on[0] == 0xFF && (p)->on[1] == 0xFF && (p)->on[2] == 0xFF)
+#define N_WHEEL_LINKS 12
+extern WheelLink D_803ED3B8[N_WHEEL_LINKS];
+
+/* where the player gets out of a vehicle (69BB0's func_802AE888, D_80305CB1):
+   on `level` in `vehicle`, on its `side` (0, 1: along z; 2, 3: along x) at
+   `mul` times the distance, where `test` (func_802AEB9C, 0 always) says;
+   to a level of -1 */
+typedef struct ExitSpot {
+    s8 level;
+    u8 vehicle;
+    u8 side;
+    u8 mul;
+    u8 test;
+} ExitSpot;
+SIZE_CHECK_C(ExitSpot, 5);
+
+/* the carrier's top speed (75490's func_802BA638, D_80305D62): on `level`,
+   `speed` once it is past z (>> 5); to a z below 0 */
+typedef struct CarrierSpeed {
+    s16 z;
+    u8 level;
+    u8 speed;
+} CarrierSpeed;
+SIZE_CHECK_C(CarrierSpeed, 4);
+
+/* how far the carrier goes on `level` (>> 5) before D_803EF710 and before
+   D_803EF711 (75490's func_802BA074, D_80305D74); to a level below 0 */
+typedef struct CarrierRange {
+    s16 level;
+    u16 to710, to711;
+} CarrierRange;
+SIZE_CHECK_C(CarrierRange, 6);
+
+/* the turn rate a level starts with (62740's func_802A8314, D_80305C58):
+   `rate` on `level` for its first `frames`; to a rate of 0 */
+typedef struct RateOverride {
+    s32 level, rate, frames;
+} RateOverride;
+SIZE_CHECK_C(RateOverride, 0xC);
+
+/* D_803EB7A0: a vehicle's parts, state and position, saved (hd_code
+   62740's func_802A75DC): its 32 parts, the state's first 0xA6 bytes (a
+   prefix of VehicleState, copied as bytes), then x, y and z (the N64's
+   handwritten code stores them unaligned at 0x3A6, right after the state;
+   nothing else reads them) */
+#define SAVED_STATE_SIZE 0xA6
+typedef struct VehicleSave {
+    /* 0x000 */ Anim parts[32];
+    /* 0x300 */ u8 state[SAVED_STATE_SIZE];
+    /* 0x3A8 */ s32 pos[3];
+} VehicleSave;
+SIZE_CHECK_C(VehicleSave, 0x3B4);
+extern VehicleSave D_803EB7A0;
 
 #endif

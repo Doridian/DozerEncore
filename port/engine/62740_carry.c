@@ -16,7 +16,6 @@
 #include "shared.h"
 #include "game/vehicle.h"
 
-extern u8 D_803ED3B8[];
 
 REGS(s2)
 void func_802AB50C(s32 carrier);
@@ -52,17 +51,17 @@ void func_802AB478(u8 carrier) {
    first callback, then the same for what stands on it */
 REGS(s2)
 void func_802AB50C(s32 carrier) {
-    u8 *p;
+    WheelLink *p;
     s32 type;
     CarryFn *keep, *move;
 
-    for (p = D_803ED3B8; *(s32 *)p != -1; p += 4) {
-        if (p[1] != carrier)
+    for (p = D_803ED3B8; !WHEEL_LINK_FREE(p); p++) {
+        if (p->on[0] != carrier)
             continue;
-        type = p[0];
+        type = p->type;
         carry_fns(type, &keep, &move);
         if (keep != NULL) {
-            keep(p[1]);
+            keep(p->on[0]);
             func_802AB50C(type);
         }
     }
@@ -78,14 +77,14 @@ void func_802AB670(u8 carrier) {
    callback, then the same for what stands on it */
 REGS(a3)
 void func_802AB714(s32 carrier) {
-    u8 *p;
+    WheelLink *p;
     s32 type;
     CarryFn *keep, *move;
 
-    for (p = D_803ED3B8; *(s32 *)p != -1; p += 4) {
-        if (p[1] != carrier || carrier == 0)
+    for (p = D_803ED3B8; !WHEEL_LINK_FREE(p); p++) {
+        if (p->on[0] != carrier || carrier == 0)
             continue;
-        type = p[0];
+        type = p->type;
         carry_fns(type, &keep, &move);
         if (move != NULL) {
             move(carrier);

@@ -21,8 +21,6 @@
 #include "game/audio.h"
 #include "buildings.h"
 
-extern u8 D_803063F0[];                         /* the share of the groups a medal wants, by medal */
-extern s32 D_80368040;                          /* the level's groups to destroy */
 
 
 /* ---- the level's status ------------------------------------------------- */
@@ -90,7 +88,7 @@ s32 func_802C4A40(u8 *buf) {
 void func_802C4BF0(u8 *buf) {
     BitIn in = { buf, 0, 1 };
     Building *b;
-    Piece *q;
+    CollisionTri *q;
     s32 g, all, any, total = 0, i, n;
 
     for (b = D_803F4030; b != D_803F7654; b++) {
@@ -116,7 +114,7 @@ void func_802C4BF0(u8 *buf) {
         for (g = 1; g <= B_NGROUPS(b); g++) {
             if (B_DAMAGE(b)[g - 1] != 100)
                 continue;
-            for (q = b->unk4; q != (Piece *)b->unk8; q++) {
+            for (q = b->unk4; q != (CollisionTri *)b->unk8; q++) {
                 n = q->group;
                 if (n == g)
                     q->active = 0;
@@ -183,36 +181,6 @@ u32 func_802C4E58(u8 *buf, u8 medal) {
 
 /* ---- the J-Bomb ---------------------------------------------------------- */
 
-extern Part D_803F7850[32];
-extern s32 D_803F7BF8, D_803F7BFC, D_803F7C00;  /* x, y, z */
-extern u8 *D_803F7C04;                          /* its model file */
-extern u8 *D_803F7C08;                          /* two 0x1000-byte buffers, one per frame */
-extern u8 *D_803F7C0C;
-extern SndState *D_803F7C18;                    /* its jets' sound, while they play */
-extern SndState *D_803F7C1C;                    /* its flight's */
-extern s32 D_803F7C20;                          /* frames since it was last dropping (mode 3) */
-extern s32 D_803F7C24;                          /* frames since it was last slamming (mode 4) */
-extern f32 D_803F7C28, D_803F7C2C;              /* parts 3's and 4's tilt, 0..1 */
-extern u16 D_803F7C30;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s16 D_803F7C32;                          /* part 6's frame, last time */
-extern s8 D_803F7C36;                           /* turning to D_803F7C30 */
-extern u8 D_803F7C37;                           /* no throttle while set */
-extern u8 D_803F7C38;                           /* frames without the throttle */
-extern u8 D_803F7C39;                           /* hit something this frame */
-extern u8 D_803F7C3A;                           /* frames until the jets' next sparks */
-extern s8 D_803F7C3B;                           /* the jets' flames' size, 0..50 */
-extern u8 D_803F7C3C;                           /* the steering rate in the air */
-extern u8 D_803F7C3D;                           /* frames the jets go on firing */
-extern u8 D_803F7C3E;                           /* the jets fire this frame */
-extern u8 D_803F7C40;                           /* the slam's count */
-extern u8 D_803F7C41;                           /* frames in the air, counting down */
-extern u8 D_803F7C42, D_803F7C43;               /* last frame's B and on-the-ground (VS_AIRBORNE[0]) */
-extern u8 D_803F7C44, D_803F7C45;               /* L's presses counted, and the frames left for the next */
-extern u8 D_803F7C46, D_803F7C47;               /* R's */
-extern u8 D_803F7C48;                           /* its brake (func_802C7F28) */
-extern u8 D_803F7C49;                           /* a ceiling just above where it goes */
-extern u8 D_803F7C4A;                           /* the slam's push still to come */
-extern u8 D_803F7C4B;                           /* frames standing still before it lands */
 
 #define JB D_803F7850
 #define X D_803F7BF8
@@ -236,59 +204,49 @@ extern u8 D_803F7C4B;                           /* frames standing still before 
 #define JB_SLAM 4
 #define JB_LANDED 5
 
-extern u8 D_80306400[];                         /* its parts' collision (56040's func_8029A800) */
-extern u8 D_802C28E4[];                         /* its landing's effect record (60F60) */
-extern u8 D_802C3804[];                         /* its jets' */
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern s32 D_803EBBFC;                          /* the ceiling's height above it (func_802AC0BC) */
-extern u8 D_803A742B;
-extern u8 D_80370C35;                           /* 45BB0.c: the stick plays the buttons */
-
 REGS(t0, t1, t2 -> a1)
 s32 func_802AC0BC(s32 x, s32 z, s32 y);
 REGS(v0, v1, a0)
-void func_8029FC74(s32 a, s32 b, Part *parts);
+void func_8029FC74(s32 a, s32 b, Anim *parts);
 
 REGS()
 void func_802C5970(void);
 REGS(gp)
-void func_802C617C(VS *vs);
+void func_802C617C(VehicleState *vs);
 REGS(gp)
-void func_802C61F0(VS *vs);
+void func_802C61F0(VehicleState *vs);
 REGS(gp)
-void func_802C6DAC(VS *vs);
+void func_802C6DAC(VehicleState *vs);
 REGS(gp)
-void func_802C6ECC(VS *vs);
+void func_802C6ECC(VehicleState *vs);
 REGS(gp -> s6)
-s32 func_802C6FD8(VS *vs);
+s32 func_802C6FD8(VehicleState *vs);
 REGS(gp)
-void func_802C70E8(VS *vs);
+void func_802C70E8(VehicleState *vs);
 REGS(t0, t1)
 void func_802C71FC(s32 x, s32 z);
 REGS(gp)
-void func_802C7354(VS *vs);
+void func_802C7354(VehicleState *vs);
 REGS()
 void func_802C7410(void);
 REGS(gp)
-void func_802C7544(VS *vs);
+void func_802C7544(VehicleState *vs);
 REGS()
 void func_802C770C(void);
 REGS(gp)
-void func_802C7864(VS *vs);
+void func_802C7864(VehicleState *vs);
 REGS(-> f4)
 f32 func_802C7BC0(void);
 REGS(s2, gp -> f2)
-f32 func_802C7C1C(s32 up, VS *vs);
+f32 func_802C7C1C(s32 up, VehicleState *vs);
 REGS(gp)
-void func_802C7CB0(VS *vs);
+void func_802C7CB0(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802C7DFC(VS *vs);
+s32 func_802C7DFC(VehicleState *vs);
 REGS(gp)
-void func_802C7ECC(VS *vs);
+void func_802C7ECC(VehicleState *vs);
 REGS(gp)
-void func_802C7F28(VS *vs);
+void func_802C7F28(VehicleState *vs);
 
 /* ---- the J-Bomb's numbers (a frame, where it's per frame) ---------------- */
 
@@ -332,7 +290,7 @@ void func_802C7F28(VS *vs);
 
 /* part i's state: func_802A04BC's first result (and its sixth, the
    frame) */
-static s32 part_state(s32 i, Part *parts, s32 *f13) {
+static s32 part_state(s32 i, Anim *parts, s32 *f13) {
     s32 f11, f12, f14, fC, fE, t1;
     f32 f4;
     s32 r = func_802A04BC(i, parts, &f11, &f12, &f14, &fC, &fE, &t1, &f4);
@@ -344,7 +302,7 @@ static s32 part_state(s32 i, Part *parts, s32 *f13) {
 
 /* its jets' push: the wheels' fall step `speed`, from where it is, and
    their frames to 1 (62740's wheels in the air, VS_WHEEL_FALL) */
-static void jump(VS *vs, s32 speed) {
+static void jump(VehicleState *vs, s32 speed) {
     s32 *f = VS_WHEEL_FALL(vs);
 
     f[6] = 1, f[7] = 1, f[8] = 1;
@@ -353,7 +311,7 @@ static void jump(VS *vs, s32 speed) {
 }
 
 /* all three in the air */
-static void airborne(VS *vs) {
+static void airborne(VehicleState *vs) {
     VS_AIRBORNE(vs)[0] = 1, VS_AIRBORNE(vs)[1] = 1, VS_AIRBORNE(vs)[2] = 1;
 }
 
@@ -371,8 +329,8 @@ static void jbomb_frame(void);
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802C5120(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803F7B50;
+void func_802C5120(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803F7B50;
     s32 avg;
 
     MODEL = model;
@@ -424,7 +382,7 @@ void func_802C5120(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803F7C41 = 0;
     D_803F7C34 = 0;
     D_803F7C42 = 0;
-    func_8029C354(VEHICLE_JETPACK, MODEL_AT(MODEL, 4), MODEL_AT(MODEL, 8), JBOMB_SCALE);
+    func_8029C354(VEHICLE_JETPACK, VMODEL_PTR(MODEL, unk0[1]), VMODEL_PTR(MODEL, unk0[2]), JBOMB_SCALE);
     func_80258230(VEHICLE_JETPACK, 0x64, 0x2D, 0x2D);
     func_802A0360(6, 2, JB, 0.0f);
     func_802A0290(6, -1, JB);
@@ -441,7 +399,7 @@ void func_802C5120(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
    when it stands still walking (parts 0x1F and 9 at rest), else 2; landed,
    it is put back walking first */
 u8 func_802C5508(void) {
-    VS *vs = &D_803F7B50;
+    VehicleState *vs = &D_803F7B50;
 
     if (ANY_AIRBORNE(vs))
         return 0;
@@ -493,7 +451,7 @@ void func_802C5714(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802C5860(void) {
-    VS *vs = &D_803F7B50;
+    VehicleState *vs = &D_803F7B50;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_JETPACK, vs, 0);
     func_802C7CB0(vs);
@@ -510,7 +468,7 @@ void func_802C5970(void) {
    only) */
 REGS(a3)
 void func_802C59B4(s32 carrier) {
-    VS *vs = &D_803F7B50;
+    VehicleState *vs = &D_803F7B50;
     s32 cz;
 
     VS_CARRY_X(vs) = func_802AAD0C(carrier, X, Z, &cz);
@@ -520,7 +478,7 @@ void func_802C59B4(s32 carrier) {
 /* and back there after the carrier moved, its heading kept */
 REGS(a3)
 void func_802C5A14(s32 carrier) {
-    VS *vs = &D_803F7B50;
+    VehicleState *vs = &D_803F7B50;
     s32 x, z;
 
     x = func_802AAE54(carrier, VS_CARRY_X(vs), VS_CARRY_Z(vs), &z);
@@ -537,7 +495,7 @@ void func_802C5A14(s32 carrier) {
    off), on the ground the slope or in the air the drag, the move; what it
    hits: falling when flying into something, turned along a wall */
 static void jbomb_frame(void) {
-    VS *vs = &D_803F7B50;
+    VehicleState *vs = &D_803F7B50;
     s32 step = 0, x, z, rate_i, sel, mode;
     s8 *stick_addr;
     s32 stick;
@@ -640,7 +598,7 @@ void func_802C5AFC(void) {
 /* in the air: its speed toward 0 by JBOMB_AIR_DRAG a frame, unless the
    throttle or D_80370C35 holds it */
 REGS(gp)
-void func_802C617C(VS *vs) {
+void func_802C617C(VehicleState *vs) {
     if (D_80370C35 == 0 && STICK_Y == 0)
         VS_SPEED(vs) = step_toward(VS_SPEED(vs), 0, JBOMB_AIR_DRAG);
 }
@@ -648,7 +606,7 @@ void func_802C617C(VS *vs) {
 /* ---- the J-Bomb's modes (func_802C61F0's second half) ---- */
 
 /* landed: part 8 played once parts 7 and 8 are done */
-static void jbomb_landed(Part *p) {
+static void jbomb_landed(Anim *p) {
     if (part_state(7, p, NULL) == 1 || part_state(8, p, NULL) == 1)
         return;
     func_802A0360(8, 0, p, 0.0f);
@@ -660,7 +618,7 @@ static void jbomb_landed(Part *p) {
 }
 
 /* slamming down: once part 5 is done, the push down (JBOMB_SLAM_PUSH) */
-static void jbomb_slamming(VS *vs, Part *p) {
+static void jbomb_slamming(VehicleState *vs, Anim *p) {
     if (D_803F7C4A != 0 && part_state(5, p, NULL) != 1) {
         jump(vs, JBOMB_SLAM_PUSH);
         D_803F7C4A = 0;
@@ -670,7 +628,7 @@ static void jbomb_slamming(VS *vs, Part *p) {
 
 /* walking: its legs with the speed (part 6), a footstep's sound on their
    frames 0 and 3 */
-static void jbomb_walk(VS *vs, Part *p) {
+static void jbomb_walk(VehicleState *vs, Anim *p) {
     s32 s, last, f13;
 
     if (part_state(0x1F, p, NULL) == 1 || part_state(9, p, NULL) == 1)
@@ -693,7 +651,7 @@ static void jbomb_walk(VS *vs, Part *p) {
 }
 
 /* the slam: down hard */
-static void jbomb_slam(VS *vs, Part *p) {
+static void jbomb_slam(VehicleState *vs, Anim *p) {
     s32 *f = VS_WHEEL_FALL(vs);
 
     D_803F7C45 = 0;
@@ -719,7 +677,7 @@ static void jbomb_slam(VS *vs, Part *p) {
 
 /* bounced: up again (JBOMB_BOUNCE_LIFT), its speed within
    JBOMB_BOUNCE_SPEED either way unless the bounce was off a building */
-static void jbomb_bounce(VS *vs) {
+static void jbomb_bounce(VehicleState *vs) {
     s32 v;
 
     if (vs->unk9C == 0) {
@@ -737,7 +695,7 @@ static void jbomb_bounce(VS *vs) {
 /* flying: the legs and arms at rest, the tilt (func_802C7864); bounced, up
    again; else, the timers run out and not at its height limit (unk9F
    100), the slam when asked (func_802C770C's count, or B) */
-static void jbomb_fly(VS *vs, Part *p) {
+static void jbomb_fly(VehicleState *vs, Anim *p) {
     func_802A02E4(0x1F, p);
     func_802A02E4(6, p);
     func_802A0290(4, -1, p);
@@ -755,7 +713,7 @@ static void jbomb_fly(VS *vs, Part *p) {
 }
 
 /* falling or dropping: flying again with the boost buttons, falling */
-static void jbomb_drop(VS *vs, Part *p, s32 mode) {
+static void jbomb_drop(VehicleState *vs, Anim *p, s32 mode) {
     if (mode != JB_DROP) {
         D_803F7C3D = JBOMB_CLIMB_FRAMES;
         if (PAD_A != 0 || PAD_L != 0 || PAD_R != 0) {
@@ -769,7 +727,7 @@ static void jbomb_drop(VS *vs, Part *p, s32 mode) {
 
 /* back on its feet (from the air, not hit this frame): the jets off, its
    speed within JBOMB_LAND_MIN_SPEED..JBOMB_LAND_MAX_SPEED, walking */
-static void jbomb_touch_down(VS *vs, Part *p) {
+static void jbomb_touch_down(VehicleState *vs, Anim *p) {
     s32 k;
 
     for (k = 0; k < 9; k++)
@@ -799,8 +757,8 @@ static void jbomb_touch_down(VS *vs, Part *p) {
    then dropping (unk9E), back on its feet or off them; the ceiling, the
    damage; the slam landing; and the mode's own work. */
 REGS(gp)
-void func_802C61F0(VS *vs) {
-    Part *p = JB;
+void func_802C61F0(VehicleState *vs) {
+    Anim *p = JB;
     s32 v, mode;
 
     mode = JB_MODE(vs);
@@ -874,7 +832,7 @@ void func_802C61F0(VS *vs) {
         func_80260650(D_80367738, 0x7D, NULL);
         D_802E8BE4 = JBOMB_SLAM_SHAKE_FRAMES;
         D_802E8BE8 = JBOMB_SLAM_SHAKE;
-        func_802A6274(D_802C28E4, 0x222E0, 0, X << 11, Y << 11, Z << 11, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        func_802A6274(&D_802C28E4, 0x222E0, 0, X << 11, Y << 11, Z << 11, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
     switch (JB_MODE(vs)) {
     case JB_LANDED:
@@ -907,7 +865,7 @@ void func_802C61F0(VS *vs) {
 /* standing still on its feet for JBOMB_LAND_FRAMES frames: landed (part
    7) */
 REGS(gp)
-void func_802C6DAC(VS *vs) {
+void func_802C6DAC(VehicleState *vs) {
     if (VS_SPEED(vs) == 0 && JB_MODE(vs) == JB_WALK) {
         if (D_803F7C4B != 0)
             D_803F7C4B--;
@@ -929,7 +887,7 @@ void func_802C6DAC(VS *vs) {
 /* its sounds: the jets (D_803F7C18) while they fire, the flight
    (D_803F7C1C) flying, falling or dropping */
 REGS(gp)
-void func_802C6ECC(VS *vs) {
+void func_802C6ECC(VehicleState *vs) {
     s32 mode = JB_MODE(vs);
 
     if ((mode == JB_WALK || mode == JB_SLAM) && D_803F7C1C != NULL)
@@ -952,7 +910,7 @@ void func_802C6ECC(VS *vs) {
    (VS_WHEEL_FALL's step and frames, D_803EBBF4 the gravity), and
    JBOMB_JET_TOP_PUSH more, less toward JB_HIGH */
 REGS(gp -> s6)
-s32 func_802C6FD8(VS *vs) {
+s32 func_802C6FD8(VehicleState *vs) {
     s32 *f = VS_WHEEL_FALL(vs), t, now, last, top;
 
     t = f[6];
@@ -972,7 +930,7 @@ s32 func_802C6FD8(VS *vs) {
 /* a ceiling above it (func_802AC0BC, D_803EBBFC): just above, pushed back
    down (flying, the jets' lift); near, falling (flying) */
 REGS(gp)
-void func_802C70E8(VS *vs) {
+void func_802C70E8(VehicleState *vs) {
     s32 d;
 
     if (func_802AC0BC(X, Z, Y) == 0 || D_803EBBFC < Y)
@@ -1002,7 +960,7 @@ void func_802C71FC(s32 x, s32 z) {
 /* at its top damage (unk9F 100): parts 3 and 4 level (unless flying), and
    falling once it is JBOMB_WRECK_HEIGHT above its shadow */
 REGS(gp)
-void func_802C7354(VS *vs) {
+void func_802C7354(VehicleState *vs) {
     if (VS_TOP_MATERIAL(vs) != 0x64)
         return;
     if (JB_MODE(vs) != JB_FLY) {
@@ -1050,13 +1008,14 @@ void func_802C7410(void) {
    1, D_803F7C3B, growing while they fire or it is landed) and their
    sparks every other frame (every fifth landed) */
 REGS(gp)
-void func_802C7544(VS *vs) {
-    s32 s, *pt, r;
+void func_802C7544(VehicleState *vs) {
+    VehiclePoint *pt;
+    s32 s, r;
 
     if (D_803F7C43 == 0 && VS_AIRBORNE(vs)[0] == 1 && D_803F7C3E != 0) {
         r = func_802584BC(VEHICLE_JETPACK);
-        pt = (s32 *)func_802ABC88(VEHICLE_JETPACK, 1);
-        func_80288284(4, pt[0], pt[1], pt[2], r);
+        pt = func_802ABC88(VEHICLE_JETPACK, 1);
+        func_80288284(4, pt->x, pt->y, pt->z, r);
     }
     if (JB_MODE(vs) == JB_LANDED || D_803F7C3E != 0) {
         s = D_803F7C3B + 1;
@@ -1079,8 +1038,8 @@ void func_802C7544(VS *vs) {
         D_803F7C3A = JBOMB_SPARK_WAIT;
     else
         return;
-    func_802A6274(D_802C3804, 0x15F90, 1, VEHICLE_JETPACK, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
-    func_802A6274(D_802C3804, 0x15F90, 1, VEHICLE_JETPACK, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+    func_802A6274(&D_802C3804, 0x15F90, 1, VEHICLE_JETPACK, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+    func_802A6274(&D_802C3804, 0x15F90, 1, VEHICLE_JETPACK, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
 }
 
 /* a boost button's presses counted (*count odd while held), each within
@@ -1124,7 +1083,7 @@ static void show_tilt(s32 i, f32 f) {
    D_803F7C34), part 3 (D_803F7C28) with its y (within func_802C7BC0's, the
    faster the nearer level), each back to level otherwise. */
 REGS(gp)
-void func_802C7864(VS *vs) {
+void func_802C7864(VehicleState *vs) {
     f32 f, lim, step;
     s32 k;
 
@@ -1196,7 +1155,7 @@ f32 func_802C7BC0(void) {
 /* part 4's limit toward `up` (0 down, 1 up): 0.5 -/+ half the speed over
    JBOMB_TILT_SPEED, within 0.1 and 0.9 */
 REGS(s2, gp -> f2)
-f32 func_802C7C1C(s32 up, VS *vs) {
+f32 func_802C7C1C(s32 up, VehicleState *vs) {
     f32 f;
 
     f = (f32)iabs(VS_SPEED(vs)) / JBOMB_TILT_SPEED;
@@ -1211,23 +1170,24 @@ f32 func_802C7C1C(s32 up, VS *vs) {
 
 /* the J-Bomb's matrix, its vertices and (unless landed) its collision */
 REGS(gp)
-void func_802C7CB0(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802C7CB0(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
 
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(X, Y, Z, JBOMB_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
     if (JB_MODE(vs) != JB_LANDED)
-        func_8029C454(X, Y, Z, VEHICLE_JETPACK, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_JETPACK, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+        func_8029C454(X, Y, Z, VEHICLE_JETPACK, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_JETPACK, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: walking or landed, the speed over JBOMB_STEER_DIV;
    in the air, JBOMB_AIR_STEER, or growing by JBOMB_AIR_STEER_UP a frame to
    JBOMB_AIR_STEER_MAX while the stick is pushed sideways */
 REGS(gp -> s3)
-s32 func_802C7DFC(VS *vs) {
+s32 func_802C7DFC(VehicleState *vs) {
     s32 mode = JB_MODE(vs), v;
 
     if (mode == JB_WALK || mode == JB_LANDED)
@@ -1248,14 +1208,14 @@ s32 func_802C7DFC(VS *vs) {
 
 /* the gravity: four times the level's falling, else the level's */
 REGS(gp)
-void func_802C7ECC(VS *vs) {
+void func_802C7ECC(VehicleState *vs) {
     D_803EBBF4 = D_803EBBF0 * (JB_MODE(vs) == JB_FALL ? 4.0f : 1.0f);
 }
 
 /* how it lands (not bouncing), and its gears and brake: walking or in the
    air */
 REGS(gp)
-void func_802C7F28(VS *vs) {
+void func_802C7F28(VehicleState *vs) {
     D_803ED3F6 = 0xFF;
     D_803ED3F7 = 0xFF;
     if (JB_MODE(vs) != JB_WALK) {

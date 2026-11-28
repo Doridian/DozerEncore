@@ -20,33 +20,7 @@
 #include "game/audio.h"
 
 /* the carrier's .bss (asm/data/hd_code/75490.bss.s) */
-extern Part D_803EF330[32];
-extern VS D_803EF630;
-extern SndState *D_803EF6D8;                    /* its engine's sound, while the player is near */
-extern s32 D_803EF6DC, D_803EF6E0, D_803EF6E4;  /* x, y, z */
-extern s32 D_803EF6E8, D_803EF6EC;              /* how far it goes before D_803EF710, D_803EF711 */
-extern s32 D_803EF6F0;                          /* how far it goes to win the level */
-extern s32 D_803EF6F4, D_803EF6F8;              /* where it started: x, z */
-extern s16 D_803EF6FC;                          /* its top speed */
-extern u8 D_803EF6FE;                           /* frames before the countdown's effect */
-extern u8 D_803EF6FF;                           /* the effect's frames are over */
-extern u8 D_803EF700;                           /* the effect's frames */
-extern u8 D_803EF701;                           /* the effect has started */
-extern u8 *D_803EF704;                          /* two 0xC00-byte buffers, one per frame */
-extern u8 *D_803EF708;
-extern u8 *D_803EF70C;                          /* its model file */
-extern u8 D_803EF710;                           /* it is far enough on to hit the parts' collision */
-extern u8 D_803EF711;                           /* ... and the buildings' */
 /* the crane's */
-extern Part D_803EF720[32];
-extern VS D_803EFA20;
-extern s32 D_803EFAC8, D_803EFACC, D_803EFAD0;  /* x, y, z */
-extern u8 *D_803EFAD4;                          /* its model file */
-extern SndState *D_803EFAD8;                    /* its three sounds: the arm's, the turn's, the grab's */
-extern SndState *D_803EFADC;
-extern SndState *D_803EFAE0;
-extern u8 *D_803EFAE4;                          /* two 0x800-byte buffers, one per frame */
-extern u8 *D_803EFAE8;
 
 #define P D_803EF330
 #define Q D_803EF720
@@ -67,18 +41,6 @@ extern u8 *D_803EFAE8;
 #define CRANE_GRABBING(vs) ((vs)->unkA1) /* its grab (part 2) is moving */
 #define CRANE_HIT(vs) ((vs)->unkA2)     /* it hit something last frame */
 
-extern u8 D_80305D60[];                         /* the carrier's parts' collision (56040's func_8029A800) */
-extern u8 D_80305D62[];                         /* {s16 z >> 5, u8 level, u8 top speed}, to z < 0 */
-extern s16 D_80305D74[];                        /* {level, distance >> 5 to D_803EF710, to D_803EF711} */
-extern u8 D_80305DF0[];                         /* the crane's parts' collision */
-extern u8 D_802C236C[];                         /* the carrier's lights (56040's list) */
-extern u8 D_802C3B44[];                         /* the countdown's effect record (60F60) */
-
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_803643D6, D_803643D8;
-extern u8 D_803A7424, D_803A7426;           /* the collision walk hit something (77E20, 56040) */
 
 /* 60F60.c's */
 REGS()
@@ -90,7 +52,7 @@ void func_8029C5EC(void);
 REGS(-> s4)
 s32 func_8029C6E4(void);
 REGS(t0, t1, t3, s4, s7, t8, gp, fp)
-void func_802A92C8(s32 x, s32 z, s16 *pts, s16 *a, s32 *heights, s32 self, VS *vs, s32 mat);
+void func_802A92C8(s32 x, s32 z, s16 *pts, s16 *a, s32 *heights, s32 self, VehicleState *vs, s32 mat);
 REGS(t0, t1, t2 -> a1)
 s32 func_802AC0BC(s32 x, s32 z, s32 y);
 
@@ -99,20 +61,20 @@ void func_802BA104(void);
 void func_802BA5A4(void);
 void func_802BA638(void);
 REGS(gp)
-void func_802BA6AC(VS *vs);
+void func_802BA6AC(VehicleState *vs);
 void func_802BA91C(void);
 REGS(gp, s7)
-void func_802BA9A0(VS *vs, s32 *s7);
+void func_802BA9A0(VehicleState *vs, s32 *s7);
 REGS(gp)
-void func_802BABEC(VS *vs);
+void func_802BABEC(VehicleState *vs);
 void func_802BAD24(void);
 void func_802BB230(void);
 REGS(gp)
-void func_802BB4C0(VS *vs);
+void func_802BB4C0(VehicleState *vs);
 REGS(-> v0)
 s32 func_802BB868(void);
 REGS(gp)
-void func_802BB8B8(VS *vs);
+void func_802BB8B8(VehicleState *vs);
 
 
 /* ---- the carrier's numbers (a frame, where it's per frame) ----------------- */
@@ -147,7 +109,7 @@ static s64 dist(void) {
 }
 
 /* part i's frame (func_802A04BC's v1), and its t1 (unk13) and f0 */
-static s32 part(s32 i, Part *parts, s32 *t1, f32 *f0) {
+static s32 part(s32 i, Anim *parts, s32 *t1, f32 *f0) {
     s32 f11, f12, f14, fC, fE, t1_;
     f32 f4;
     s32 r = func_802A04BC(i, parts, &f11, &f12, &f14, &fC, &fE, &t1_, &f4);
@@ -183,8 +145,8 @@ s32 func_802BA3E8_jp(s32 speed) {
 /* the carrier's set up: from the level loader, with the model file, x and
    z, the heading, the distance to win and the top speed */
 REGS(s2, t4, t5, t6, t7, s1)
-void func_802B9C50(u8 *model, s32 x, s32 z, s32 heading, s32 dist, s32 speed) {
-    VS *vs = &D_803EF630;
+void func_802B9C50(VehicleModel *model, s32 x, s32 z, s32 heading, s32 dist, s32 speed) {
+    VehicleState *vs = &D_803EF630;
     s32 avg;
 
     CMO_MODEL = model;
@@ -223,7 +185,7 @@ void func_802B9C50(u8 *model, s32 x, s32 z, s32 heading, s32 dist, s32 speed) {
     func_802A0320(0, P);
     func_802A0290(0, 1, P);
     func_8029E558(P, CMO_BUF1, CMO_BUF0);
-    func_8029C354(VEHICLE_CMO, MODEL_AT(CMO_MODEL, 4), MODEL_AT(CMO_MODEL, 8), CMO_SCALE);
+    func_8029C354(VEHICLE_CMO, VMODEL_PTR(CMO_MODEL, unk0[1]), VMODEL_PTR(CMO_MODEL, unk0[2]), CMO_SCALE);
     func_80258230(VEHICLE_CMO, 0x96, 0x3C, 0x3C);
     func_802BABEC(vs);
     /* its first frame */
@@ -239,25 +201,25 @@ void func_802B9C50(u8 *model, s32 x, s32 z, s32 heading, s32 dist, s32 speed) {
     func_802A03D4(2, 0, P);
     func_802A040C(2, 1, P);
     func_802A0290(2, -1, P);
-    func_802A05D0(D_802C236C, 100);
-    func_802A05F8(D_802C236C, 0);
-    func_802A0620(D_802C236C, 1);
-    func_802A0508(D_802C236C, -1);
+    func_802A05D0(&D_802C236C, 100);
+    func_802A05F8(&D_802C236C, 0);
+    func_802A0620(&D_802C236C, 1);
+    func_802A0508(&D_802C236C, -1);
 }
 
 /* how far it goes before D_803EF710 and D_803EF711: the level's record in
    D_80305D74, or 0 */
 void func_802BA074(void) {
-    s16 *p;
+    CarrierRange *p;
 
     D_803EF6E8 = 0;
     D_803EF710 = 0;
     D_803EF6EC = 0;
     D_803EF711 = 0;
-    for (p = D_80305D74; p[0] >= 0; p += 3) {
-        if (p[0] == D_802E8BDC) {
-            D_803EF6E8 = (u16)p[1] << 5;
-            D_803EF6EC = (u16)p[2] << 5;
+    for (p = D_80305D74; p->level >= 0; p++) {
+        if (p->level == D_802E8BDC) {
+            D_803EF6E8 = p->to710 << 5;
+            D_803EF6EC = p->to711 << 5;
             break;
         }
     }
@@ -299,7 +261,7 @@ void func_802BA148(void) {
    (D_802E8BD0), on along its heading at its speed (up by CMO_ACCEL a frame
    to the top) */
 void func_802BA354(void) {
-    VS *vs = &D_803EF630;
+    VehicleState *vs = &D_803EF630;
     s32 step = 0, x, z;
     f32 rate;
 
@@ -341,12 +303,12 @@ void func_802BA5A4(void) {
 /* its top speed: the last of the level's records in D_80305D62 that it is
    past, if any */
 void func_802BA638(void) {
-    u8 *p;
+    CarrierSpeed *p;
     s32 z = CMO_Z >> 5, v = 0;
 
-    for (p = D_80305D62; *(s16 *)p >= 0; p += 4)
-        if (p[2] == D_802E8BDC && z >= *(s16 *)p)
-            v = p[3];
+    for (p = D_80305D62; p->z >= 0; p++)
+        if (p->level == D_802E8BDC && z >= p->z)
+            v = p->speed;
     if (v != 0)
         D_803EF6FC = v;
 }
@@ -354,7 +316,7 @@ void func_802BA638(void) {
 /* its sound's pitch by its speed, its wheels' turn (part 2, by the camera's
    heading, in thirds) and its drive shaft's (part 1, by its speed) */
 REGS(gp)
-void func_802BA6AC(VS *vs) {
+void func_802BA6AC(VehicleState *vs) {
     s32 s = VS_SPEED(vs), last = VS_SOUND_SPEED(&D_803EF630);
     u32 h;
 
@@ -382,7 +344,7 @@ void func_802BA91C(void) {
    or a wheel's height (s7: VS_WHEEL_H) changes by CMO_UNEVEN or more in a
    frame; once over, its smoke; and the countdown's effect. */
 REGS(gp, s7)
-void func_802BA9A0(VS *vs, s32 *s7) {
+void func_802BA9A0(VehicleState *vs, s32 *s7) {
     s32 lost = 0, w;
 
     if (D_803643D6 == 0) {
@@ -419,7 +381,7 @@ void func_802BA9A0(VS *vs, s32 *s7) {
         D_803EF6FE--;
     } else if (D_803EF6FF == 0) {
         if (D_803EF701 == 0) {
-            func_802A6274(D_802C3B44, 0x7A120, 1, VEHICLE_CMO, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+            func_802A6274(&D_802C3B44, 0x7A120, 1, VEHICLE_CMO, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
             D_803EF701 = 1;
         } else if (++D_803EF700 == CMO_COUNTDOWN_FRAMES) {
             D_803EF6FF = 1;
@@ -429,13 +391,14 @@ void func_802BA9A0(VS *vs, s32 *s7) {
 
 /* its matrix, its vertices and its collision */
 REGS(gp)
-void func_802BABEC(VS *vs) {
-    u8 *model = CMO_MODEL, *buf = FRAME_BUF(CMO_BUF0, CMO_BUF1);
+void func_802BABEC(VehicleState *vs) {
+    VehicleModel *model = CMO_MODEL;
+    u8 *buf = FRAME_BUF(CMO_BUF0, CMO_BUF1);
 
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(CMO_X, CMO_Y, CMO_Z, CMO_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(CMO_X, CMO_Y, CMO_Z, VEHICLE_CMO, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_CMO, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(CMO_X, CMO_Y, CMO_Z, VEHICLE_CMO, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_CMO, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the physics' settings for the carrier: gravity, and how its wheels land */
@@ -455,8 +418,8 @@ void func_802BAD24(void) {
 /* the crane's set up: from the level loader, with the model file, the
    position and the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802BAD80(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EFA20;
+void func_802BAD80(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EFA20;
     s32 avg;
 
     CR_MODEL = model;
@@ -487,7 +450,7 @@ void func_802BAD80(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     func_8029E558(Q, CR_BUF1, CR_BUF0);
     CRANE_GRABBING(vs) = 0;
     CRANE_HIT(vs) = 0;
-    func_8029C354(VEHICLE_CRANE, MODEL_AT(CR_MODEL, 4), MODEL_AT(CR_MODEL, 8), CRANE_SCALE);
+    func_8029C354(VEHICLE_CRANE, VMODEL_PTR(CR_MODEL, unk0[1]), VMODEL_PTR(CR_MODEL, unk0[2]), CRANE_SCALE);
     func_80258230(VEHICLE_CRANE, 0x96, 0x2D, 0x2D);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -538,7 +501,7 @@ void func_802BB230(void) {
 /* the crane, each frame: its controls, what stands on it, its matrix and
    its collision (CRANE_HIT when it hits something) */
 void func_802BB274(void) {
-    VS *vs = &D_803EFA20;
+    VehicleState *vs = &D_803EFA20;
 
     func_802BB230();
     if (VS_IN_SETUP(vs) == 0)
@@ -574,7 +537,7 @@ static void sound_on(SndState **h, s16 id) {
    its grab (part 2: L or R, or by itself over something to pick up), with
    their sounds; having hit something, everything stops and lets go. */
 REGS(gp)
-void func_802BB4C0(VS *vs) {
+void func_802BB4C0(VehicleState *vs) {
     s32 t1;
     f32 f0;
 
@@ -634,16 +597,15 @@ void func_802BB4C0(VS *vs) {
         func_802608C8(D_803EFAE0);
 }
 
-extern u8 D_803A6B30[];                 /* 0x14-byte records, to 0xFF in byte 0x13 */
 
-/* D_803A6B30's record func_8029C6E4 finds (kind 6, id 0x3BD): the hook's
-   position (the original has it in $s0..$s2 from there) */
-static s32 *record_3bd(void) {
-    u8 *p;
+/* D_803A6B30's record func_8029C6E4 finds (kind 6, the sphere of radius
+   0x3BD): the hook's position (the original has it in $s0..$s2 from there) */
+static KindPart *record_3bd(void) {
+    KindPart *p;
 
-    for (p = D_803A6B30; (s8)p[0x13] != -1; p += 0x14)
-        if (p[0x12] == 6 && *(s32 *)(p + 0xC) == 0x3BD)
-            return (s32 *)p;
+    for (p = D_803A6B30; p->end != -1; p++)
+        if (p->kind == 6 && p->r == 0x3BD)
+            return p;
     return NULL;
 }
 
@@ -651,26 +613,27 @@ static s32 *record_3bd(void) {
    things out of (func_8029C6E4 finds the hook's position) */
 REGS(-> v0)
 s32 func_802BB868(void) {
-    s32 *p;
+    KindPart *p;
 
     if (D_802E8BDC != CRANE_LEVEL || func_8029C6E4() == 0)
         return 0;
     p = record_3bd();
-    return func_802AC0BC(p[0], p[2], p[1]);
+    return func_802AC0BC(p->x, p->z, p->y);
 }
 
 /* the crane's matrix, its vertices, its arm's and its collision */
 REGS(gp)
-void func_802BB8B8(VS *vs) {
-    u8 *model = CR_MODEL, *buf = FRAME_BUF(CR_BUF0, CR_BUF1);
+void func_802BB8B8(VehicleState *vs) {
+    VehicleModel *model = CR_MODEL;
+    u8 *buf = FRAME_BUF(CR_BUF0, CR_BUF1);
     s32 *m = (s32 *)(buf + MODEL_MTX_OFF(model));
 
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(CR_X, CR_Y, CR_Z, CRANE_SCALE, m);
-    func_8029C454(CR_X, CR_Y, CR_Z, VEHICLE_CRANE, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_CRANE, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
-    func_802AABE4(VEHICLE_CRANE, (u16 *)MODEL_AT(model, 8), buf, 0, 0);
-    func_8029D040(CR_X, CR_Z, VEHICLE_CRANE, MODEL_AT(model, 0xC), VS_HEADING(vs), Q, buf);
+    func_8029C454(CR_X, CR_Y, CR_Z, VEHICLE_CRANE, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_CRANE, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
+    func_802AABE4(VEHICLE_CRANE, (u16 *)VMODEL_PTR(model, unk0[2]), buf, 0, 0);
+    func_8029D040(CR_X, CR_Z, VEHICLE_CRANE, VMODEL_PTR(model, unk0[3]), VS_HEADING(vs), Q, buf);
 }

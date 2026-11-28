@@ -37,7 +37,7 @@
 #include "port_f2i.h"
 #include "hdtext.h"
 #include "micons.h"
-#include "host_game_vars.h"
+#include "game.h"
 
 /* ---- state ------------------------------------------------------------------- */
 
@@ -425,12 +425,12 @@ NOINLINE static void mtx_mul(float r[4][4], float a[4][4], float b[4][4]) {
 }
 
 static void load_mtx(float m[4][4], GfxAddr addr) {
-    const HostMtx *mtx = (const HostMtx *)addr;
+    const Mtx *mtx = (const Mtx *)addr;
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 4; j++) {
             int k = i * 4 + j;
-            int16_t hi = (int16_t)host_mtx_half(mtx, k);
-            uint16_t lo = host_mtx_half(mtx, 16 + k);
+            int16_t hi = (int16_t)gfx_mtx_half(mtx, k);
+            uint16_t lo = gfx_mtx_half(mtx, 16 + k);
             m[i][j] = (float)(int32_t)((uint32_t)(uint16_t)hi << 16 | lo) / 65536.0f;
         }
 }
@@ -734,7 +734,7 @@ static GfxAddr ikey(GfxAddr a, int *kind) {
     *kind = IK_ADDR;
     if (gs.seg[2]) {
         GfxAddr fb = seg_base(2);
-        if (a >= fb && a < fb + host_layout(PORT_LAYOUT_FRAME_SIZE)) {
+        if (a >= fb && a < fb + sizeof(Frame)) {
             *kind = IK_FRAME;
             return 0x02000000u | (a - fb);      /* (the value: as hashed before kinds) */
         }
@@ -890,7 +890,7 @@ static void vtx_tail(GfxAddr a, int v0, int m) {
    load, its position as the matrix's rows summed, the lights' dot products
    four lights at a time, its color as one vector; what do_vtx's scalar
    loop does, to the bit */
-NOINLINE static void vtx_simd(const HostVtx *p, int v0, int n, float ldir[8][3], float ladir[2][3]) {
+NOINLINE static void vtx_simd(const Vtx *p, int v0, int n, float ldir[8][3], float ladir[2][3]) {
     f4 m0 = ld4(gs.mvp[0]), m1 = ld4(gs.mvp[1]), m2 = ld4(gs.mvp[2]), m3 = ld4(gs.mvp[3]);
     int lit = (gs.geom & 0x20000) != 0, tgen = lit && (gs.geom & 0x40000), fog = (gs.geom & 0x10000) != 0;
     int nl = gs.nlights, ng = 0;
@@ -948,7 +948,7 @@ NOINLINE static void vtx_simd(const HostVtx *p, int v0, int n, float ldir[8][3],
                 c = c + (d[l] > 0 ? d[l] : 0.0f) * lc[l];
             i4 over = c > k255;
             col = (f4)(((i4)c & ~over) | ((i4)k255 & over));
-            col[3] = p->a;
+            col[3] = p->n.a;
             if (tgen) {
                 s = (d[nl] * 0.5f + 0.5f) * 32 * 32 * 32;
                 t = (d[nl + 1] * 0.5f + 0.5f) * 32 * 32 * 32;
@@ -977,7 +977,7 @@ static unsigned vtx_gen;
 NOINLINE static void do_vtx(uint32_t w0, uintptr_t w1) {
     int n = ((w0 >> 20) & 0xF) + 1, v0 = (w0 >> 16) & 0xF;
     GfxAddr a = gfx_addr(w1);
-    const HostVtx *p = (const HostVtx *)a;
+    const Vtx *p = (const Vtx *)a;
     vtx_addr = a;
     vtx_gen++;
     if (gs.mvp_dirty) {
@@ -1007,14 +1007,14 @@ NOINLINE static void do_vtx(uint32_t w0, uintptr_t w1) {
 #else
     for (int i = 0; i < n && v0 + i < 16; i++, p++) {
         Vtx4 *v = &gs.v[v0 + i];
-        float x = p->ob[0], y = p->ob[1], z = p->ob[2];
+        float x = p->v.ob[0], y = p->v.ob[1], z = p->v.ob[2];
         v->x = x * gs.mvp[0][0] + y * gs.mvp[1][0] + z * gs.mvp[2][0] + gs.mvp[3][0];
         v->y = x * gs.mvp[0][1] + y * gs.mvp[1][1] + z * gs.mvp[2][1] + gs.mvp[3][1];
         v->z = x * gs.mvp[0][2] + y * gs.mvp[1][2] + z * gs.mvp[2][2] + gs.mvp[3][2];
         v->w = x * gs.mvp[0][3] + y * gs.mvp[1][3] + z * gs.mvp[2][3] + gs.mvp[3][3];
-        float s = p->tc[0], t = p->tc[1];
+        float s = p->v.tc[0], t = p->v.tc[1];
         if (gs.geom & 0x20000) {
-            float nx = p->n[0], ny = p->n[1], nz = p->n[2];
+            float nx = p->n.n[0], ny = p->n.n[1], nz = p->n.n[2];
             float len = sqrtf(nx * nx + ny * ny + nz * nz);
             if (len > 0) { nx /= len; ny /= len; nz /= len; }
             float c[3] = { gs.lcol[gs.nlights][0], gs.lcol[gs.nlights][1], gs.lcol[gs.nlights][2] };
@@ -1040,11 +1040,11 @@ NOINLINE static void do_vtx(uint32_t w0, uintptr_t w1) {
                 t = (ey * 0.5f + 0.5f) * 32 * 32 * 32;
             }
         } else {
-            v->r = p->cn[0];
-            v->g = p->cn[1];
-            v->b = p->cn[2];
+            v->r = p->v.cn[0];
+            v->g = p->v.cn[1];
+            v->b = p->v.cn[2];
         }
-        v->a = p->a;
+        v->a = p->n.a;
         if ((gs.geom & 0x10000) && v->w > 0) {  /* G_FOG: the fog factor into shade alpha */
             float f = v->z / v->w * gs.fog_mul + gs.fog_off;
             v->a = f < 0 ? 0 : f > 255 ? 255 : f;
@@ -2019,11 +2019,11 @@ static void hud_load(int v0, int n) {
 
 /* drawtext.c's character k of buffer base: its quad's corner, width and height */
 static void hud_char(GfxAddr base, int k, int *x, int *y, int *w, int *h) {
-    const HostVtx *q = (const HostVtx *)base + 4 * k;         /* its quad's four vertices */
-    *x = q[0].ob[0];
-    *y = q[0].ob[1];
-    *w = q[1].ob[0] - *x;
-    *h = q[2].ob[1] - *y;
+    const Vtx *q = (const Vtx *)base + 4 * k;         /* its quad's four vertices */
+    *x = q[0].v.ob[0];
+    *y = q[0].v.ob[1];
+    *w = q[1].v.ob[0] - *x;
+    *h = q[2].v.ob[1] - *y;
 }
 
 /* j and k are neighbours in one string: on one line, the same size, an
@@ -2079,7 +2079,7 @@ static float hud_tri_dx(int i0, int i1, int i2) {
     if (hud_proj_kind() == HUD_NO)
         return 0;
     GfxAddr a = hud_vsrc[i0 & 15];
-    if (a - hud_base() < host_layout(PORT_LAYOUT_FRAME_SIZE))   /* the frame's own: placed in the world */
+    if (a - hud_base() < sizeof(Frame))   /* the frame's own: placed in the world */
         return 0;
     float x0, x1;
     if (!hud_text(a, &x0, &x1)) {
@@ -2108,8 +2108,8 @@ static int hud_find(int i) {
 static void hud_scan(GfxAddr dl, int depth, GfxAddr *proj) {
     for (int n = 0; n < GFX_MAX_CMDS; n++, dl += sizeof(GfxCmd)) {
         const GfxCmd *c = (const GfxCmd *)dl;
-        uint32_t w0 = (uint32_t)c->w0;
-        uintptr_t w1a = c->w1;
+        uint32_t w0 = (uint32_t)c->words.w0;
+        uintptr_t w1a = c->words.w1;
         uint32_t w1 = (uint32_t)w1a;
         switch (w0 >> 24) {
         case 0x01:                                              /* G_MTX */
@@ -2285,11 +2285,11 @@ static void globe_tri(void) {
     if (globe_gen == vtx_gen)
         return;
     globe_gen = vtx_gen;
-    const HostVtx *p = (const HostVtx *)vtx_addr;
+    const Vtx *p = (const Vtx *)vtx_addr;
     float c[3] = { 0, 0, 0 };
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 3; j++)
-            c[j] += p[i].ob[j] / 4.0f;
+            c[j] += p[i].v.ob[j] / 4.0f;
     int sc[4] = { gs.sc_x0, gs.sc_y0, gs.sc_x1, gs.sc_y1 };
     GfxAddr dl = micons_globe(c, gs.mv[gs.mv_top], !ipass, gs.prim[3], gs.cimg_addr, gs.cimg_siz, gs.cimg_w,
                               gs.zimg_addr, sc);
@@ -2906,7 +2906,7 @@ static void run(GfxAddr dl, int depth) {
     GfxAddr list = dl;
     for (int n = 0; n < GFX_MAX_CMDS; n++, dl += sizeof(GfxCmd)) {
         const GfxCmd *c = (const GfxCmd *)dl;
-        uintptr_t w0a = c->w0, w1a = c->w1;
+        uintptr_t w0a = c->words.w0, w1a = c->words.w1;
         uint32_t w0 = (uint32_t)w0a, w1 = (uint32_t)w1a;
         uint8_t op = w0 >> 24;
         if (gfx_strict)
@@ -2927,8 +2927,8 @@ static void run(GfxAddr dl, int depth) {
         case 0x03: {                                            /* G_MOVEMEM */
             int idx = (w0 >> 16) & 0xFF;
             const GfxAddr m = gfx_addr(w1a);
-            const HostViewport *vp = (const HostViewport *)m;
-            const HostLight *lt = (const HostLight *)m;
+            const Vp_t *vp = (const Vp_t *)m;
+            const Light_t *lt = (const Light_t *)m;
             if (idx == 0x80) {                                  /* viewport */
                 for (int i = 0; i < 3; i++) {
                     gs.vp_scale[i] = vp->vscale[i] / 4.0f;
@@ -3002,7 +3002,7 @@ static void run(GfxAddr dl, int depth) {
             CALL(tri)(((w1 >> 16) & 0xFF) / 10, ((w1 >> 8) & 0xFF) / 10, (w1 & 0xFF) / 10, w1 >> 24);
             break;
         case 0xE4: case 0xE5: {                                 /* texture rectangle */
-            uint32_t h2 = (uint32_t)c[1].w1, hc = (uint32_t)c[2].w1;     /* (its two halves' w1s) */
+            uint32_t h2 = (uint32_t)c[1].words.w1, hc = (uint32_t)c[2].words.w1;     /* (its two halves' w1s) */
             CALL(tex_rect)(w0, w1, h2, hc, op == 0xE5);
             dl += 2 * sizeof(GfxCmd);
             break;

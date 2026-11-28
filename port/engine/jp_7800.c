@@ -12,8 +12,6 @@
 
 #ifdef VERSION_JP
 
-extern char D_8036B980[];
-extern u16 D_802F4880[];
 extern u16 D_802E8CA0[];
 
 /* a level's results into the player's record: the medal (returned), the

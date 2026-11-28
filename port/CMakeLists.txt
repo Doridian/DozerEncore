@@ -609,10 +609,16 @@ elseif(NOT PORT_THREADS STREQUAL "ucontext" OR NOT PORT_UCONTEXT_FOUND)
     message(FATAL_ERROR "PORT_THREADS is pthread, or ucontext where there is one (not macOS, emscripten or musl), not ${PORT_THREADS}")
 endif()
 message(STATUS "game threads: ${PORT_THREADS}")
+# The host reads the game's structures through the game's own headers
+# (host/game.h): its directories and definitions, and the SDK's after the
+# host's own, so that libc's headers are the ones it gets
 target_include_directories(host PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/host ${SDL2_INCLUDE_DIRS})
+    ${CMAKE_CURRENT_SOURCE_DIR}/host ${SDL2_INCLUDE_DIRS} ${GEN} ${BLAST} ${BLAST}/include)
+foreach(dir ${SDK_INCLUDES})
+    target_compile_options(host PRIVATE "SHELL:-idirafter ${dir}")
+endforeach()
 target_compile_options(host PRIVATE ${HOST_FLAGS} ${SDL2_CFLAGS_OTHER})
-target_compile_definitions(host PRIVATE ${PORT_VERSION_DEFINE} PORT_ROM_SHA1="${PORT_ROM_SHA1}"
+target_compile_definitions(host PRIVATE ${N64_DEFINES} PORT_ROM_SHA1="${PORT_ROM_SHA1}"
     PORT_VERSION_NAME="${PORT_VERSION}")
 if(PORT_ASSET_CHECK)
     target_compile_definitions(host PRIVATE PORT_FILL_CHECK)

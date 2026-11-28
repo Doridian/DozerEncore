@@ -16,18 +16,6 @@
 #include "buildings.h"
 
 /* Thunderfist's .bss (asm/data/hd_code/6C5E0.bss.s) */
-extern Part D_803EDC10[32];
-extern VS D_803EDF10;
-extern s32 D_803EDFB8, D_803EDFBC, D_803EDFC0;  /* x, y, z */
-extern u8 *D_803EDFC4;                          /* its model file */
-extern u8 *D_803EDFC8;                          /* two 0x1400-byte buffers, one per frame */
-extern u8 *D_803EDFCC;
-extern SndState *D_803EDFD0;                    /* its sound while it is in */
-extern u16 D_803EDFD4;                          /* the heading it turns to against a wall (D_803A7425) */
-extern s16 D_803EDFD6;                          /* the step sounds' last frame */
-extern s8 D_803EDFD8;                           /* turning to it */
-extern u8 D_803EDFD9;
-extern u8 D_803EDFDA;                           /* facing the way the wall allows (within MAGOO_FACING) */
 
 #define P D_803EDC10
 #define X D_803EDFB8
@@ -47,23 +35,13 @@ extern u8 D_803EDFDA;                           /* facing the way the wall allow
 #define MAGOO_CRASH 3                   /* crashed into something rolling (part 0x1F) */
 #define MAGOO_GET_UP 4                  /* getting up (part 3) */
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u64 D_803649D8;                          /* this frame's random (osGetTime) */
-extern u8 D_80370C35;                           /* 45BB0.c: the stick plays the buttons (A and B don't roll) */
-extern u8 D_803F7804;                           /* it crashes through what it hits (77E20) */
-extern u8 D_80305CF0[];                         /* its parts' collision (56040's func_8029A800) */
-extern u8 D_802C2308[];                         /* its head (56040's list) */
-extern u8 D_802C2984[];                         /* the dust's effect record (60F60) */
-
 void func_802B14E8(void);
 REGS(gp)
-void func_802B18F4(VS *vs);
+void func_802B18F4(VehicleState *vs);
 REGS(gp)
-void func_802B2768(VS *vs);
+void func_802B2768(VehicleState *vs);
 REGS(gp -> s3)
-s32 func_802B28B8(VS *vs);
+s32 func_802B28B8(VehicleState *vs);
 void func_802B2900(void);
 
 
@@ -112,8 +90,8 @@ static void body_anim(s32 anim) {
 /* set up: from the level loader, with the model file, the position and
    the heading */
 REGS(s2, t7, s3, s0, s1)
-void func_802B0DA0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803EDF10;
+void func_802B0DA0(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803EDF10;
     s32 avg;
 
     MODEL = model;
@@ -149,7 +127,7 @@ void func_802B0DA0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     D_803EDFD8 = 0;
     D_803EDFDA = 0;
     D_803EDFD9 = 0;
-    func_8029C354(VEHICLE_MAGOO, MODEL_AT(model, 4), MODEL_AT(model, 8), MAGOO_SCALE);
+    func_8029C354(VEHICLE_MAGOO, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), MAGOO_SCALE);
     func_80258230(VEHICLE_MAGOO, 0x64, 0x2D, 0x2D);
     func_802A0360(1, 0, P, 0.0f);
     func_802A0290(1, 1, P);
@@ -164,7 +142,7 @@ void func_802B0DA0(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
 
 /* hd.c's: whether it can be left: on the ground and walking */
 u8 func_802B1150(void) {
-    VS *vs = &D_803EDF10;
+    VehicleState *vs = &D_803EDF10;
 
     return !ANY_AIRBORNE(vs) && MAGOO_STATE(vs) == MAGOO_WALK;
 }
@@ -184,9 +162,9 @@ void func_802B1228(void) {
     D_8036444C = 0x1068;
     D_80364450 = 0xBB8;
     func_80260650(D_80367738, 0x50, &D_803EDFD0);
-    func_802A05D0(D_802C2308, 0x19);
-    func_802A05F8(D_802C2308, 0);
-    func_802A0620(D_802C2308, 0);
+    func_802A05D0(&D_802C2308, 0x19);
+    func_802A05F8(&D_802C2308, 0);
+    func_802A0620(&D_802C2308, 0);
     func_802A039C(7, 2, P);
     func_802A040C(7, 1, P);
     func_802A0480(7, 1, P, 0.5f);
@@ -203,7 +181,7 @@ void func_802B1228(void) {
 
 /* hd.c's: put back on the ground where it is */
 void func_802B13D8(void) {
-    VS *vs = &D_803EDF10;
+    VehicleState *vs = &D_803EDF10;
 
     func_802A9A60(VS_WHEELS(vs), Y, X, Z, VS_WHEEL_H(vs), &Y, (s16 *)&VS_HEADING(vs), VEHICLE_MAGOO, vs, 0);
     func_802B2768(vs);
@@ -217,7 +195,7 @@ void func_802B14E8(void) {
 
 /* each frame */
 void func_802B152C(void) {
-    VS *vs = &D_803EDF10;
+    VehicleState *vs = &D_803EDF10;
     s32 step = 0, x, z, rate_i, turn, h;
     s8 *stick_addr;
     s32 stick;
@@ -303,7 +281,7 @@ static void hand_over(const s32 *parts, s32 n, s32 to, s32 stop_first) {
 /* standing: once, the walk's animation (the body's, then the legs')
    handed over to idle 7; then now and then (1 in MAGOO_IDLE_CHANCE + 1) a
    random idle (7, 8 or 9) when none plays */
-static void stand(VS *vs) {
+static void stand(VehicleState *vs) {
     s32 r;
 
     if (MAGOO_WALKING(vs) != 0) {
@@ -343,7 +321,7 @@ static void leg_speed(s32 leg) {
    D_80370C35, at MAGOO_ROLL_MIN_SPEED or more), or the step of the leg in
    front (dust now and then); its step done, the next one: the right leg's
    (part 5) at MAGOO_STRIDE_SPEED or more, else the left's. */
-static void walk(VS *vs) {
+static void walk(VehicleState *vs) {
     s32 a0, leg, idles[3] = { 7, 8, 9 };
 
     if (MAGOO_WALKING(vs) != 1) {
@@ -374,7 +352,7 @@ static void walk(VS *vs) {
         return;
     }
     if (((u32)D_803649D8 >> 8 & 0x2F) == 0)
-        func_802A6274(D_802C2984, 0xEA60, 1, VEHICLE_MAGOO, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+        func_802A6274(&D_802C2984, 0xEA60, 1, VEHICLE_MAGOO, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1);
     if (MAGOO_LEG(vs) != 0 && MAGOO_LEG(vs) != 1)
         engine_trap(N64_PC(0x802B1FCC));
     for (leg = MAGOO_LEG(vs) == 0 ? 1 : 5;; ) {
@@ -391,7 +369,7 @@ static void walk(VS *vs) {
 
 /* getting out of the ball: forward at MAGOO_UNCURL_SPEED, the body's
    animation 0x32, walking again (`part` the ball's part, stopped, or -1) */
-static void uncurl(VS *vs, s32 ball, s32 sound_first) {
+static void uncurl(VehicleState *vs, s32 ball, s32 sound_first) {
     if (sound_first)
         func_802C444C();
     if (VS_SPEED(vs) >= 0)
@@ -410,9 +388,9 @@ static void uncurl(VS *vs, s32 ball, s32 sound_first) {
     MAGOO_STATE(vs) = MAGOO_WALK;
 }
 
-/* crashed rolling into something (VS unk9C): the speed halved, the
+/* crashed rolling into something (VehicleState.unk9C): the speed halved, the
    crash's animation, through what it hits (D_803F7804) */
-static void crash(VS *vs, s32 ball) {
+static void crash(VehicleState *vs, s32 ball) {
     VS_SPEED(vs) = VS_SPEED(vs) >> 1;
     if (ball < 0)
         func_802794A4();
@@ -434,7 +412,7 @@ static void crash(VS *vs, s32 ball) {
    unk9D or facing along a wall; curling done, rolling.  Crashed: the
    sound and dust; its animation done, getting up; that done, walking. */
 REGS(gp)
-void func_802B18F4(VS *vs) {
+void func_802B18F4(VehicleState *vs) {
     s32 t1, last;
 
     switch (MAGOO_STATE(vs)) {
@@ -488,7 +466,7 @@ void func_802B18F4(VS *vs) {
             func_802C444C();
             func_80260650(D_80367738, 0x4B, NULL);
         }
-        func_802A6274(D_802C2984, 0x222E0, 1, VEHICLE_MAGOO, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+        func_802A6274(&D_802C2984, 0x222E0, 1, VEHICLE_MAGOO, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         func_802BCC10();
         if (part(0x1F, NULL, NULL) != 1) {
             D_803F7804 = 0;
@@ -501,7 +479,7 @@ void func_802B18F4(VS *vs) {
         }
         break;
     case MAGOO_GET_UP:
-        func_802A6274(D_802C2984, 0x222E0, 1, VEHICLE_MAGOO, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+        func_802A6274(&D_802C2984, 0x222E0, 1, VEHICLE_MAGOO, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
         func_802BCC10();
         if (part(3, NULL, NULL) != 1) {
             D_803F7804 = 1;
@@ -518,8 +496,9 @@ void func_802B18F4(VS *vs) {
 
 /* Thunderfist's matrix (turned a quarter), its vertices and its collision */
 REGS(gp)
-void func_802B2768(VS *vs) {
-    u8 *model = MODEL, *buf = FRAME_BUF(BUF0, BUF1);
+void func_802B2768(VehicleState *vs) {
+    VehicleModel *model = MODEL;
+    u8 *buf = FRAME_BUF(BUF0, BUF1);
     s32 h = (u16)VS_HEADING(vs) + ANGLE_QUARTER;
 
     if (h >= ANGLE_TURN)
@@ -528,14 +507,14 @@ void func_802B2768(VS *vs) {
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     func_802AA764(X, Y, Z, MAGOO_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(X, Y, Z, VEHICLE_MAGOO, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(VEHICLE_MAGOO, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
+    func_8029C454(X, Y, Z, VEHICLE_MAGOO, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(VEHICLE_MAGOO, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
 }
 
 /* the steering rate: none standing, MAGOO_STEER_ROLL in the ball, else
    MAGOO_STEER */
 REGS(gp -> s3)
-s32 func_802B28B8(VS *vs) {
+s32 func_802B28B8(VehicleState *vs) {
     if (VS_SPEED(vs) == 0)
         return 0;
     return MAGOO_STATE(vs) == MAGOO_ROLL || MAGOO_STATE(vs) == MAGOO_CURL ? MAGOO_STEER_ROLL : MAGOO_STEER;

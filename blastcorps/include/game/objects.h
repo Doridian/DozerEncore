@@ -240,18 +240,31 @@ SIZE_CHECK(UnkStruct_8039C800, 0x28);
 
 /*
  * LevelHeader.vehicles: 9-byte records, read a byte at a time
- * (func_802A350C), so they have no alignment; this is their layout, not a
- * struct the code declares.  heading: 0 is +z (north), 0x400 +x (west).
+ * (func_802A350C), so they have no alignment: the halves are big-endian
+ * byte pairs (engine.h's BE16S, BE16U).  heading: 0 is +z (north), 0x400
+ * +x (west).  D_803BE6F8 points at them, as the start points.
  */
 #define LEVEL_VEHICLE_SIZE 9
-/* u8 type (VehicleType); s16 x, y, z; u16 heading */
+typedef struct LevelVehicle {
+    /* 0x0 */ u8 type;              /* VehicleType */
+    /* 0x1 */ u8 x[2], y[2], z[2];  /* s16, world units */
+    /* 0x7 */ u8 heading[2];
+} LevelVehicle;
+SIZE_CHECK(LevelVehicle, LEVEL_VEHICLE_SIZE);
 
 /*
  * LevelHeader.carrier: one 10-byte record, read a byte at a time
- * (func_802A303C): u8 speed; s16 x, z; u16 heading; u16 distance (to the
- * end of the level); u8 unk9.
+ * (func_802A303C), as LevelVehicle's.
  */
 #define LEVEL_CARRIER_SIZE 10
+typedef struct LevelCarrier {
+    /* 0x0 */ u8 speed;             /* 0: no carrier */
+    /* 0x1 */ u8 x[2], z[2];        /* s16, world units */
+    /* 0x5 */ u8 heading[2];
+    /* 0x7 */ u8 distance[2];       /* to the end of the level */
+    /* 0x9 */ u8 unk9;
+} LevelCarrier;
+SIZE_CHECK(LevelCarrier, LEVEL_CARRIER_SIZE);
 
 /* LevelHeader.buildings, read by func_802A1D54 (14 bytes). */
 typedef struct LevelBuilding {
@@ -259,8 +272,8 @@ typedef struct LevelBuilding {
     /* 0x2 */ s16 y;
     /* 0x4 */ s16 z;
     /* 0x6 */ u16 type;          /* the model (model_table index) */
-    /* 0x8 */ u8 counts;         /* 1: counts towards the destroyed buildings (D_8036EB93) */
-    /* 0x9 */ u8 unk9;
+    /* 0x8 */ u8 counts;         /* Building.unkEB (func_802A21AC), func_802A20F4's flag */
+    /* 0x9 */ u8 unk9;           /* Model.unk6, summed into D_8036EB93 */
     /* 0xA */ u16 behavior;      /* 1 vertical, 2 circle, 3 horizontal, 4 follow the player, 5 rotate 90 */
     /* 0xC */ u16 speed;
 } LevelBuilding;
@@ -309,11 +322,10 @@ typedef struct Building {
 } Building;
 SIZE_CHECK_C(Building, 0xFC);
 
-extern Building D_803F4030[];
+#define BUILDING_MAX 55
+extern Building D_803F4030[BUILDING_MAX];
 extern Building *D_803F7654;       /* one past the last */
 
-/* the effects' sprites by kind (hd_code 7D9D0's table; the handwritten code's func_802A6274) */
-extern u8 *D_802C3FFC[];
 
 /* LevelHeader.unk58 (in two levels): what hd_code 32E00.c walks from
  * D_803BE6FC to D_803BE700.  (tools/assetlib/level.py writes it as four
@@ -325,7 +337,6 @@ typedef struct LevelUnk58 {
     /* 0x4 */ u8 unk4;
     /* 0x5 */ u8 unk5;
     /* 0x6 */ u8 unk6;
-    /* 0x7 */ u8 pad7;
 } LevelUnk58;
 SIZE_CHECK(LevelUnk58, 8);
 
@@ -341,11 +352,11 @@ SIZE_CHECK(LevelCommPoint, 8);
 /* LevelHeader.bounds40 and bounds44: boxes in x/z with a height
  * (func_802A5510 takes the highest one the player is in). */
 typedef struct LevelBox {
-    /* 0x0 */ u16 x1;
-    /* 0x2 */ u16 z1;
-    /* 0x4 */ u16 x2;
-    /* 0x6 */ u16 z2;
-    /* 0x8 */ u16 y;
+    /* 0x0 */ s16 x1;
+    /* 0x2 */ s16 z1;
+    /* 0x4 */ s16 x2;
+    /* 0x6 */ s16 z2;
+    /* 0x8 */ s16 y;              /* the height; 3000 for no ground (port/engine/60D50.c) */
 } LevelBox;
 SIZE_CHECK(LevelBox, 0xA);
 
@@ -365,12 +376,7 @@ SIZE_CHECK(LevelBounds, 8);
  * in D_803BDB10 (LevelHeader.unk8[0] * unk8[1] of them); func_802A3D54 and
  * func_802A3DF8 walk the collision groups (LevelHeader.unk10[0] * unk10[1]).
  */
-typedef struct LevelTerrainTri {
-    /* 0x00 */ s16 v[3][3];
-    /* 0x12 */ u8 type;          /* 1 dirt, 2 road, 3 grass, 5 pond, 0x67 gravel (docs) */
-    /* 0x13 */ u8 flags;
-} LevelTerrainTri;
-SIZE_CHECK(LevelTerrainTri, 0x14);
+/* the terrain's triangles: game/collision.h's GroundTri */
 
 typedef struct LevelCollisionTri {
     /* 0x00 */ s16 v[3][3];

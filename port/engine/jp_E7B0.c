@@ -15,32 +15,15 @@
 
 #ifdef VERSION_JP
 
-extern s32 D_80218D28;
-extern s32 D_80218EF0;
-extern OSPfsState D_80218B20[0x10];
-extern u8 D_802189C0[][0x11];
-extern u8 D_80218AD0[0x10][5];
-extern char D_80218740[0x10][0x50];
-extern char D_80219F90[0x40];
-extern char D_80219FB0[0x40];
-extern u16 D_80219F00_jp[0x20];
-extern u16 D_8020BFEC_jp[4];
-extern u16 D_8020BFF4_jp[4];
-extern u16 D_8020BFFC_jp[2];
 extern char D_8020F3E0[];
 extern u16 D_80301040[], D_803010D0[], D_80301080[], D_80304A60[], D_80304A70[];
-extern OSThread D_80218D30;
-extern SchedClient D_80218EE0;
-extern u8 D_80218EF8[0x1000];
-extern OSMesgQueue D_80219EF8, D_80219F30, D_80219F50;
-extern OSMesg D_80219F10[8], D_80219F48[2], D_80219F68[8];
-extern Sched D_80315440;
+extern u64 D_80218EF8[0x1000 / sizeof(u64)];
 
 /* the Pak thread and its queues */
 void func_801F57B0(void) {
     s32 size = 0xDE0;
 
-    osCreateThread(&D_80218D30, 2, func_801F58E8, NULL, D_80218EF8 + 0x1000, 0xB);
+    osCreateThread(&D_80218D30, 2, func_801F58E8, NULL, &D_80218EF8[0x1000 / sizeof(u64)], 0xB);
     osCreateMesgQueue(&D_80219EF8, D_80219F10, 8);
     osCreateMesgQueue(&D_80219F30, D_80219F48, 1);
     osCreateMesgQueue(&D_80219F50, D_80219F68, 8);

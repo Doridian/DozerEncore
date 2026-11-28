@@ -2,8 +2,8 @@
  * hd_code 56040 (us.v11 0x8029A800-0x802A06F8): the vehicles' parts and
  * their collisions, as native C (engine.h).
  *
- *   - Animations.  A vehicle's parts are 32 Part records (vehicle.h's
- *     UnkStruct_803ED460), each the state of one animation (Anim below);
+ *   - Animations.  A vehicle's parts are 32 Anim records (vehicle.h),
+ *     each the state of one animation;
  *     the vehicle modules set them through the helpers here, by index or,
  *     for the texture animations in D_803B35F8, by their data's address.
  *     func_8029E558 steps a vehicle's animations each frame and builds its
@@ -27,29 +27,7 @@
 
 /* ---- the records ---------------------------------------------------------- */
 
-/* A Part as the state of an animation (the same 0x18 bytes as vehicle.h's
-   UnkStruct_803ED460; func_8029F1BC steps it) */
-typedef struct Anim {
-    /* 0x00 */ u8 *data;            /* AnimData (key frames), or a TexAnim */
-    /* 0x04 */ f32 t;               /* the fraction from key `key` to the next */
-    /* 0x08 */ f32 tension;         /* the spline's (func_8029F110) */
-    /* 0x0C */ s16 loops;           /* the times it went past an end */
-    /* 0x0E */ s16 limit;           /* the loops it stops at; -1 never */
-    /* 0x10 */ s8 running;
-    /* 0x11 */ s8 back;             /* running backwards */
-    /* 0x12 */ s8 mode;             /* at an end: ANIM_WRAP or ANIM_BOUNCE */
-    /* 0x13 */ s8 key;
-    /* 0x14 */ u8 speed;            /* the rate's multiplier */
-    /* 0x15 */ u8 interp;           /* ANIM_KEYS or ANIM_SPLINE */
-    /* 0x16 */ u8 pad16[2];
-} Anim;
-SIZE_CHECK_C(Anim, 0x18);
 #define ANIM(p) ((Anim *)(p))
-
-#define ANIM_WRAP 0                     /* Anim.mode: start again */
-#define ANIM_BOUNCE 1                   /* ... turn round */
-#define ANIM_KEYS 0                     /* Anim.interp: straight between two keys */
-#define ANIM_SPLINE 1                   /* ... a cardinal spline through four */
 
 /* An animation's data (Anim.data): n keys, a speed per key boundary (the
    rate between key k and k + 1 goes from speed[k] to speed[k + 1]), the
@@ -87,70 +65,12 @@ static AnimPart *anim_parts(u8 *d) {
     return (AnimPart *)r;
 }
 
-/* A texture animation's data (an Anim's for D_803B35F8): the vehicle type
-   whose model it patches, n keys, the textures a key changes (c), whether
-   it blends each into the next key's (by the fraction), n + 1 rates (u16,
-   from 4), then each key's c texture kinds. */
-typedef struct TexAnim {
-    /* 0x00 */ u8 type;
-    /* 0x01 */ u8 n;
-    /* 0x02 */ u8 c;
-    /* 0x03 */ u8 second;
-    /* 0x04 */ u16 rate[1];
-} TexAnim;
-#define TEXANIM_KINDS(T, k) ((u16 *)((u8 *)(T) + (T)->n * 2 + 4) + (T)->c * (k))
+/* TexAnim, TexSlot, TexPatch: game/texture.h */
 
-/* D_803A7440: the textures the texture animations have loaded */
-typedef struct TexSlot {
-    /* 0x0000 */ TexAnim *owner;
-    /* 0x0004 */ u16 kind;
-    /* 0x0006 */ u8 used;
-    /* 0x0007 */ u8 refs;           /* the animations that use it this frame */
-    /* 0x0008 */ u8 pad8[8];
-    /* 0x0010 */ u8 data[0x1000];   /* (the texture; its physical address is
-                                       what goes into the display list) */
-} TexSlot;
-SIZE_CHECK_C(TexSlot, 0x1010);
-#define TEX_SLOTS 12
-extern TexSlot D_803A7440[TEX_SLOTS];
-
-/* D_803B3500..D_803B35F0: where a model's display list loads an animated
-   texture (a G_SETTIMG's word), by func_8029DF78 */
-typedef struct TexPatch {
-    /* 0x00 */ TexAnim *anim;
-    /* 0x04 */ s32 off;             /* the G_SETTIMG's address word, from the list's start (bytes) */
-    /* 0x08 */ s32 idx;             /* which of the frame's textures */
-} TexPatch;
-/* a TexPatch's command in the list at dl */
-#define PATCH_CMD(dl, e) ((Gfx *)((u8 *)(dl) + (e)->off - __builtin_offsetof(Gfx, words.w1)))
-SIZE_CHECK_C(TexPatch, 0xC);
-extern TexPatch D_803B3500[];
-extern TexPatch *D_803B35F0;            /* one past the last */
-
-/* D_803B7FC8: the parts' matrices to copy from one frame's buffer to the
-   other's (func_8029DDC8 does it when the frame comes round) */
-typedef struct MtxCopy {
-    /* 0x00 */ u32 *from;            /* 0: free */
-    /* 0x04 */ u32 *to;
-    /* 0x08 */ u32 frame;           /* the D_8035805C to copy at */
-} MtxCopy;
-SIZE_CHECK_C(MtxCopy, 0xC);
-#define MTX_COPIES 0x78
-extern MtxCopy D_803B7FC8[MTX_COPIES];
-/* [0] the last one in use; [1] a word nothing uses (the original's
-   func_8029DD54 walked one record past the end, onto these two) */
-extern MtxCopy *D_803B8568[2];
+/* MtxCopy, D_803B7FC8, D_803B8568: game/vehicle.h */
 #define MTX_LAST D_803B8568[0]
 
-/* D_803059F0: which building kinds each vehicle type collides with, on
-   which level (0xFFFF: all), to a zero mask */
-typedef struct BuildingRule {
-    s32 level;
-    s32 kind;                           /* Building.unk30 */
-    u32 types;                          /* a bit per vehicle type */
-} BuildingRule;
-extern BuildingRule D_803059F0[];
-#define ALL_LEVELS 0xFFFF
+/* D_803059F0: game/buildings.h's BuildingRule */
 #define KIND_RDU 0x38                   /* (func_802BD8C8 says whether it collides) */
 
 REGS(v0, v1, a0, a1, a2, a3, t0, t1 -> t7)
@@ -158,15 +78,14 @@ s32 func_8029BF64(s32 x0, s32 z0, s32 x1, s32 z1, s32 x2, s32 z2, s32 px, s32 pz
 
 /* ---- the parts, by index -------------------------------------------------- */
 
-extern Part D_803B35F8[];
 
 /* the record whose first word is `key` */
 REGS(v0 -> v0)
-Part *func_802A06B4(void *key) {
-    Part *p = D_803B35F8;
+Anim *func_802A06B4(TexAnim *key) {
+    Anim *p = D_803B35F8;
 
     for (;;) {
-        if (p->unk0 == key)
+        if (p->data.tex == key)
             break;
         p++;
     }
@@ -185,152 +104,150 @@ s16 *func_8029FF2C(s16 *d) {
 
 /* start part i's animation, with its loops' limit */
 REGS(v0, v1, a0)
-void func_802A0290(s32 i, s32 v, Part *parts) {
-    parts[i].unk10 = 1;
-    parts[i].unkE = v;
-    parts[i].unkC = 0;
+void func_802A0290(s32 i, s32 v, Anim *parts) {
+    parts[i].running = 1;
+    parts[i].limit = v;
+    parts[i].loops = 0;
 }
 
 REGS(v0, v1)
-void func_802A02E4(s32 i, Part *parts) {
-    parts[i].unk10 = 0;
+void func_802A02E4(s32 i, Anim *parts) {
+    parts[i].running = 0;
 }
 
 REGS(v0, v1)
-void func_802A0320(s32 i, Part *parts) {
-    parts[i].unk13 = 0;
-    parts[i].unk4 = 0.0f;
+void func_802A0320(s32 i, Anim *parts) {
+    parts[i].key = 0;
+    parts[i].t = 0.0f;
 }
 
 REGS(v0, v1, a0, f0)
-void func_802A0360(s32 i, s32 v, Part *parts, f32 f) {
-    parts[i].unk13 = v;
-    parts[i].unk4 = f;
+void func_802A0360(s32 i, s32 v, Anim *parts, f32 f) {
+    parts[i].key = v;
+    parts[i].t = f;
 }
 
 REGS(v0, v1, a0)
-void func_802A039C(s32 i, s32 v, Part *parts) {
-    parts[i].unk14 = v;
+void func_802A039C(s32 i, s32 v, Anim *parts) {
+    parts[i].speed = v;
 }
 
 REGS(v0, v1, a0)
-void func_802A03D4(s32 i, s32 v, Part *parts) {
-    parts[i].unk11 = v;
+void func_802A03D4(s32 i, s32 v, Anim *parts) {
+    parts[i].back = v;
 }
 
 REGS(v0, v1, a0)
-void func_802A040C(s32 i, s32 v, Part *parts) {
-    parts[i].unk12 = v;
+void func_802A040C(s32 i, s32 v, Anim *parts) {
+    parts[i].mode = v;
 }
 
 REGS(v0, v1, a0)
-void func_802A0444(s32 i, s32 v, Part *parts) {
-    parts[i].unkC = 0;
-    parts[i].unkE = v;
+void func_802A0444(s32 i, s32 v, Anim *parts) {
+    parts[i].loops = 0;
+    parts[i].limit = v;
 }
 
 REGS(v0, v1, a0, f0)
-void func_802A0480(s32 i, s32 v, Part *parts, f32 f) {
-    parts[i].unk15 = v;
-    parts[i].unk8 = f;
+void func_802A0480(s32 i, s32 v, Anim *parts, f32 f) {
+    parts[i].interp = v;
+    parts[i].tension = f;
 }
 
 /* all of a part's fields, in registers */
 REGS(v0, v1 -> v1, a0, a1, a2, a3, t0, t1, f0)
-s32 func_802A04BC(s32 i, Part *parts, s32 *f11, s32 *f12, s32 *f14, s32 *fC, s32 *fE, s32 *f13, f32 *f4) {
-    Part *p = &parts[i];
+s32 func_802A04BC(s32 i, Anim *parts, s32 *f11, s32 *f12, s32 *f14, s32 *fC, s32 *fE, s32 *f13, f32 *f4) {
+    Anim *p = &parts[i];
 
-    *f11 = p->unk11;
-    *f12 = p->unk12;
-    *f14 = p->unk14;
-    *fC = (u16)p->unkC;
-    *fE = (u16)p->unkE;
-    *f13 = p->unk13;
-    *f4 = p->unk4;
-    return p->unk10;
+    *f11 = p->back;
+    *f12 = p->mode;
+    *f14 = p->speed;
+    *fC = (u16)p->loops;
+    *fE = (u16)p->limit;
+    *f13 = p->key;
+    *f4 = p->t;
+    return p->running;
 }
 
 /* ---- the parts, by key (D_803B35F8) --------------------------------------- */
 
 REGS(v0, v1)
-void func_802A0508(void *key, s32 v) {
-    Part *p;
+void func_802A0508(TexAnim *key, s32 v) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk10 = 1;
-    p->unkE = v;
-    p->unkC = 0;
+    p->running = 1;
+    p->limit = v;
+    p->loops = 0;
 }
 
 REGS(v0)
-void func_802A0540(void *key) {
-    Part *p;
+void func_802A0540(TexAnim *key) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk10 = 0;
+    p->running = 0;
 }
 
 REGS(v0)
-void func_802A0570(void *key) {
-    Part *p;
+void func_802A0570(TexAnim *key) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk13 = 0;
-    p->unk4 = 0.0f;
+    p->key = 0;
+    p->t = 0.0f;
 }
 
 REGS(v0, v1, f0)
-void func_802A05A4(void *key, s32 v, f32 f) {
-    Part *p;
+void func_802A05A4(TexAnim *key, s32 v, f32 f) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk13 = v;
-    p->unk4 = f;
+    p->key = v;
+    p->t = f;
 }
 
 REGS(v0, v1)
-void func_802A05D0(void *key, s32 v) {
-    Part *p;
+void func_802A05D0(TexAnim *key, s32 v) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk14 = v;
+    p->speed = v;
 }
 
 REGS(v0, v1)
-void func_802A05F8(void *key, s32 v) {
-    Part *p;
+void func_802A05F8(TexAnim *key, s32 v) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk11 = v;
+    p->back = v;
 }
 
 REGS(v0, v1)
-void func_802A0620(void *key, s32 v) {
-    Part *p;
+void func_802A0620(TexAnim *key, s32 v) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unk12 = v;
+    p->mode = v;
 }
 
 REGS(v0, v1)
-void func_802A0648(void *key, s32 v) {
-    Part *p;
+void func_802A0648(TexAnim *key, s32 v) {
+    Anim *p;
 
     p = func_802A06B4(key);
-    p->unkC = 0;
-    p->unkE = v;
+    p->loops = 0;
+    p->limit = v;
 }
 
 /* (it loads the fields, as func_802A04BC does, but no caller reads them) */
 REGS(v0)
-void func_802A0674(void *key) {
+void func_802A0674(TexAnim *key) {
     func_802A06B4(key);
 }
 
 /* ---- the triangles' small helpers ----------------------------------------- */
 
-extern u8 D_803649ED, D_803A742B, D_803A7430;
-extern u16 D_803A7410, D_803A7412;      /* the camera's limits (12-bit headings) */
 
 #define TRAIN_HITS_MAX 0xC9             /* D_803A7430 counts the train's hits up to this */
 
@@ -437,7 +354,6 @@ s32 func_8029B930(void) {
     return r;
 }
 
-extern u8 D_8035805C;                   /* which of the two frames' buffers is drawn */
 
 /* the crane's spheres (KindPart, kind VEHICLE_CRANE) are told apart by
    their radius: its hook's, and one func_8029CD54 leaves out */
@@ -687,7 +603,6 @@ s32 func_8029B514(Building *b, s32 x, s32 y, s32 z, s32 r) {
 
 /* ---- the animations' splines and keys ------------------------------------- */
 
-extern f32 D_803B3778[16];              /* the spline's basis, by columns of 4 */
 
 /* with mode ANIM_SPLINE, D_803B3778 = the cardinal spline basis of the
    animation's tension */
@@ -705,8 +620,6 @@ void func_8029F110(Anim *a, s32 mode) {
     }
 }
 
-extern f32 D_803B37B8, D_803B37BC;      /* t^2 and t^3 */
-extern u8 D_803B7FC0, D_803B7FC1, D_803B7FC2, D_803B7FC3;  /* the spline's four keys */
 
 /* the spline's step: t^2 and t^3 of t, and the four keys around key i of
    n (the n - 1 keys wrapping) */
@@ -735,7 +648,6 @@ void func_8029F060(f32 t, s32 i, s32 n) {
     }
 }
 
-extern f32 D_8030D870;                  /* a full turn, in the keys' angles / 16 */
 
 /* the angle from a to b (the keys' 16-bit angles) the fraction t of the
    way, the short way round, as a 16-bit angle */
@@ -835,9 +747,6 @@ f32 func_8029E878(f32 p0, f32 p1, f32 p2, f32 p3, f32 t) {
     return r;
 }
 
-extern s32 D_803BE724, D_803BE728;      /* the grid's cell size, x and z (<< 5) */
-extern s16 D_803BE72C;                  /* its cells in a row */
-extern s16 D_803A7418[2];               /* the cells to test, to -1 */
 
 /* D_803A7418 = the grid cell of (x, z) (positions >> 2), then -1 */
 REGS(t3, t5)
@@ -850,14 +759,13 @@ void func_8029C284(s32 x, s32 z) {
     D_803A7418[1] = -1;
 }
 
-extern TexAnim *D_802C23B4[];           /* the texture animations, to TEXANIM_END */
 #define TEXANIM_END ((TexAnim *)-1)
 
 /* The texture slots freed; D_803B35F8's records set up for the texture
    animations of D_802C23B4 (to a key of -1) */
 void func_8029DEA0(void) {
     TexSlot *s = D_803A7440;
-    Part *p;
+    Anim *p;
     s32 n;
     TexAnim **id = D_802C23B4, *w;
 
@@ -869,24 +777,23 @@ void func_8029DEA0(void) {
     D_803B35F0 = D_803B3500;
     for (p = D_803B35F8;; p++) {
         w = *id;
-        p->unk0 = w;
+        p->data.tex = w;
         if (w == TEXANIM_END)
             break;
         id++;
-        p->unk4 = 0.0f;
-        p->unkC = 0;
-        p->unkE = 0;
-        p->unk10 = 0;
-        p->unk11 = 0;
-        p->unk12 = 0;
-        p->unk13 = 0;
-        p->unk14 = 0;
+        p->t = 0.0f;
+        p->loops = 0;
+        p->limit = 0;
+        p->running = 0;
+        p->back = 0;
+        p->mode = 0;
+        p->key = 0;
+        p->speed = 0;
     }
 }
 
 /* ---- a part's matrix from its keys (D_803B3730) ----------------------------- */
 
-extern s32 D_803B3730[16];              /* the matrix (16.16) */
 #define FX_ONE 0x10000                  /* 1.0 in 16.16 */
 
 static void mtx_identity(s32 *m) {
@@ -1248,7 +1155,6 @@ s32 func_8029F1BC(Anim *a, s32 k, s32 n, f32 rate, f32 t, f32 *t_out) {
     return k;
 }
 
-extern u8 *D_803B3770;                  /* the other frame's matrices' base */
 
 /* An object's animation, one frame on: its state (func_8029F1BC; the rate
    from its data's speeds), then each part's matrix from its rest matrix
@@ -1258,7 +1164,7 @@ extern u8 *D_803B3770;                  /* the other frame's matrices' base */
    (func_8029DD54).  base is the parts' matrices'. */
 REGS(t0, v0)
 void func_8029E5AC(Anim *a, u8 *base) {
-    u8 *d = a->data;
+    u8 *d = a->data.keys;
     AnimPart *rec;
     s32 k = a->key, n, interp, running, parts, step, i;
     u32 *s, *w, *dst;
@@ -1353,7 +1259,6 @@ void func_8029C354(s32 kind, u8 *p, u8 *end, s32 scale_) {
     }
 }
 
-extern s32 D_803A73FC, D_803A7400, D_803A7404;  /* the last plane hit's point */
 
 /* Whether (x, y, z) is within lim of the triangle's plane; if so, its foot
    on the plane (along the normal) in D_803A73FC-D_803A7404 and *px-*pz */
@@ -1426,8 +1331,6 @@ s32 func_8029DA90(s32 *tris, s32 n, s32 x, s32 z, s32 y) {
     return !in;
 }
 
-extern u8 D_803A742D, D_803A742E;       /* the gears' count, and whether it was stepped */
-extern s32 D_80358064;                  /* the game's frame in this mode */
 
 #define GEARS_MAX 0xC8
 #define BACKUP_SPEED 10                 /* unk76 when it was 0 (after the first frame) */
@@ -1438,7 +1341,7 @@ extern s32 D_80358064;                  /* the game's frame in this mode */
    else one down to 1; unk76 10 when it is 0 (but on the mode's first
    frame); and with unk76 negative, the camera's limits turned half round */
 REGS(gp)
-void func_8029A914(VS *vs) {
+void func_8029A914(VehicleState *vs) {
     s32 g, h;
 
     if (D_803A742E != 0) {
@@ -1559,16 +1462,17 @@ s32 func_8029BF64(s32 x0, s32 z0, s32 x1, s32 z1, s32 x2, s32 z2, s32 px, s32 pz
    (model + its word 0x18: a size, a length, the words) into both frames'
    buffers, the rest of the size as identity matrices */
 REGS(t0, t1, v1, a0)
-void func_8029F85C(Part *parts, u8 *model, u8 *buf1, u8 *buf2) {
+void func_8029F85C(Anim *parts, VehicleModel *model, u8 *buf1, u8 *buf2) {
     Anim *a = ANIM(parts);
-    u8 *base = model + *(s32 *)(model + 0x10), *blk, *end;
+    u8 *base = VMODEL_PTR(model, unk0[4]), *end;
+    VehicleModelBlock *blk;
     u16 *off = (u16 *)base;
     s32 n, size;
     u32 w, *s;
 
     for (n = 0x20; n != 0; n--, a++, off++) {
         a->t = 0.0f;
-        a->data = base + *off;
+        a->data.keys = base + *off;
         a->loops = 0;
         a->limit = 0;
         a->running = 0;
@@ -1578,10 +1482,10 @@ void func_8029F85C(Part *parts, u8 *model, u8 *buf1, u8 *buf2) {
         a->speed = 0;
         a->interp = 0;
     }
-    blk = model + *(s32 *)(model + 0x18);
-    size = *(s32 *)blk;
-    end = blk + 8 + *(s32 *)(blk + 4);
-    for (s = (u32 *)(blk + 8);; size -= 4) {
+    blk = (VehicleModelBlock *)VMODEL_PTR(model, unk18);
+    size = blk->size;
+    end = (u8 *)blk->words + blk->mtxOffset;
+    for (s = blk->words;; size -= 4) {
         if ((u8 *)s == end)
             break;
         w = *s++;
@@ -1678,7 +1582,6 @@ s32 func_8029BD0C(s32 x, s32 y, s32 z, s32 r, CollisionTri *tri) {
     return e != 0;
 }
 
-extern u8 D_803A742C, D_803A742F;
 
 /* The camera's limits (D_803A7410, D_803A7412) widened to take in a and b
    (12-bit, wrapped): set to them when unset (0 and 0xFFF).  When that
@@ -2016,7 +1919,7 @@ void func_8029FFA0(Anim *a, AnimPart *rec, s16 *out) {
     f32 t = a->t;
 
     func_8029F110(a, a->interp);
-    func_8029F060(t, (u8)a->key, ANIM_KEYS_N(a->data));
+    func_8029F060(t, (u8)a->key, ANIM_KEYS_N(a->data.keys));
     SPLINE_KEYS(rec, p0, p1, p2, p3);
     for (i = 0;; i++) {
         if (i == 9)
@@ -2042,30 +1945,23 @@ void func_802A0118(Key *k, s16 *out, f32 t) {
         out[6 + i] = k->pos[i] + engine_cvt_w_s((f32)(n->pos[i] - k->pos[i]) * t);
 }
 
-extern u8 D_803A7428, D_80370C3C;
-extern u8 D_802C2984[];                 /* the hit effect's description */
-
 #define HIT_FX_UNIT 7000                /* the effect's length, per func_8029A800's fx_len */
 
 /* The hit effect (func_802A6274) at the point D_803A73FC-D_803A7404, and
    D_80370C3C set */
 void func_8029B994(void) {
-    func_802A6274(D_802C2984, D_803A7428 * HIT_FX_UNIT, 0, (u32)D_803A73FC << 13, (u32)D_803A7400 << 13,
+    func_802A6274(&D_802C2984, D_803A7428 * HIT_FX_UNIT, 0, (u32)D_803A73FC << 13, (u32)D_803A7400 << 13,
                   (u32)D_803A7404 << 13, 0, 0, 0, 0, 0, 0, 0, 1, 0);
     D_80370C3C = 1;
 }
 
-extern s32 D_803A73F0, D_803A73F4, D_803A73F8;  /* the vehicle's point */
-extern s32 D_80358060;                  /* a frame count; 0 before the first */
-extern u8 D_803F7811, D_803F7801, D_803A7427, D_803A7429, D_803A7424, D_803A7425;
-extern s16 D_803A7422, D_803F77FC;
 
 /* A vehicle's collision state for the frame (func_8029A800): the camera's
    limits unset, its point and settings, the gears into D_803A742D; the
    building lists reset (func_802BCC10 before the first frame, or with a2
    for a vehicle other than the carrier, then func_802BCBD8). */
-static void a800(s32 x, s32 y, s32 z, u8 *kinds, s32 a2, s32 hit_fx, s32 fx_len, s32 speed, s32 fx_speed, s32 t3,
-                 s32 type, VS *vs) {
+static void a800(s32 x, s32 y, s32 z, s8 *kinds, s32 a2, s32 hit_fx, s32 fx_len, s32 speed, s32 fx_speed, s32 t3,
+                 s32 type, VehicleState *vs) {
     s32 first;
 
     D_803A7410 = 0;
@@ -2084,7 +1980,7 @@ static void a800(s32 x, s32 y, s32 z, u8 *kinds, s32 a2, s32 hit_fx, s32 fx_len,
     D_803A7429 = 0;
     D_803A7422 = fx_speed;
     D_803F77FC = speed;
-    D_803A7408 = (s8 *)kinds;
+    D_803A7408 = kinds;
     D_803A7424 = 0;
     D_803A7425 = 0;
     first = D_80358060 == 0;
@@ -2099,7 +1995,6 @@ static void a800(s32 x, s32 y, s32 z, u8 *kinds, s32 a2, s32 hit_fx, s32 fx_len,
     func_802BCBD8();
 }
 
-extern u8 D_803B67C0[0x1800], D_803B37C0[0x1800], D_803B4FC0[0x1800];  /* a blend's data, built and its copies */
 #define BLEND_SIZE 0x1800
 
 /* the frame of an animation (spline: func_8029FFA0; keys: func_802A0118)
@@ -2140,7 +2035,7 @@ static void blend_start(void) {
         (p)->mode = 0;                                                                                       \
         (p)->interp = 0;                                                                                     \
         (p)->key = 0;                                                                                        \
-        (p)->data = (to);                                                                                    \
+        (p)->data.keys = (to);                                                                               \
         (p)->t = 0.0f;                                                                                       \
         for (j_ = BLEND_SIZE;; j_ -= 8) {                                                                    \
             if (j_ == 0)                                                                                     \
@@ -2155,9 +2050,9 @@ static void blend_start(void) {
    whose parts are those both have, each from its frame in a to its frame
    in b, built at D_803B67C0 and kept at D_803B37C0 for parts[31] */
 REGS(v0, v1, a0)
-void func_8029F9D4(s32 a, s32 b, Part *parts_) {
+void func_8029F9D4(s32 a, s32 b, Anim *parts_) {
     Anim *parts = ANIM(parts_), *pa = &parts[a], *pb = &parts[b];
-    u8 *da = pa->data, *db = pb->data, *out = D_803B67C0 + 4;
+    u8 *da = pa->data.keys, *db = pb->data.keys, *out = D_803B67C0 + 4;
     AnimPart *ra, *rb, *rb0;
     s32 na = ANIM_NPARTS(da), nb = ANIM_NPARTS(db), sa = ANIM_STRIDE(da), sb = ANIM_STRIDE(db), n = 0, j;
 
@@ -2189,7 +2084,7 @@ void func_8029F9D4(s32 a, s32 b, Part *parts_) {
 /* the parts of one animation, each its current frame held (both keys the
    same, func_8029FF2C), appended at out */
 static u8 *held_frames(Anim *p, u8 *out, s32 *n) {
-    u8 *d = p->data;
+    u8 *d = p->data.keys;
     AnimPart *r;
     s32 cnt = ANIM_NPARTS(d), stride = ANIM_STRIDE(d);
 
@@ -2210,7 +2105,7 @@ static u8 *held_frames(Anim *p, u8 *out, s32 *n) {
    two-key animation built at D_803B67C0 and kept at D_803B4FC0 for
    parts[30] */
 REGS(v0, v1, a0)
-void func_8029FC74(s32 a, s32 b, Part *parts_) {
+void func_8029FC74(s32 a, s32 b, Anim *parts_) {
     Anim *parts = ANIM(parts_);
     u8 *out = D_803B67C0 + 4;
     s32 n = 0;
@@ -2223,9 +2118,6 @@ void func_8029FC74(s32 a, s32 b, Part *parts_) {
 
 /* ---- a vehicle's hits ----------------------------------------------------------- */
 
-extern u8 D_803BE738;                   /* a hit's sound */
-extern u8 D_803ED825;
-extern s32 D_802E8BDC;                  /* the level */
 
 #define QUARTER_TURN 0x400
 
@@ -2380,12 +2272,8 @@ found:
 /* ---- the vehicles' spheres against each other's ------------------------------ */
 
 /* the communication points' spheres (8A2E0's CommPoint: x, y, z, r first) */
-extern s32 D_803FBBB0[][5];
-extern u8 D_803FC1F0;                   /* how many */
 /* the objects' spheres (8A080's CollisionObject: a key, -1 free, then x, y,
    z, r) */
-extern s32 D_803FB8B8[][5];
-#define N_OBJ_SPHERES 25
 #define KEY_FREE (-1)
 
 /* The sphere (x, y, z, r) against kind's spheres (D_803A6B30's run of
@@ -2422,19 +2310,20 @@ void func_8029C914(s32 kind, s32 x, s32 y, s32 z, s32 r) {
 REGS(t8)
 void func_8029C748(s32 kind) {
     Solid *s;
-    s32 *w, n;
+    CommPoint *w;
+    s32 n;
 
     for (s = D_803A7300;; s++) {
         if (s->kind == kind)
             break;
     }
     if (s->end == 1) {
-        for (n = D_803FC1F0, w = D_803FBBB0[0];; w += 5) {
+        for (n = D_803FC1F0, w = D_803FBBB0;; w++) {
             if (n == 0)
                 break;
             n--;
-            if (func_8029CFA4(s->x, s->y, s->z, s->r, w[0], w[1], w[2], w[3])) {
-                func_8029C914(kind, w[0], w[1], w[2], w[3]);
+            if (func_8029CFA4(s->x, s->y, s->z, s->r, w->x, w->y, w->z, w->r)) {
+                func_8029C914(kind, w->x, w->y, w->z, w->r);
             }
         }
     }
@@ -2444,21 +2333,22 @@ void func_8029C748(s32 kind) {
 REGS(t8)
 void func_8029C828(s32 kind) {
     Solid *s;
-    s32 *w, n;
+    CollisionObject *w;
+    s32 n;
 
     for (s = D_803A7300;; s++) {
         if (s->kind == kind)
             break;
     }
     if (s->end == 1) {
-        for (n = N_OBJ_SPHERES, w = D_803FB8B8[0];; w += 5) {
+        for (n = N_COLLISION_OBJECTS, w = D_803FB8B8;; w++) {
             if (n == 0)
                 break;
             n--;
-            if (w[0] == KEY_FREE)
+            if (w->key == KEY_FREE)
                 continue;
-            if (func_8029CFA4(s->x, s->y, s->z, s->r, w[1], w[2], w[3], w[4])) {
-                func_8029C914(kind, w[1], w[2], w[3], w[4]);
+            if (func_8029CFA4(s->x, s->y, s->z, s->r, w->x, w->y, w->z, w->r)) {
+                func_8029C914(kind, w->x, w->y, w->z, w->r);
             }
         }
     }
@@ -2467,7 +2357,7 @@ void func_8029C828(s32 kind) {
 /* a radius over the vehicle's gears (unkA0, when it isn't 1), unless the
    other is the carrier: the two copies, which share their end */
 REGS(t4, t1, gp -> t1)
-s32 func_8029CB04(s32 kind, u32 v, VS *vs) {
+s32 func_8029CB04(s32 kind, u32 v, VehicleState *vs) {
     s32 d;
 
     if (kind == VEHICLE_CMO) {
@@ -2484,7 +2374,7 @@ s32 func_8029CB04(s32 kind, u32 v, VS *vs) {
 }
 
 REGS(s1, t1, gp -> t1)
-s32 func_8029CF04(s32 kind, u32 v, VS *vs) {
+s32 func_8029CF04(s32 kind, u32 v, VehicleState *vs) {
     s32 d;
 
     if (kind != VEHICLE_CMO) {
@@ -2499,7 +2389,6 @@ s32 func_8029CF04(s32 kind, u32 v, VS *vs) {
     return v;
 }
 
-extern u8 D_803A7426;
 
 /* the 12-bit angle of a direction in its quadrant: func_802AD7FC of n over
    the distance, scaled to 16 bits, / 16 */
@@ -2564,7 +2453,7 @@ void func_8029CB54(s32 n, s32 type, KindPart *other, s32 x, s32 z, s32 ox, s32 o
    (D_803A7430) and, unless func_802AB41C(b, a) says otherwise, is a hit
    (func_8029CB54, func_8029CF54) */
 REGS(t8, t4, gp)
-void func_8029CD54(s32 a, s32 b, VS *vs) {
+void func_8029CD54(s32 a, s32 b, VehicleState *vs) {
     KindPart *ra, *rb0, *rb, *pa, *pb;
     s32 n = 0, r, hit;
 
@@ -2621,14 +2510,13 @@ void func_8029CD54(s32 a, s32 b, VS *vs) {
     }
 }
 
-extern s32 D_803649E8;
 
 /* Kind's bounding sphere, when placed, against every other kind's (their
    radius over the gears, func_8029CB04): for the crane not where
    func_802AB41C says, and not the driver with D_803649E8, the two kinds'
    spheres against each other (func_8029CD54) where they meet */
 REGS(t8, gp)
-void func_8029C9D4(s32 kind, VS *vs) {
+void func_8029C9D4(s32 kind, VehicleState *vs) {
     Solid *s, *q;
     s32 k, rr, skip;
 
@@ -2664,7 +2552,7 @@ void func_8029C9D4(s32 kind, VS *vs) {
    the communication points' (func_8029C9D4, func_8029C828, func_8029C748);
    D_803A7424 and D_803A7425 set when the camera's limits were moved */
 REGS(t8, gp)
-void func_8029C52C(s32 kind, VS *vs) {
+void func_8029C52C(s32 kind, VehicleState *vs) {
     func_8029C9D4(kind, vs);
     func_8029C828(kind);
     func_8029C748(kind);
@@ -2685,7 +2573,7 @@ void func_8029C52C(s32 kind, VS *vs) {
    running one), with base the parts' matrices and D_803B3770 the other
    frame's. */
 REGS(t0, v0, v1)
-void func_8029E558(Part *parts, u8 *base, u8 *other) {
+void func_8029E558(Anim *parts, u8 *base, u8 *other) {
     Anim *a = ANIM(parts);
     s32 n;
 
@@ -2697,7 +2585,6 @@ void func_8029E558(Part *parts, u8 *base, u8 *other) {
     }
 }
 
-extern Vehicle D_80364460[];
 #define TEX_REFS_STALE 2                /* a slot counted this often wasn't refreshed */
 
 /* A texture animation one frame on: the slots it uses counted, its state
@@ -2707,7 +2594,7 @@ extern Vehicle D_80364460[];
    G_SETPRIMCOLOR's LOD), and the slots no key uses any more freed */
 REGS(t0, fp)
 void func_8029E21C(Anim *a, u8 *fp) {
-    TexAnim *T = (TexAnim *)a->data;
+    TexAnim *T = a->data.tex;
     TexSlot *s;
     TexPatch *e, *end;
     Vehicle *m;
@@ -2801,12 +2688,12 @@ void func_8029E21C(Anim *a, u8 *fp) {
 REGS()
 void func_8029E0AC(void) {
     u8 *fp = NULL;
-    Part *p;
+    Anim *p;
 
     for (p = D_803B35F8;; p++) {
-        if (p->unk0 == TEXANIM_END)
+        if (p->data.tex == TEXANIM_END)
             break;
-        if (p->unk10 != 0) {
+        if (p->running != 0) {
             func_8029E21C(ANIM(p), fp);
         }
     }
@@ -2816,9 +2703,6 @@ void func_8029E0AC(void) {
 
 REGS(-> t1)
 s32 func_802BD8C8(void);
-extern BuildingRule D_803059F0[];
-extern CollisionTri D_803F9330[];       /* the holes' triangles (8A080) */
-extern u8 D_803A742A;                   /* the hole group a vehicle of type 0xC8 stands on */
 #define CELL_TRIS(tab, i) ((tab)[i])     /* the grid's cells: their triangles from one to the next */
 #define VEHICLE_ON_HOLE 0xC8            /* (the type that skips the hole group it stands on) */
 #define NO_GRID_TYPE VEHICLE_JETPACK    /* the J-Bomb skips the first grid */
@@ -3082,7 +2966,6 @@ s32 func_8029AB88(s32 x, s32 y, s32 z, s32 r, s32 type) {
     return hit;
 }
 
-extern s32 D_803A740C, D_80358068;
 
 /* The vehicle of this type against the buildings: its bounding sphere
    first (func_8029AB88, when placed), and on a hit each of its spheres
@@ -3133,7 +3016,7 @@ void func_8029C454(s32 x, s32 y, s32 z, s32 type, u8 *a, u8 *b, u8 *buf) {
 }
 
 REGS(t0, t1, t2, t6, a1, a2, s4)
-void func_8029D040(s32 x, s32 z, s32 type, u8 *t6, s32 heading, Part *parts, u8 *buf) {
+void func_8029D040(s32 x, s32 z, s32 type, u8 *t6, s32 heading, Anim *parts, u8 *buf) {
     d040((ObjTris *)t6, type, buf, x, z, heading, ANIM(parts));
 }
 
@@ -3142,8 +3025,8 @@ void func_8029D040(s32 x, s32 z, s32 type, u8 *t6, s32 heading, Part *parts, u8 
 static s32 a800_type;
 
 REGS(v0, v1, a0, a1, a2, a3, t0, t1, t2, t3, t8, gp)
-void func_8029A800(s32 x, s32 y, s32 z, u8 *kinds, s32 a2, s32 hit_fx, s32 fx_len, s32 speed, s32 fx_speed,
-                   s32 t3, s32 type, VS *vs) {
+void func_8029A800(s32 x, s32 y, s32 z, s8 *kinds, s32 a2, s32 hit_fx, s32 fx_len, s32 speed, s32 fx_speed,
+                   s32 t3, s32 type, VehicleState *vs) {
     a800_type = type;
     a800(x, y, z, kinds, a2, hit_fx, fx_len, speed, fx_speed, t3, type, vs);
 }

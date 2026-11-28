@@ -23,6 +23,8 @@
 
 #include "common.h"
 #include "functions.h"
+#include "game/handwritten.h"
+#include "game/globals.h"
 /* the VR4300's conversions, the original's traps, ENGINE_DIV, engine_mfc0 */
 #include "cvt.h"
 
@@ -42,6 +44,11 @@ int sprintf(char *buf, const char *fmt, ...);
 /* the port's own "can't happen": data past what an engine array has room
    for (port/host) */
 void host_fatal(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));
+
+/* an unaligned word, as swl/swr and lwl/lwr move it */
+typedef struct {
+    u32 v;
+} __attribute__((packed)) UnalignedWord;
 
 /* ---- display lists ---------------------------------------------------------
 

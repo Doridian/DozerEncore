@@ -15,6 +15,7 @@
 #include "common.h"
 #include "functions.h"
 #include "port.h"
+#include "game/globals.h"
 #include <PR/libaudio.h>
 
 /* (the real ones, not functions.h's hooks) */
@@ -36,7 +37,6 @@ void port_hook_alCSeqGetLoc(ALCSeq *seq, ALCSeqMarker *m, const char *caller) {
    when the game waits for its reply (D_80219F50): then the movie's thread
    ran it in that frame too.  (ultra.c blocks a receiver on the queue's
    address.) */
-extern OSMesgQueue D_80219F50;
 
 void port_replay_save_started(void) {
     OSMesgQueue q;

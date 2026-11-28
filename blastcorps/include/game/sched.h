@@ -95,4 +95,17 @@ extern u32 D_803156C4;
 #endif
 extern OSTime D_8036BF38;
 
+/* the level's visibility task and its DRAM stack (hd_code 5FD50's
+   D_803BE740 and D_803BE780), one variable in the handwritten code's .bss:
+   a SchedTask whose last 0x20 bytes are the stack's first (on the N64; the
+   overlap is what the original has, so the stack starts 0x40 in) */
+typedef union VisTask {
+    SchedTask task;
+    struct {
+        u8 head[0x40];
+        u64 stack[0x80];
+    } s;
+} VisTask;
+extern VisTask D_803BE740;
+
 #endif

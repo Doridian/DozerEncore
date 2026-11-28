@@ -102,7 +102,7 @@ s32 D_80358078;
 u16 D_8035807C;
 s32 D_80358080;
 s32 D_80358084;
-u8 D_80358088[0xc340];
+u8 D_80358088[12 * sizeof(UnkStruct_803643C8) + 0x40]; /* 12 records, 64-aligned in it */
 UnkStruct_803643C8 *D_803643C8;
 UnkStruct_803643C8 *D_803643CC;
 u8 D_803643D0[4];
@@ -148,7 +148,7 @@ f32 D_80364444;
 f32 D_80364448;
 s16 D_8036444C;
 s16 D_8036444E;
-u8 D_80364450[2];
+s16 D_80364450;
 s16 D_80364452;
 s16 D_80364454;
 u8 D_80364456;
@@ -210,7 +210,7 @@ u64 D_80364A98;
 u64 D_80364AA0;
 s32 D_80364AA8;
 u8 D_80364AAC[4];
-u8 D_80364AB0[4];
+s32 D_80364AB0;
 f32 D_80364AB4;
 f32 D_80364AB8;
 f32 D_80364ABC;
@@ -284,7 +284,7 @@ s32 D_80358078;
 u16 D_8035807C;
 s32 D_80358080;
 s32 D_80358084;
-u8 D_80358088[0xc340];
+u8 D_80358088[12 * sizeof(UnkStruct_803643C8) + 0x40]; /* 12 records, 64-aligned in it */
 UnkStruct_803643C8 *D_803643C8;
 UnkStruct_803643C8 *D_803643CC;
 u8 D_803643D0[4];
@@ -330,7 +330,7 @@ f32 D_80364444;
 f32 D_80364448;
 s16 D_8036444C;
 s16 D_8036444E;
-u8 D_80364450[2];
+s16 D_80364450;
 s16 D_80364452;
 s16 D_80364454;
 u8 D_80364456;
@@ -389,7 +389,7 @@ u64 D_80364A98;
 u64 D_80364AA0;
 s32 D_80364AA8;
 u8 D_80364AAC[4];
-u8 D_80364AB0[4];
+s32 D_80364AB0;
 f32 D_80364AB4;
 f32 D_80364AB8;
 f32 D_80364ABC;
@@ -457,7 +457,6 @@ extern u8 D_00787F40[];
 extern u8 D_00788000[];
 extern Gfx D_01000010[];
 extern Gfx D_01000038[];
-extern FrameGame D_02000000;
 extern s32 D_80000300;
 extern u16 D_80000400[][320 * 240];
 extern OSThread D_80218D30;
@@ -553,8 +552,6 @@ extern u16 D_803047DC[];
 extern u16 D_80367BF6;
 extern u8 D_8036E68C[7];
 extern u8 D_8036EB92;
-extern u8 D_8039C4B8[];
-extern u8 D_8039C4F8[];
 extern s16 D_8039CAA0;
 /* Defined here for the same reason as D_80364A90 above: their stores share one lui. */
 
@@ -782,7 +779,7 @@ void func_80244930(void *arg0) {
                         D_802E8BD8 = 1;
                     } else {
                         if (UNK_80364AF0_IN_RANGE(D_80364AE8, D_802E8BDC)) {
-                            func_80256A34(D_8039C4B8);
+                            func_80256A34(D_8039C4B8.bits);
                         } else {
                             func_80256A34(0);
                         }
@@ -959,13 +956,13 @@ void func_80244930(void *arg0) {
                             }
                             if (D_80364AA8 == 1 && D_803643D5 == 0) {
                                 for (sp64 = 0; sp64 < 0x40; sp64++) {
-                                    D_8039C4F8[sp64] = D_8039C4B8[sp64];
+                                    D_8039C4F8.bits[sp64] = D_8039C4B8.bits[sp64];
                                 }
                             }
                             func_802CF5B0();
                             func_80297960();
                             if (D_80364AA8 == 1) {
-                                if (!(func_802C4A40(D_8039C4B8) <= 60)) {
+                                if (!(func_802C4A40(D_8039C4B8.bits) <= 60)) {
                                     func_8029A7E4("\n\a --- ASSERTION FAULT - %s - %s, line %d\n\n",
                                                   "record_status(pakBuffer)<=LEVEL_SAVE_SIZE-4", "./master_switch.c",
                                                   513);
@@ -1055,7 +1052,7 @@ void func_80244930(void *arg0) {
                     func_80255DC8();
                     if (D_802E8F94[D_802E8BDC].unk0 == 1 && UNK_80364AF0_IN_RANGE(D_80364AE8, D_802E8BDC) &&
                         D_803643D5 == 0) {
-                        func_80256A34(D_8039C4F8);
+                        func_80256A34(D_8039C4F8.bits);
                     } else {
                         func_80256A34(0);
                     }
@@ -2729,10 +2726,10 @@ Gfx *func_8024C414(Frame *arg0, s32 *arg1) {
     gDPPipeSync(gfx++);
     gDPFillRectangle(gfx++, 0, (sp180 <= 0) ? 0 : sp180 - 1, 319, 239);
     gDPPipeSync(gfx++);
-    gSPLookAt(gfx++, &D_02000000.unk3C00);
-    gSPMatrix(gfx++, &D_02000000.unk0[2], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-    gSPMatrix(gfx++, &D_02000000.unk0[5], G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
-    gSPMatrix(gfx++, &D_02000000.unk0[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPLookAt(gfx++, &D_02000000.game.unk3C00);
+    gSPMatrix(gfx++, &D_02000000.game.unk0[2], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.game.unk0[5], G_MTX_PROJECTION | G_MTX_MUL | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.game.unk0[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPPerspNormalize(gfx++, D_8035807C);
     switch (D_80364A90) {
         case 0x40:
@@ -2762,7 +2759,7 @@ Gfx *func_8024C414(Frame *arg0, s32 *arg1) {
     if (D_803643D6 == 0 && D_803643D7 == 0) {
         gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
         gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_LOD);
-        gSPDisplayList(gfx++, D_02000000.unk21410);
+        gSPDisplayList(gfx++, D_02000000.game.unk21410);
         gDPPipeSync(gfx++);
     }
     switch (D_8035805C) {
@@ -2777,7 +2774,7 @@ Gfx *func_8024C414(Frame *arg0, s32 *arg1) {
     gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK);
     gDPSetCycleType(gfx++, G_CYC_1CYCLE);
     gDPSetCombineMode(gfx++, G_CC_SHADE, G_CC_SHADE);
-    gSPDisplayList(gfx++, D_02000000.unkA4E0);
+    gSPDisplayList(gfx++, D_02000000.game.unkA4E0);
     if (!(D_80364A90 & 0x440)) {
         func_8027C4C8(&gfx, arg0);
     }
@@ -2789,7 +2786,7 @@ Gfx *func_8024C414(Frame *arg0, s32 *arg1) {
     }
     gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
     gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_LOD);
-    gSPDisplayList(gfx++, D_02000000.unkA580);
+    gSPDisplayList(gfx++, D_02000000.game.unkA580);
     gDPPipeSync(gfx++);
     gfx = func_802CEEFC(gfx, D_8035805C, arg0->game.unkA3A0, arg0->game.unk11C0);
     func_8024E4F4(&gfx, arg0, 1);
@@ -2828,12 +2825,12 @@ Gfx *func_8024C414(Frame *arg0, s32 *arg1) {
     gSPDisplayList(gfx++, D_803BE6EC);
     gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
     gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_LOD);
-    gSPDisplayList(gfx++, D_02000000.unkA918);
+    gSPDisplayList(gfx++, D_02000000.game.unkA918);
     gDPPipeSync(gfx++);
     if (D_803643D6 == 0 && D_803643D7 == 0) {
         gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
         gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_LOD);
-        gSPDisplayList(gfx++, D_02000000.unk21478);
+        gSPDisplayList(gfx++, D_02000000.game.unk21478);
         gDPPipeSync(gfx++);
     }
     if (!(D_80364A90 & 2) || D_802E8BF0 == 0) {
@@ -3080,10 +3077,10 @@ void func_8024E4F4(Gfx **arg0, Frame *arg1, u8 arg2) {
             arg1->game.unk15C0[D_8036506C].v.cn[3] = 140;
             D_8036506C++;
             if (D_803643D6 != 0 && !(D_80364AA8 & 0x81) && D_803643C8[sp140].unk1022 == D_80364456) {
-                gSPMatrix(gfx++, &D_02000000.unk1540, G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+                gSPMatrix(gfx++, &D_02000000.game.unk1540, G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
             }
-            gSPMatrix(gfx++, &D_02000000.unk2C0[sp140], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
-            gSPVertex(gfx++, &D_02000000.unk15C0[D_8036506C - 4], 4, 0);
+            gSPMatrix(gfx++, &D_02000000.game.unk2C0[sp140], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+            gSPVertex(gfx++, &D_02000000.game.unk15C0[D_8036506C - 4], 4, 0);
             gSP1Triangle(gfx++, 0, 1, 2, 0);
             gSP1Triangle(gfx++, 0, 2, 3, 0);
             gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
@@ -3174,9 +3171,9 @@ void func_8024F520(Gfx **arg0, Frame *arg1) {
     arg1->game.unk18C0[3].v.cn[3] = 140;
     guTranslate(&arg1->game.unk0[9], sp84, sp82, sp80);
     guRotate(&arg1->game.unk0[10], (f32)D_803EF326 * 360.0 / 4096.0, 0.0f, 1.0f, 0.0f);
-    gSPMatrix(gfx++, &D_02000000.unk0[9], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
-    gSPMatrix(gfx++, &D_02000000.unk0[10], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_NOPUSH);
-    gSPVertex(gfx++, D_02000000.unk18C0, 4, 0);
+    gSPMatrix(gfx++, &D_02000000.game.unk0[9], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+    gSPMatrix(gfx++, &D_02000000.game.unk0[10], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_NOPUSH);
+    gSPVertex(gfx++, D_02000000.game.unk18C0, 4, 0);
     gSP1Triangle(gfx++, 0, 1, 2, 0);
     gSP1Triangle(gfx++, 0, 2, 3, 0);
     gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
@@ -3210,7 +3207,7 @@ void func_8024FC2C(Gfx **arg0, u8 arg1) {
             gDPSetEnvColor(gfx++, 0, 0, 0, D_80364460[sp60].unk60);
             gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
             if (D_803643D6 != 0 && !(D_80364AA8 & 0x81) && D_80364460[sp60].type == D_80364456) {
-                gSPMatrix(gfx++, &D_02000000.unk1500, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+                gSPMatrix(gfx++, &D_02000000.game.unk1500, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
             }
             if (sp5E != 0) {
                 switch (arg1) {
@@ -3237,7 +3234,7 @@ void func_8024FC2C(Gfx **arg0, u8 arg1) {
                         break;
                 }
             }
-            gSPMatrix(gfx++, &D_02000000.unk0[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+            gSPMatrix(gfx++, &D_02000000.game.unk0[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         }
         sp60++;
     }

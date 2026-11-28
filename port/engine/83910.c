@@ -19,25 +19,17 @@
 #include "buildings.h"
 
 /* the barges' .bss (asm/data/hd_code/83910.bss.s) */
-extern s32 D_803F8748[9];                       /* x, y, z of each */
-extern u8 *D_803F876C[3];                       /* their model files */
-extern u8 *D_803F8778[6];                       /* their buffer pairs (0x800 bytes each) */
-extern u8 D_803F8790[3];                        /* bumped (turned back once until clear) */
 
-extern u8 D_803ED40B;
-extern u8 D_803ED3F6, D_803ED3F7;
-extern f32 D_803EBBF0, D_803EBBF4;
-extern u8 D_80306410[];                         /* their parts' collision (56040's func_8029A800) */
 
 REGS(gp)
-void func_802C95D8(VS *vs);
+void func_802C95D8(VehicleState *vs);
 void func_802C9B30(void);
 REGS(gp)
-void func_802C9624(VS *vs);
+void func_802C9624(VehicleState *vs);
 REGS(gp)
-void func_802C97C0(VS *vs);
+void func_802C97C0(VehicleState *vs);
 REGS(gp)
-void func_802C995C(VS *vs);
+void func_802C995C(VehicleState *vs);
 
 /* ---- the barges' numbers (a frame, where it's per frame) ------------------ */
 
@@ -54,16 +46,16 @@ void func_802C995C(VS *vs);
 
 static const u8 barge_type[3] = { VEHICLE_BARGE, VEHICLE_BARGE_2, VEHICLE_BARGE_3 };
 /* each barge's drawing, its copy's function */
-static void (*const barge_draw_fn[3])(VS *vs) = { func_802C9624, func_802C97C0, func_802C995C };
+static void (*const barge_draw_fn[3])(VehicleState *vs) = { func_802C9624, func_802C97C0, func_802C995C };
 
 #define PARTS(n) (D_803F7C50 + 32 * (n))
 #define BUF0(n) D_803F8778[2 * (n)]
 #define BUF1(n) D_803F8778[2 * (n) + 1]
 
 /* barge n set up: the model file, its position and heading */
-static void barge_setup(s32 n, u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    VS *vs = &D_803F8550[n];
-    Part *parts = PARTS(n);
+static void barge_setup(s32 n, VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    VehicleState *vs = &D_803F8550[n];
+    Anim *parts = PARTS(n);
     s32 type = barge_type[n], *pos = &D_803F8748[3 * n], avg;
 
     D_803F876C[n] = model;
@@ -93,7 +85,7 @@ static void barge_setup(s32 n, u8 *model, s32 x, s32 y, s32 z, s32 heading) {
     func_802A0290(0, 1, parts);
     func_8029E558(parts, BUF1(n), BUF0(n));
     SET_GEARS(vs, -0xB4, 0, 1, 0, 0x50, 1, 0x50, 0x8C, 1, 0x8C, 0xBE, 1, 0xBE, 0xFA, 1);
-    func_8029C354(type, MODEL_AT(model, 4), MODEL_AT(model, 8), BARGE_SCALE);
+    func_8029C354(type, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), BARGE_SCALE);
     func_80258230(type, 0x96, 0x2D, 0x2D);
     /* its first frame */
     VS_IN_SETUP(vs) = 1;
@@ -106,8 +98,8 @@ static void barge_setup(s32 n, u8 *model, s32 x, s32 y, s32 z, s32 heading) {
    the slope and the move; bumped into something, back to where it was at
    the frame's start and turned round (once until a frame without) */
 static void barge_frame(s32 n) {
-    VS *vs = &D_803F8550[n];
-    Part *parts = PARTS(n);
+    VehicleState *vs = &D_803F8550[n];
+    Anim *parts = PARTS(n);
     s32 type = barge_type[n], *pos = &D_803F8748[3 * n], step = 0, x, z;
     f32 rate;
 
@@ -147,34 +139,35 @@ static void barge_frame(s32 n) {
 }
 
 /* barge n's matrix, its vertices, its collision and its shadow */
-static void barge_draw(s32 n, VS *vs) {
+static void barge_draw(s32 n, VehicleState *vs) {
     s32 type = barge_type[n], *pos = &D_803F8748[3 * n];
-    u8 *model = D_803F876C[n], *buf = FRAME_BUF(BUF0(n), BUF1(n));
+    VehicleModel *model = D_803F876C[n];
+    u8 *buf = FRAME_BUF(BUF0(n), BUF1(n));
 
     D_803ED390[0] = 0;
     D_803ED390[2] = 0;
     D_803ED390[1] = VS_HEADING(vs);
     func_802AA764(pos[0], pos[1], pos[2], BARGE_SCALE, (s32 *)(buf + MODEL_MTX_OFF(model)));
-    func_8029C454(pos[0], pos[1], pos[2], type, MODEL_AT(model, 4), MODEL_AT(model, 8), buf);
-    func_802ABBEC(type, MODEL_AT(model, 0), MODEL_AT(model, 4), buf);
-    func_802AABE4(type, (u16 *)MODEL_AT(model, 8), buf, 0, 0);
-    func_8029D040(pos[0], pos[2], type, MODEL_AT(model, 0xC), VS_HEADING(vs), PARTS(n), buf);
+    func_8029C454(pos[0], pos[1], pos[2], type, VMODEL_PTR(model, unk0[1]), VMODEL_PTR(model, unk0[2]), buf);
+    func_802ABBEC(type, VMODEL_PTR(model, unk0[0]), VMODEL_PTR(model, unk0[1]), buf);
+    func_802AABE4(type, (u16 *)VMODEL_PTR(model, unk0[2]), buf, 0, 0);
+    func_8029D040(pos[0], pos[2], type, VMODEL_PTR(model, unk0[3]), VS_HEADING(vs), PARTS(n), buf);
 }
 
 /* set up: from the level loader, with the model file, the position and
    the heading (barges 0, 1, 2) */
 REGS(s2, t7, s3, s0, s1)
-void func_802C8150(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
+void func_802C8150(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
     barge_setup(0, model, x, y, z, heading);
 }
 
 REGS(s2, t7, s3, s0, s1)
-void func_802C8470(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
+void func_802C8470(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
     barge_setup(1, model, x, y, z, heading);
 }
 
 REGS(s2, t7, s3, s0, s1)
-void func_802C8790(u8 *model, s32 x, s32 y, s32 z, s32 heading) {
+void func_802C8790(VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
     barge_setup(2, model, x, y, z, heading);
 }
 
@@ -195,17 +188,17 @@ void func_802C92C0(u8 type) {
 }
 
 REGS(gp)
-void func_802C9624(VS *vs) {
+void func_802C9624(VehicleState *vs) {
     barge_draw(0, vs);
 }
 
 REGS(gp)
-void func_802C97C0(VS *vs) {
+void func_802C97C0(VehicleState *vs) {
     barge_draw(1, vs);
 }
 
 REGS(gp)
-void func_802C995C(VS *vs) {
+void func_802C995C(VehicleState *vs) {
     barge_draw(2, vs);
 }
 
@@ -219,8 +212,8 @@ static s32 barge_of(s32 type) {
 
 /* set up a barge: from the level loader, with its type */
 REGS(t3, s2, t7, s3, s0, s1)
-void func_802C80D0(s32 type, u8 *model, s32 x, s32 y, s32 z, s32 heading) {
-    static void (*const setup[3])(u8 *, s32, s32, s32, s32) = { func_802C8150, func_802C8470, func_802C8790 };
+void func_802C80D0(s32 type, VehicleModel *model, s32 x, s32 y, s32 z, s32 heading) {
+    static void (*const setup[3])(VehicleModel *, s32, s32, s32, s32) = { func_802C8150, func_802C8470, func_802C8790 };
 
     setup[barge_of(type)](model, x, y, z, heading);
 }
@@ -255,7 +248,7 @@ void func_802C8BB8(u8 type) {
 /* bumped: the speed at least BARGE_HIT_MIN_SPEED either way, then turned
    round and halved */
 REGS(gp)
-void func_802C95D8(VS *vs) {
+void func_802C95D8(VehicleState *vs) {
     s32 v = VS_SPEED(vs);
 
     if (v < 0) {
@@ -270,7 +263,7 @@ void func_802C95D8(VS *vs) {
 /* the steering rate: the speed over BARGE_STEER_DIV (nothing steers a
    barge, though) */
 REGS(gp -> s3)
-s32 func_802C9AF8(VS *vs) {
+s32 func_802C9AF8(VehicleState *vs) {
     return engine_cvt_w_s((f32)VS_SPEED(vs) / BARGE_STEER_DIV);
 }
 

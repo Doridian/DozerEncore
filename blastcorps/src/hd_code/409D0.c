@@ -7,12 +7,6 @@
 #include "game/player.h"
 #include "functions.h"
 
-/* Indexed by D_802E8BDC. */
-typedef struct {
-    /* 0x00 */ u64 unk0;
-} UnkStruct_8039C4B8;
-
-extern UnkStruct_8039C4B8 D_8039C4B8[8];     /* 48D00.c's u8[0x40] */
 extern s32 D_80358064;
 #ifdef TARGET_PC
 /* Five buffers (26570.c), the texts of the stats window's entries, which
@@ -154,22 +148,23 @@ u8 func_80285814(void) {
     }
     if LEVEL_DONE_IN(D_80364AF0[D_80364AE8], D_802E8BDC) {
         if (D_802E8F94[D_802E8BDC].unk0 == 1) {
-            if (D_8039C4B8[0].unk0 == 0x1234567887654321) {
+            /* ([0]: the address taken first, as the original has it) */
+            if ((&D_8039C4B8)[0].empty == PAK_LEVEL_EMPTY) {
                 func_80256A34(NULL);
                 func_8029A7E4("Creating status ...\n");
                 sp26 = D_80364AF0[D_80364AE8].medal[D_802E8BDC];
                 if (sp26 == 5) {
                     sp26 = 4;
                 }
-                if (func_802C4E58((u8 *)D_8039C4B8, sp26) > 60) {
+                if (func_802C4E58(D_8039C4B8.bits, sp26) > 60) {
                     func_8029A7E4("\n\007 --- ASSERTION FAULT - %s - %s, line %d\n\n", "create_status(pakBuffer,coin)<=LEVEL_SAVE_SIZE-4", "stats_perm.c", 0xA1);
                 }
-                func_802C4BF0((u8 *)D_8039C4B8);
+                func_802C4BF0(D_8039C4B8.bits);
                 func_802C1DD0(0);
-                func_80264C20((u8 *)D_8039C4B8);
+                func_80264C20(D_8039C4B8.bits);
                 sp27 = 1;
             } else {
-                func_80256A34((u8 *)D_8039C4B8);
+                func_80256A34(D_8039C4B8.bits);
             }
         } else {
             func_80256A34(NULL);

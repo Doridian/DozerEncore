@@ -5,7 +5,6 @@
 #include "functions.h"
 
 
-extern Mtx D_02000000[];
 extern u16 D_8035807C;
 extern s16 D_80367BD6;
 extern s32 D_803F7660;
@@ -141,9 +140,9 @@ void func_80282C80(Gfx **arg0, Frame *arg1, s32 arg2, s32 arg3, s32 arg4, s32 ar
         guTranslateF(mf2, -150.0f, -230.0f, -800.0f);
         guMtxCatF(mf, mf2, mf);
         guMtxF2L(mf, &arg1->buf.mtx[86]);
-        gSPMatrix(gfx++, &D_02000000[2], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[2], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
         gSPPerspNormalize(gfx++, D_8035807C);
-        gSPMatrix(gfx++, &D_02000000[86], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[86], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
         gSPSetGeometryMode(gfx++, G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_LIGHTING | G_TEXTURE_GEN);
         gDPPipeSync(gfx++);
@@ -231,8 +230,8 @@ void func_8028376C(Gfx **arg0, Frame *arg1, u8 arg2, s32 arg3, s32 arg4, s32 arg
     D_802FD830[arg2][6].v.ob[1] = py + 1;
     D_802FD830[arg2][7].v.ob[0] = px + 1;
     D_802FD830[arg2][7].v.ob[1] = py - 2;
-    gSPMatrix(gfx++, &D_02000000[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-    gSPMatrix(gfx++, &D_02000000[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+    gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
     gSPClearGeometryMode(gfx++, 0xFFFFFFFF);
     gSPSetGeometryMode(gfx++, G_SHADE | G_SHADING_SMOOTH);
     gDPPipeSync(gfx++);
@@ -308,7 +307,7 @@ void func_8028376C(Gfx **arg0, Frame *arg1, u8 arg2, s32 arg3, s32 arg4, s32 arg
         guTranslate(&sp1C8, 58.0f, 195.0f, 0.0f);
         guMtxCatL(&arg1->buf.mtx[23], &sp1C8, &arg1->buf.mtx[23]);
         D_802FD9B0 += 4.0;
-        gSPMatrix(gfx++, &D_02000000[23], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[23], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gSPVertex(gfx++, osVirtualToPhysical(D_802FD7F0), 4, 0);
         gSP1Triangle(gfx++, 0, 1, 2, 0);
         gSP1Triangle(gfx++, 1, 2, 3, 0);

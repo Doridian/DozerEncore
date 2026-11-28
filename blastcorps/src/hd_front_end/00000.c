@@ -18,22 +18,12 @@ typedef struct {
     /* 0x0 */ u8 unk0[2];
 } UnkStruct_802081A8; /* size = 0x2 */
 
-typedef struct {
-    /* 0x0 */ s32 unk0;
-    /* 0x4 */ s32 unk4;
-} UnkStruct_80210E90_18;
-
-typedef struct {
-    /* 0x00 */ u8 unk0[0x14];
-    /* 0x14 */ s32 unk14;
-    /* 0x18 */ s32 unk18;
-} UnkStruct_80210E90;
 
 /* Per-frame buffer, double-buffered by D_8035805C. */
 void func_801E74E8(u8);
 
 /* .bss, 0x80210E90-0x80215440 (tools/bss_c.py) */
-UnkStruct_80210E90 *D_80210E90[0x14];
+VehicleModel *D_80210E90[0x14];
 u8 *D_80210EE0[0x13][2];
 Gfx *D_80210F78[0x13][4];
 Mtx D_802110A8[0x13];
@@ -42,7 +32,7 @@ Mtx D_80211A28;
 s16 D_80211A68;
 s16 D_80211A6A;
 f32 D_80211A70[0x14];
-UnkStruct_803ED460 D_80211AC0[0x13][32]; /* each model's parts */
+Anim D_80211AC0[0x13][32]; /* each model's parts */
 u8 D_802153C0[0x14];
 f32 D_802153D4;
 f32 D_802153D8;
@@ -71,7 +61,7 @@ extern UnkStruct_802081A8 D_802081A8;
 extern s32 D_802081AC;
 extern s16 D_802081B0;
 extern s8 D_802081B4;
-extern UnkStruct_80210E90 *D_80210E90[];
+extern VehicleModel *D_80210E90[];
 extern u8 *D_80210EE0[][2];
 extern Gfx *D_80210F78[][4];
 extern Mtx D_802110A8[];
@@ -80,7 +70,7 @@ extern Mtx D_80211A28;
 extern s16 D_80211A68;
 extern s16 D_80211A6A;
 extern f32 D_80211A70[];
-extern UnkStruct_803ED460 D_80211AC0[][32];
+extern Anim D_80211AC0[][32];
 extern u8 D_802153C0[];
 extern f32 D_802153D4;
 extern f32 D_802153D8;
@@ -388,7 +378,7 @@ void func_801E7598(void) {
             570.0) {
             spE8 = D_80210E90[sp148]->unk14 + (u8 *)D_80210E90[sp148];
             if (D_80211A68 == sp148) {
-                spE4 = ((UnkStruct_80210E90_18 *)(D_80210E90[sp148]->unk18 + (u8 *)D_80210E90[sp148]))->unk4;
+                spE4 = ((VehicleModelBlock *)(D_80210E90[sp148]->unk18 + (u8 *)D_80210E90[sp148]))->mtxOffset;
                 spE0 = D_80210EE0[sp148][spEF] + spE4;
                 func_802021FC(D_80211AC0[sp148], D_80210EE0[sp148][D_8035805C], D_80210EE0[sp148][D_8035805C ^ 1]);
                 guRotate((Mtx *)spE0, (D_802153F0[sp148] += 4) % 360, 0.0f, 1.0f, 0.0f);

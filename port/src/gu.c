@@ -16,7 +16,7 @@
 f32 fcos(f32);
 
 /* (hd_code/90C50.c's .bss, which the port no longer builds) */
-u8 D_803FDF60[0x10];
+f32 D_803FDF60; /* guRotateF's dtor, pi / 180 */
 
 /* -DPORT_SDK_TRACE=ON: every call's arguments go to the host's log
    ($PORT_SDK_TRACE), port/tools/sdk_check's traced inputs.  One call per
@@ -297,7 +297,7 @@ void guPerspectiveF(float mf[4][4], u16 *perspNorm, float fovy, float aspect, fl
    up = look x right, each made unit length (the reciprocals in double) */
 typedef struct {
     float look[3], right[3], up[3];
-} Frame;
+} CameraFrame;
 
 static void unit(float v[3], double scale) {
     float k = scale / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
@@ -313,7 +313,7 @@ static void cross(float out[3], const float a[3], const float b[3]) {
     out[2] = a[0] * b[1] - a[1] * b[0];
 }
 
-static void look_frame(Frame *fr, float xEye, float yEye, float zEye, float xAt, float yAt, float zAt,
+static void look_frame(CameraFrame *fr, float xEye, float yEye, float zEye, float xAt, float yAt, float zAt,
                        float xUp, float yUp, float zUp) {
     float up[3];
 
@@ -337,7 +337,7 @@ static float neg_dot(float x, float y, float z, const float v[3]) {
 /* (no loops here or in guLookAtReflectF: the port polls on every loop back
    edge of the N64 side, which takes virtual time, so these functions keep
    the originals' count of them: none but guMtxIdentF's) */
-static void frame_to_mtx(float mf[4][4], const Frame *fr, float xEye, float yEye, float zEye) {
+static void frame_to_mtx(float mf[4][4], const CameraFrame *fr, float xEye, float yEye, float zEye) {
     mf[0][0] = fr->right[0];
     mf[1][0] = fr->right[1];
     mf[2][0] = fr->right[2];
@@ -358,7 +358,7 @@ static void frame_to_mtx(float mf[4][4], const Frame *fr, float xEye, float yEye
 
 void guLookAtF(float mf[4][4], float xEye, float yEye, float zEye, float xAt, float yAt, float zAt, float xUp,
                float yUp, float zUp) {
-    Frame fr;
+    CameraFrame fr;
 
     TRACE(12, 9);
     TRACE_F9(xEye, yEye, zEye, xAt, yAt, zAt, xUp, yUp, zUp);
@@ -376,7 +376,7 @@ static u8 frac8(float v) {
 
 void guLookAtReflectF(float mf[4][4], LookAt *l, float xEye, float yEye, float zEye, float xAt, float yAt, float zAt,
                       float xUp, float yUp, float zUp) {
-    Frame fr;
+    CameraFrame fr;
 
     TRACE(14, 9);
     TRACE_F9(xEye, yEye, zEye, xAt, yAt, zAt, xUp, yUp, zUp);

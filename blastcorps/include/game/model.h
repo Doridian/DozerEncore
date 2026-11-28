@@ -14,22 +14,26 @@
  * This is the header as the code reads it: ROM data, relocated in place.
  * The AssetOffset fields are offsets from the model's start that the code
  * adds to its address; nothing in it is a stored pointer.  The loader also
- * writes into it (unk4, unkE, and bytes from unk5C in 0x10-byte steps), so
- * each building's copy is its own.  Fields not listed are never read by the
+ * writes into it (unk4, unk6, unkE, and the vertices), so each building's
+ * copy is its own.  Fields not listed are never read by the
  * code that was analysed (tools/fieldscan.py).
  */
 typedef struct Model {
     /* 0x00 */ u16 unk0;
     /* 0x02 */ u16 unk2;
-    /* 0x04 */ s8 unk4;              /* set to 2 by func_802A2164 */
-    /* 0x05 */ u8 pad5;
-    /* 0x06 */ s8 unk6;
-    /* 0x07 */ u8 pad7[7];
+    /* 0x04 */ u8 unk4;              /* set to 2 by func_802A2164; the buildings' strength (damage / it; 1 counts
+                                        for the value only, 0xFF not at all) */
+    /* 0x05 */ u8 unk5;              /* 0..6 in the ROM's models */
+    /* 0x06 */ u8 unk6;              /* LevelBuilding.unk9 (func_802A1D54), summed into D_8036EB93 */
+    /* 0x07 */ u8 unk7;
+    /* 0x08 */ s32 unk8;             /* 10, 40000, 200000, ... in the ROM's models */
+    /* 0x0C */ u8 unkC;
+    /* 0x0D */ u8 unkD;
     /* 0x0E */ u16 unkE;             /* LevelBuilding.behavior (func_802A1D54) */
     /* 0x10 */ AssetOffset unk10;    /* the display list's head, */
     /* 0x14 */ AssetOffset unk14;    /* the end of its textures (func_802A08E4), */
     /* 0x18 */ AssetOffset unk18;    /* and its end (the buildings' MS_DL_END) */
-    /* 0x1C */ AssetOffset unk1C;
+    /* 0x1C */ AssetOffset unk1C;    /* the end of vtx[] */
     /* 0x20 */ AssetOffset unk20;
     /* 0x24 */ AssetOffset unk24;    /* a table of 0x10-byte entries (func_802A26A8) */
     /* 0x28 */ AssetOffset unk28;
@@ -42,16 +46,54 @@ typedef struct Model {
     /* 0x44 */ AssetOffset unk44;
     /* 0x48 */ AssetOffset unk48;    /* bytes, read in pairs (func_802A21AC, func_802A26A8) */
     /* 0x4C */ AssetOffset unk4C;
-    /* 0x50 */ s16 unk50;
-    /* 0x52 */ s16 unk52;
-    /* 0x54 */ s16 unk54;
-    /* 0x56 */ u8 pad56[6];
-    /* 0x5C */ s8 unk5C;             /* 0xFF, then 0, 0 (func_802A20F4) */
-    /* 0x5D */ s8 unk5D;
-    /* 0x5E */ s8 unk5E;
-    /* 0x5F */ u8 pad5F;
+    /* 0x50 */ Vtx vtx[1];           /* up to unk1C: func_802A26A8 moves them when unkE is 0, func_802A20F4
+                                        colours them red */
 } Model;
 SIZE_CHECK(Model, 0x60);
+
+/* the section of model m that its AssetOffset field `field` starts */
+#define MODEL_PTR(m, field) ((u8 *)(m) + (m)->field)
+
+/* Model.unk20, the buildings' shadow: a rectangle, whole units */
+typedef struct ModelShadow {
+    /* 0x0 */ s16 x0, z0, x1, z1;
+} ModelShadow;
+
+/* Model.unk2C's records, to unk30: each group's centre, whole units */
+typedef struct GroupCentre {
+    /* 0x0 */ s16 pos[3];
+    /* 0x6 */ u8 pad6[2];
+} GroupCentre;
+
+/* Model.unk48's records, to unk4C: the collision triangles, 0x19 bytes
+   each (read a byte at a time by func_802A21AC, so unaligned) */
+typedef struct BuildingTri {
+    /* 0x00 */ u8 v[18];            /* nine big-endian s16: the corners */
+    /* 0x12 */ u8 heading[2];
+    /* 0x14 */ u8 unk14;            /* CollisionTri.unk56 */
+    /* 0x15 */ u8 group;            /* CollisionTri.group */
+    /* 0x16 */ u8 pushes;           /* CollisionTri.pushes */
+    /* 0x17 */ u8 group2;           /* CollisionTri.group2; not active */
+    /* 0x18 */ u8 unk18;            /* CollisionTri.unk55 */
+} BuildingTri;
+SIZE_CHECK(BuildingTri, 0x19);
+
+/*
+ * Model.unk28's records, to unk2C: the model's animated textures
+ * (func_802A2608 loads them; port/engine/77E20.c steps and draws them).
+ * 0x10 + 4 (n - 1) bytes each.
+ */
+typedef struct AnimTex {
+    /* 0x00 */ u32 texture;      /* the number of the texture the display list's G_SETTIMG has */
+    /* 0x04 */ u8 n;             /* its frames */
+    /* 0x05 */ u8 cur;           /* the one shown */
+    /* 0x06 */ u8 kind;          /* 0 runs through them, 1 at random, else by the camera's heading */
+    /* 0x07 */ u8 blends;        /* 0: one texture; else the next one and a blend (copy_dl) */
+    /* 0x08 */ u32 blend;        /* 0..254 between the two (primitive colour) */
+    /* 0x0C */ u16 lo;           /* kind 0: frames a step, 1: how often; else the headings' range */
+    /* 0x0E */ u16 hi;           /* kind 0: the frames into this step */
+    /* 0x10 */ u32 frames[1];    /* frame f >= 1's texture (its number) at frames[f - 1] */
+} AnimTex;
 
 /*
  * Model.unk38's records (the buildings' MS_GROUP_DLS, port/engine/

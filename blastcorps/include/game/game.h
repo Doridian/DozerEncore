@@ -71,7 +71,6 @@ extern u8 D_80370C50;
  * casts).  hd.c's (00000.c's) unless noted.
  */
 extern u16 *D_80358050[2];      /* the two colour framebuffers (gDPSetColorImage, D_8035805C picks) */
-extern Vtx *D_80365348[2];      /* 14B30.c's: the HUD text's vertices, a frame's each (port/host/gfx.c reads them) */
 extern u16 *D_80358058;         /* the depth buffer (gDPSetDepthImage) */
 extern u32 D_80358060;          /* a frame count (a lit TntCrate keeps it in unk14; compared with 100, 300 and 700) */
 extern u8 *D_8035806C;          /* segment 1: the static data at the end of .bss */
@@ -98,5 +97,33 @@ extern u8 D_80370C24;           /* 45BB0.c's (controller.c's) */
 extern u8 D_80370C27;
 extern u8 D_80370C75;           /* 46F60.c's */
 extern u8 D_8039CA60;           /* 50670.c's (ghostdigger.c's) */
+
+/* 43A60.c's records (D_8036EC30 points at the one in use): three lists of
+   s16s ({n, s16[n]}, hd_code 800DC's after each record) and the rest; the
+   handwritten data has five of them and their table, D_802C4A20 */
+typedef struct UnkStruct_8036EC30 {
+    /* 0x00 */ s16 *unk0;
+    /* 0x04 */ s16 *unk4;
+    /* 0x08 */ s16 *unk8;
+    /* 0x0C */ s32 unkC;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ u8 unk14;
+    /* 0x15 */ u8 unk15;
+    /* 0x16 */ u8 unk16;
+    /* 0x17 */ u8 unk17;
+    /* 0x18 */ s8 unk18;
+    /* 0x19 */ u8 unk19;
+    /* 0x1A */ u8 unk1A;
+    /* 0x1B */ u8 unk1B;
+    /* 0x1C */ u8 unk1C;
+    /* 0x1D */ u8 unk1D;
+    /* 0x1E */ u8 unk1E;
+    /* 0x1F */ u8 unk1F;
+    /* 0x20 */ u8 unk20;
+    /* 0x21 */ u8 unk21;
+    /* 0x22 */ u8 unk22;
+} UnkStruct_8036EC30;
+SIZE_CHECK_C(UnkStruct_8036EC30, 0x24);
 
 #endif

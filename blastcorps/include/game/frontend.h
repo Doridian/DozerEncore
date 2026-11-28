@@ -83,4 +83,13 @@ extern u16 *D_802084BC;
 /* 9570.c's: three textures on the heap (11530.c and C450.c draw them). */
 extern u16 *D_80215A70[3];
 
+/* 1C40.c's (player.c): four strings per table */
+typedef struct UnkStruct_80208358 {
+    /* 0x00 */ char *unk0[4];
+} UnkStruct_80208358;
+#ifndef VERSION_EU
+extern UnkStruct_80208358 D_80208358; /* (eu's has the three languages) */
+#endif
+extern UnkStruct_80208358 D_80208368;
+
 #endif

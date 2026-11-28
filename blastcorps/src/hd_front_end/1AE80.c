@@ -5,7 +5,6 @@
 
 extern OSMesgQueue D_80219EF8;
 extern OSMesgQueue D_80219F50;
-extern u8 D_8039C4B8[0x40];
 
 s32 func_80201E80(void) {
     u8 i;
@@ -21,7 +20,7 @@ s32 func_80201E80(void) {
         if (((D_80364AF0[D_80364AE8].medal[i] > 0 && D_80364AF0[D_80364AE8].medal[i] < 6) ? TRUE : FALSE) &&
             !DUMMY_LEVELS(i) && ret == 0) {
             if (D_802E8F94[i].unk0 == 1) {
-                *(u64 *)D_8039C4B8 = 0x1234567887654321;
+                (&D_8039C4B8)[0].empty = PAK_LEVEL_EMPTY; /* ([0]: as 409D0.c reads it) */
                 osSendMesg(&D_80219EF8, OS_MESG((i << 8) | 0xD | (D_80364AE8 << 16) | 0x01000000),
                            OS_MESG_BLOCK);
                 osRecvMesg(&D_80219F50, NULL, OS_MESG_BLOCK);

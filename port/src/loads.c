@@ -20,6 +20,7 @@
 #include "common.h"
 #include "functions.h"
 #include "port.h"
+#include "game/player.h"
 
 /* (these are the functions themselves, and the files that define the
    originals have them as __real_<name>, by CMake's per-file definitions) */
@@ -56,8 +57,7 @@ void __wrap_func_8028B4C4(u32 rom, u8 *dst, u32 *len, u8 bits, u8 bits2, u8 meth
  * memory the CRC is taken of the same 32 bytes in the N64's order, copied
  * without the game's bcopy, as the big-endian build makes no copy.
  */
-extern u8 D_80364AF0[];         /* PlayerInfo[4] (game/player.h) */
-extern u8 D_80364EF0[];         /* u16 [4][16]: the best times */
+/* (D_80364AF0, the PlayerInfos, and D_80364EF0, the best times: game/player.h) */
 u8 __real___osContDataCrc(u8 *data);
 
 u8 __wrap___osContDataCrc(u8 *data) {
@@ -65,21 +65,9 @@ u8 __wrap___osContDataCrc(u8 *data) {
     uintptr_t a = (uintptr_t)data;
 
     __builtin_memcpy(be, data, 32);
-    if (a - (uintptr_t)D_80364AF0 < 4 * 0x100)
-        host_save_order(be, (u32)(a - (uintptr_t)D_80364AF0) & 0xFF, 32, 0);
-    else if (a - (uintptr_t)D_80364EF0 < 4 * 0x20)
+    if (a - (uintptr_t)D_80364AF0 < sizeof(D_80364AF0))
+        host_save_order(be, (u32)((a - (uintptr_t)D_80364AF0) % sizeof(PlayerInfo)), 32, 0);
+    else if (a - (uintptr_t)D_80364EF0 < sizeof(D_80364EF0))
         host_save_order(be, 0x100, 32, 0);      /* u16s */
     return __real___osContDataCrc(be);
-}
-
-/* YoshiIcon.unk6 (game/yoshi.h) is declared u8 [0x14] but only ever read
-   as u16 frames (func_80272C5C's first argument, from 26570.c, 53220.c,
-   1D990.c and hd_front_end 7800.c): in native memory its bytes become the
-   ten u16s they are, once, at boot (src/boot.c).  (The textures the C
-   declares as u16 or Vtx are the ROM's bytes as they are: port_rom_fill,
-   port/tools/rom_assets.txt.) */
-#include "game/yoshi.h"
-
-void port_native_fixups(void) {
-    host_layout_to_be_n(D_802F49F4[0].unk6, sizeof D_802F49F4[0], 0x4B, sizeof D_802F49F4[0].unk6, "h");
 }

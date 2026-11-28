@@ -8,21 +8,7 @@
 #include "buildings.h"
 #include "game/game.h"
 
-extern u8 D_80306450[];
-extern u16 D_803F932A;                          /* the damage a hit does */
-extern u8 D_803F932C;                           /* the object under the last ground test */
-extern u8 D_803F932D, D_803F932E;               /* a hit on a crate, on the player's own kind */
-extern s32 D_803F9320, D_803F9324;              /* a pushed object's position */
-extern s16 D_803F9328;                          /* and its speed */
-extern u8 D_802C382C[];
-extern u8 D_80364456;                           /* the player's vehicle type */
-extern u32 D_803649E8;
 
-
-/* 60F60: start an effect */
-REGS(t0, t1, t2, t3, t4, t5, t6, t7, s0, s1, s2, s3, s4, s5, a3 -> t0)
-s32 func_802A6274(u8 *anim, s32 t1, s32 t2, s32 t3, s32 t4, s32 t5, s32 t6, s32 t7, s32 s0, s32 s1, s32 s2,
-                  s32 s3, s32 s4, s32 s5, s32 a3);
 /* 62740 (native) */
 REGS(t0, t1, t2, fp -> t3, fp)
 s32 func_802A9DC0(s32 x, s32 z, s32 y, s32 mat, s32 *mat_out);
@@ -34,7 +20,7 @@ s32 func_802AA094(s32 x, s32 z, s32 y, s32 h, s32 mat, s32 *h_out, s32 *mat_out)
 REGS(t3, v0, v1, a0, a1, fp -> fp)
 s32 func_802CDC7C(Building *b, s32 x, s32 y, s32 z, s32 r, s32 hit);
 REGS(t9, s0, fp)
-void func_802CDD74(Building *b, Piece *p, s32 damage);
+void func_802CDD74(Building *b, CollisionTri *p, s32 damage);
 REGS(v0, v1, a0, a1, t4 -> s4)
 s32 func_802CE0E4(s32 x, s32 y, s32 z, s32 r, s32 kind);
 REGS(v0, a0, a2, t0)
@@ -42,7 +28,7 @@ void func_802CE204(s32 x, s32 z, s32 tx, s32 tz);
 
 /* the effect of a crate blowing up at (x, y, z) */
 void func_802CDA10(s32 x, s32 y, s32 z) {
-    func_802A6274(D_802C382C, 0x591C8, 0, x << 11, y << 11, z << 11, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    func_802A6274(&D_802C382C, 0x591C8, 0, x << 11, y << 11, z << 11, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /* func_802C18D4 at the player's position */
@@ -87,13 +73,13 @@ s32 func_802CDB70(s16 r, s16 damage) {
    `hit` was already set; returns whether any was hit (or `hit`) */
 REGS(t3, v0, v1, a0, a1, fp -> fp)
 s32 func_802CDC7C(Building *b, s32 x, s32 y, s32 z, s32 r, s32 hit) {
-    Piece *p;
+    CollisionTri *p;
 
     x >>= 2;
     y >>= 2;
     z >>= 2;
     r >>= 2;
-    for (p = b->unk4; p != (Piece *)b->unk8; p++) {
+    for (p = b->unk4; p != (CollisionTri *)b->unk8; p++) {
         if (p->active == 0)
             continue;
         if (piece_touched(p, x, y, z, r)) {
@@ -113,9 +99,9 @@ s32 func_802CDC7C(Building *b, s32 x, s32 y, s32 z, s32 r, s32 hit) {
 /* piece p of building b takes `damage` (over the model's strength): its
    group's damage goes up to at most 100, and at 100 the group goes */
 REGS(t9, s0, fp)
-void func_802CDD74(Building *b, Piece *p, s32 damage) {
+void func_802CDD74(Building *b, CollisionTri *p, s32 damage) {
     s32 g, d;
-    Piece *q;
+    CollisionTri *q;
 
     D_802E8BE4 = SHAKE_HIT_FRAMES;
     D_802E8BE8 = SHAKE_PLAYER_HIT;
@@ -140,7 +126,7 @@ void func_802CDD74(Building *b, Piece *p, s32 damage) {
     func_802C09B8(g, b);
     func_802C0E8C(g, b);
     func_802BF384(b);
-    for (q = b->unk4; q != (Piece *)b->unk8; q++) {
+    for (q = b->unk4; q != (CollisionTri *)b->unk8; q++) {
         if (q->group == g) {
             q->active = 0;
         }
@@ -296,7 +282,7 @@ void func_802CE4F0(s32 x, s32 y, s32 z) {
     D_803A73F8 = z;
     D_803A742F = 0;
     D_803A7427 = 0;
-    D_803A7408 = (s8 *)D_80306450;
+    D_803A7408 = D_80306450;
     D_803A7424 = 0;
     D_803A7425 = 0;
     func_802BCBD8();

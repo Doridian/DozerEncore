@@ -12,7 +12,6 @@
 u8 __osContDataCrc(u8 *);
 
 extern OSThread D_80218D30;
-extern u8 D_80218EF8[];
 extern OSMesgQueue D_80219EF8;
 extern OSMesg D_80219F10[];
 extern OSMesgQueue D_80219F30;
@@ -43,7 +42,6 @@ extern char D_8020F35C[];
 extern char D_8020F374[];
 extern u8 D_80365060[];
 extern u8 D_8021A8F0;
-extern u8 D_8039C4B8[];
 extern u8 D_8020BEE0[];
 extern char D_8020F268[];
 extern char D_8020F270[];
@@ -79,13 +77,11 @@ u8 D_8021A7D0[0x18];
 u8 D_8021A7E8[0x40];
 #ifndef VERSION_US_V10
 u32 D_8021A828;
-u8 D_8021A82C[4];
 #endif
 /* the game mode to go back to (00000.c saves D_80364A90 here, 17990.c
    restores it): one u64, the eight bytes the N64 had at D_8021A830 */
 u64 D_8021A830;
 #ifndef VERSION_US_V10
-u8 D_8021A838[8];
 #endif
 
 /* .data, 0x8020D800-0x8020D810 (tools/data_c.py) */

@@ -18,42 +18,13 @@
 #ifdef VERSION_JP
 
 /* 1D990.c's .bss */
-extern u8 D_80367B54;
-extern u16 D_80367B58[4];
-extern char D_80367B60[0x50];
-extern u8 D_80367C70_jp[0x28];
-extern char D_80367BB0[0xc];
-extern s32 D_80367BBC;
-extern s32 D_80367BC0;
-extern u32 D_80367BC4;
-extern u16 D_80367BC8;
-extern u8 D_80367BD4;
-extern u8 D_80367BD5;
-extern s16 D_80367BD6;
-extern s16 D_80367BD8;
-extern u16 D_80367BF4;
-extern u8 D_80367BF8;
-extern u8 D_80367BF9;
-extern u8 D_80367BFA;
-extern u8 D_80367BFB;
-extern u16 D_80367BFC;
-extern LevelInfo *D_80367C04;
-extern char D_80367C18[0x28];
-extern char D_80367C40[0x28];
-extern u16 D_80367C68[0x28];
-extern u16 D_80367CB8[0x28];
-extern char D_80367D10[0x18];
-extern char D_80367D28[0x28];
 
-extern s32 D_80364A58;
-extern u8 D_803156F4;
 
 /* the original's format strings */
 extern char D_80309374[];       /* "$%d" */
 extern char D_80309380[];       /* "box number=%d\n" */
 extern char D_80309390[];       /* "new best lap %d %d\n" */
 extern char D_803093C0[];       /* "box cross: %d to %d\n" */
-extern u8 D_803643D7;
 
 /* jp's u16 text (BC8E0) */
 extern u16 D_80301040[], D_803047F8[], D_80304814[], D_80304838[], D_80304844[], D_80304860[], D_80304878[],

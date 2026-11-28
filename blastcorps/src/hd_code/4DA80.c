@@ -36,7 +36,6 @@ typedef struct {
 SIZE_CHECK_C(UnkStruct_802FE3C0, 0x5B8);
 
 void func_80292DDC(s32 arg0);
-extern FrameGame D_02000000;
 
 extern s32 D_802E8BE8;
 extern s16 D_803A7410;
@@ -212,7 +211,7 @@ void func_80292EB8(Gfx **arg0, Frame *arg1) {
             guTranslateF(tmp, D_8039C960[i].x / 32.0f, D_8039C960[i].y / 32.0f, D_8039C960[i].z / 32.0f);
             guMtxCatF(mf, tmp, mf);
             guMtxF2L(mf, &arg1->game.unk2C0[0x29 + i]);
-            gSPMatrix(gfx++, &D_02000000.unk2C0[0x29 + i], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+            gSPMatrix(gfx++, &D_02000000.game.unk2C0[0x29 + i], G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
             gDPPipeSync(gfx++);
             gDPSetPrimColor(gfx++, 0, 0, D_8039C960[i].unk29, 0, 0, 255);
             gSPDisplayList(gfx++, osVirtualToPhysical(&D_802FE3C0[D_8039C960[i].unk18]));

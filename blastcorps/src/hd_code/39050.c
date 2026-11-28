@@ -1,8 +1,10 @@
 #include "common.h"
+#include "game/frame.h"
 #include "game/sched.h"
 #include "game/audio.h"
 #include "game/vehicle.h"
 #include "game/game.h"
+#include "game/level.h"
 #include "functions.h"
 
 extern s32 D_803649E8;
@@ -89,17 +91,8 @@ typedef struct {
     /* 0x49 */ u8 unk49[7];
 } UnkStruct_8036E380; /* size = 0x50 */
 
-typedef struct {
-    /* 0x00 */ u8 unk0;
-    /* 0x02 */ s16 unk2;
-    /* 0x04 */ s16 unk4;
-    /* 0x06 */ s16 unk6;
-} UnkStruct_802FC520; /* size = 0x8 */
-
 extern s16 D_80367BD6;
-/* Segment 2 base, reached through a relocation, not a constant. */
-extern Mtx D_02000000[];
-extern Gfx D_802FFF38[];
+extern Vtx D_802FFF38[];
 extern Gfx D_80300A68[];
 extern u8 D_803643D6;
 
@@ -172,7 +165,7 @@ UnkStruct_802FC494 D_802FC494[4] = {
     },
 };
 s32 D_802FC51C = 0;
-UnkStruct_802FC520 D_802FC520[1] = { { 255, 0, 0, 0 } };
+UnkStruct_802E8F38 D_802FC520[1] = { { 255, 0, 0, 0 } };
 extern Vtx D_802FC528[4];
 #ifdef ASSET_INIT
 #include "hd_code/39050/D_802FC528.inc"
@@ -924,10 +917,10 @@ void func_80281A70(s32 arg0) {
 
     D_8036E4C0 = 0;
     for (i = 0; i < 1; i++) {
-        if (D_802FC520[i].unk0 == arg0) {
-            D_8036E380[D_8036E4C0].unk0 = D_802FC520[i].unk2;
-            D_8036E380[D_8036E4C0].unk2 = D_802FC520[i].unk4;
-            D_8036E380[D_8036E4C0].unk4 = D_802FC520[i].unk6;
+        if (D_802FC520[i].level == arg0) {
+            D_8036E380[D_8036E4C0].unk0 = D_802FC520[i].x;
+            D_8036E380[D_8036E4C0].unk2 = D_802FC520[i].y;
+            D_8036E380[D_8036E4C0].unk4 = D_802FC520[i].z;
             func_8026A5CC((u64 *)D_8036E380[D_8036E4C0].unk8, (u64 *)D_802FC528, sizeof(D_8036E380[0].unk8));
             for (j = 0; j < 4; j++) {
                 D_8036E380[D_8036E4C0].unk8[j].v.ob[0] += D_8036E380[D_8036E4C0].unk0;
@@ -1030,8 +1023,8 @@ void func_80282224(Gfx **arg0, u8 arg1) {
         D_8036E4D2 = 0;
     }
     if (D_8036E4D2 != 0) {
-        gSPMatrix(gfx++, &D_02000000[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-        gSPMatrix(gfx++, &D_02000000[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[3], G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
+        gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         gDPPipeSync(gfx++);
         gDPSetCycleType(gfx++, G_CYC_1CYCLE);
         gDPSetRenderMode(gfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
@@ -1088,7 +1081,7 @@ void func_8028273C(Gfx **arg0, u8 arg1) {
             gSPMatrix(gfx++, osVirtualToPhysical(&D_8036E4D8[arg1][i]), G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
             gSPSegment(gfx++, 6, osVirtualToPhysical(D_802FFF38));
             gSPDisplayList(gfx++, osVirtualToPhysical(D_80300A68));
-            gSPMatrix(gfx++, &D_02000000[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+            gSPMatrix(gfx++, &D_02000000.buf.mtx[7], G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
         }
         if (D_8036E4D4 + 10 < D_803156C4 && D_8036E4D3 != 0 && D_8036E4D3 < 2) {
             D_8036E4D4 = D_803156C4;

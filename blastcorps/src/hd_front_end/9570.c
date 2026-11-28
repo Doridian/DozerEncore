@@ -27,7 +27,6 @@ extern f32 D_8021A91C;
 extern f32 D_8021A920;
 
 
-extern Vtx D_02000000[];
 
 
 extern Vtx D_80217690[][2][4];
@@ -685,7 +684,7 @@ Gfx *func_801F2E20(void) {
     gSPTexture(gfx++, 0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON);
     spA0 = 0;
     for (spB8 = 0; spB8 < 0x200; spB8 += 0x10) {
-        gSPVertex(gfx++, &D_02000000[spB8 + 0x15C], 16, 0);
+        gSPVertex(gfx++, &D_02000000.game.unk15C0[spB8], 16, 0);
         gDPPipeSync(gfx++);
         for (spB4 = 0; spB4 < 0x10; spB4 += 4) {
             if (((spB8 + spB4) >> 2) % 43 == 0) {

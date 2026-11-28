@@ -8,23 +8,10 @@
  */
 #include "engine.h"
 #include "game/game.h"
+#include "game/frame.h"
 
 #ifdef VERSION_JP
 
-typedef struct {
-    /* 0x0 */ u16 unk0;
-    /* 0x4 */ s32 unk4;
-    /* 0x8 */ u8 *unk8;
-} UnkStruct_80365340; /* size = 0xC on the N64 */
-
-extern UnkStruct_80365340 *D_80365340;
-extern s32 D_80365350;
-extern s32 D_802E8C74;
-extern s32 D_802E8C78;
-extern f32 D_802E8C84[];
-extern u16 D_802E8C8C[];
-extern u16 D_802E8C90[];
-extern u16 D_802E8C94[];
 
 /* a string's glyphs as quads at (arg5, arg6), arg7 by arg8, into the
    frame's vertices (D_80365348) and sort records (D_80365340): arg9 set
