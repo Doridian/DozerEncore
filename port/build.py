@@ -82,7 +82,7 @@ def rom_z64(path):
     die(f"{path} doesn't look like an N64 ROM")
 
 
-def check_tools(wasm, snapshot):
+def check_tools(wasm, snapshot, web=False):
     missing = []
     need = ["cmake", "ninja"]
     if not snapshot:                                    # (the decompilation's build)
@@ -91,6 +91,8 @@ def check_tools(wasm, snapshot):
         need.append("clang")
     if not wasm:
         need.append("pkg-config")
+    if web and not (ROOT / "node_modules/.bin/tsc").exists() and not shutil.which("tsc"):
+        missing.append("tsc (the TypeScript compiler for the page's script: run `npm ci` in the repo's root)")
     for t in need:
         if not shutil.which(t):
             missing.append(t)
@@ -227,7 +229,7 @@ def main():
     if darwin and not wasm and not snapshot:
         die("on macOS, build the decompilation on Linux and use port/tools/macos_build.sh (README, \"macOS\"),\n"
             "or build from the snapshot (no ROM argument)")
-    check_tools(wasm, snapshot)
+    check_tools(wasm, snapshot, web=args.wasm)
     if snapshot:
         env = dict(os.environ)
     else:

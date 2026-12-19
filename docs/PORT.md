@@ -1648,7 +1648,10 @@ offscreen driver there): the software renderer draws, and screenshots,
 on Linux.
 
 **In a browser** (`PORT_WASM_TARGET=web`): `dozerencore.html` from
-`port/web/shell.html`.  The ROM comes from a file picker (or `?rom=URL`,
+`port/web/shell.html`, with its script, `port/web/shell.ts`, compiled by
+tsc (`npm ci` in the repository root installs it) and put into the page
+inline at build time (`port/web/inline_shell.cmake`; `npx tsc -p
+port/web --noEmit` checks it alone).  The ROM comes from a file picker (or `?rom=URL`,
 fetched) and is kept in IndexedDB with the save (IDBFS at `/save`,
 synced after the game writes the EEPROM), so the next visit only needs
 "Play"; `?args=` and `?env=` pass options and environment (`?args=-v`,
@@ -3019,10 +3022,11 @@ often `PORT_PACED` dropped time.  In a page the lines go to the console,
 and the port also hands each new picture's time to the page
 (`Module.shown`).
 
-`port/tools/web_perf.mjs BUILD ROM [--browser chromium|firefox] [--gpu]
-[--throttle N]` serves a web build on a free port, plays it headless
-(Playwright's `playwright-core`; `PLAYWRIGHT_CORE` names its
-`node_modules` if node can't find it) with `PORT_AUTOSTART=3
+`node port/tools/web_perf.mts BUILD ROM [--browser chromium|firefox] [--gpu]
+[--throttle N]` (TypeScript, which node 22.18 and later run as it is;
+`npx tsc -p port/tools` checks its types) serves a web build on a free port, plays it headless
+(Playwright's `playwright-core`, which `npm ci` in the repository root
+installs; `PLAYWRIGHT_CORE` names another `node_modules` if wanted) with `PORT_AUTOSTART=3
 --interpolate --widescreen` into Simian Acres, prints the `PORT_PERF`
 lines and, every 5 s, what the display showed: of its frames
 (`requestAnimationFrame`), how many had a new picture, how many repeated
@@ -3186,7 +3190,7 @@ The module: 3.50 MB before, 3.52 MB after (0.93 MB gzipped).
 DISTRIBUTION.md's optimization pass, phase O4, outside the engine
 (`port/engine`, being rewritten at the time) and the CPU model: the
 renderer, the WebAssembly build, the host.  How it was measured: the page
-by `web_perf.mjs` with `PORT_ADAPT=0` (the in-between pictures always
+by `web_perf.mts` with `PORT_ADAPT=0` (the in-between pictures always
 drawn, so that the parts compare), the two builds alternately, twice each,
 on a machine three other agents were building on (so: the means of each
 part over the windows from retrace 3,000, and the ratios between the
@@ -3296,7 +3300,7 @@ the game; the game as a whole is a sixth of the page's work now.
 ### The third round (the in-between pass replayed; `tri` in the page)
 
 The two renderer items the second round left.  Measured as it was: the
-page by `web_perf.mjs` (Chromium on the GPU, 4x throttling,
+page by `web_perf.mts` (Chromium on the GPU, 4x throttling,
 `PORT_ADAPT=0`, Simian Acres, the builds alternately), natively by the
 deterministic runs, a sampling profiler and, new, the main thread's
 instructions retired (`perf_event_open` from an `LD_PRELOAD`, 4,200
@@ -3486,7 +3490,7 @@ shares and the ratio to `tri`, which didn't change, are what compare):
 ### The page outside the renderer
 
 The page's main thread less the renderer: what the rest costs, and what
-makes the sound or the picture stutter.  Measured with `web_perf.mjs`
+makes the sound or the picture stutter.  Measured with `web_perf.mts`
 (Chromium 153 on the GPU, into Simian Acres, a 15 s CPU profile in the
 level from 60 s on, a `--profiling-funcs` build) at 1x and at CDP's 4x
 CPU throttling, and sorted by `cpuprofile_report.py --kinds` (the kind of
@@ -3558,7 +3562,7 @@ brackets where they differ):
   18 ms in the first 10 s), and in Firefox (its baseline compiler is
   slower) two or three there.  Without a secure context (plain HTTP from
   another host than localhost) there is no `AudioWorklet`, and the sound
-  goes through SDL as before.  `web_perf.mjs` prints the sound's
+  goes through SDL as before.  `web_perf.mts` prints the sound's
   underruns and queue every 5 s, for either path.
 - **The rest is small**: the input's `getGamepads` (2-3%) is SDL's poll a
   retrace, and a retrace's latency is what it buys; `host_loaded_dma`'s
@@ -3658,17 +3662,17 @@ profile: at most 0.1-0.2 ms at 4x, 3-6% of the page's work, for
 ### The fifth round (a late retrace's picture held; the first pass cheaper)
 
 Smoothness first, then the first pass's hot spots.  Measured as before
-(the page by `web_perf.mjs`, Chromium on the GPU, Simian Acres; here
+(the page by `web_perf.mts`, Chromium on the GPU, Simian Acres; here
 with `PORT_ADAPT` on, the page's default, since what the display shows
 is the point), and, new, by what each picture did on the display:
-`web_perf.mjs` now tells how many display frames each new picture stayed
+`web_perf.mts` now tells how many display frames each new picture stayed
 (0: drawn but never seen; 1 is what a 60-picture stream wants, 2 a
 30-picture one), and how many retraces took over 16.7 ms of work or
 were delivered 4 ms late or more.  Natively by the main thread's
 instructions and cycles (`perf_event_open` from an `LD_PRELOAD`, the
 deterministic run of 4,200 retraces).
 
-**A measuring error first**: `web_perf.mjs`'s display count gave one
+**A measuring error first**: `web_perf.mts`'s display count gave one
 repeated picture and one never seen in every 5-second window, from how
 it cut the windows (the last frame's picture was pushed after the
 window was read).  The 0.2 repeats and 0.2 lost pictures a second in

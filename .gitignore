@@ -21,3 +21,4 @@ vgcore.*
 .emsdk/
 .vscode/
 blastcorps/asset_init/
+/node_modules/

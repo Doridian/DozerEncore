@@ -91,7 +91,7 @@ void host_ai_set_dacrate(uint32_t rate) {
  * PORT_AUDIO_SKEW=X makes it play X times as fast as the game makes
  * sound, the drift of a display that isn't 60 Hz (a test).
  *
- * Its counts reach the page as Module.audioStats (web_perf.mjs prints
+ * Its counts reach the page as Module.audioStats (web_perf.mts prints
  * them) and PORT_PERF.  Without AudioWorklet (a page served over plain
  * HTTP from another host than localhost is no secure context, and has
  * none) the sound goes through SDL.

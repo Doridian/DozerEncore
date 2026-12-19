@@ -1,0 +1,13 @@
+{
+  "name": "dozerencore-tools",
+  "private": true,
+  "description": "The TypeScript compiler for the WebAssembly page's script (port/web/shell.ts) and the node tools' types (port/tools/*.mts, docs/PORT.md)",
+  "scripts": {
+    "typecheck": "tsc -p port/web --noEmit && tsc -p port/tools"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}
