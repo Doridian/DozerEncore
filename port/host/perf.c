@@ -18,6 +18,7 @@
 #endif
 
 #include "host.h"
+#include "web.h"
 
 int host_perf_on;
 
@@ -120,9 +121,8 @@ static void report(unsigned long long images) {
 #undef PCT
 #ifdef PORT_WASM_WEB
     /* for a page's own display (and the tests that drive it) */
-    EM_ASM({ Module.perf = Array.of($0, $1, $2, $3, $4); },     /* work p50, p95, p99; images, frames a second */
-           work[nsamp / 2], work[(int)((nsamp - 1) * 0.95)], work[(int)((nsamp - 1) * 0.99)],
-           (images - img0) / secs, nframes / secs);
+    web_perf_report(work[nsamp / 2], work[(int)((nsamp - 1) * 0.95)], work[(int)((nsamp - 1) * 0.99)],  /* Module.perf */
+                    (images - img0) / secs, nframes / secs);
 #endif
     memset(win_acc, 0, sizeof win_acc);
     nsamp = win_over = win_late = nsleeps = 0;
@@ -171,6 +171,6 @@ void host_perf_presented(unsigned long long images) {
         return;
     last = images;
 #ifdef PORT_WASM_WEB
-    EM_ASM({ (Module.shown = Module.shown || []).push(performance.now()); });
+    web_perf_shown();
 #endif
 }

@@ -94,8 +94,8 @@ time and remember it (docs/PORT.md, "Packages").
 * CMake and Ninja, SDL2, and libepoxy for the OpenGL renderer (without it only
   the software renderer is built).
 * For the browser page only: emsdk, and node with npm (`npm ci` in the repo's
-  root installs the TypeScript compiler for the page's script,
-  `port/web/shell.ts`).
+  root installs the TypeScript compiler for the page's script and the
+  host's JavaScript, `port/web/shell.ts` and `host_lib.ts`).
 
 ## Build it
 
@@ -154,7 +154,8 @@ install [emsdk](https://github.com/emscripten-core/emsdk) (`./emsdk install
 latest && ./emsdk activate latest`), and after the steps above but the
 last two, in its environment (`source emsdk_env.sh`; emcc compiles the
 whole port; `npm ci` installs tsc, which compiles the page's script,
-`port/web/shell.ts`, into the page):
+`port/web/shell.ts`, into the page, and the host's JavaScript,
+`port/web/host_lib.ts`):
 
 ```
 npm ci                                     # once: the TypeScript compiler (node_modules/)

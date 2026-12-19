@@ -727,10 +727,16 @@ if(EMSCRIPTEN)
         # in IndexedDB (IDBFS), WebGL 2, main() once the ROM is there.  The
         # page's script is TypeScript (port/web/shell.ts): tsc compiles it
         # into the build folder and inline_shell.cmake puts it into the page
-        # emcc gets.  Install the compiler once with `npm ci` in the
-        # repository root.
-        find_program(PORT_TSC tsc HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../node_modules/.bin" REQUIRED
-            DOC "The TypeScript compiler (npm ci in the repository root)")
+        # emcc gets.  So is the JavaScript the host's C calls in the page
+        # (port/web/host_lib.ts, port/host/web.h: the sound's worklet, the
+        # display waits, PORT_PERF, the save's sync), an emcc --js-library;
+        # the node build compiles none of those calls and needs no tsc.
+        # Install the compiler once with `npm ci` in the repository root.
+        find_program(PORT_TSC tsc HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../node_modules/.bin")
+        if(NOT PORT_TSC)
+            message(FATAL_ERROR "The page's build needs the TypeScript compiler: run `npm ci` in the repository root "
+                "(${CMAKE_CURRENT_SOURCE_DIR}/..), then configure again")
+        endif()
         set(web_js_dir "${CMAKE_CURRENT_BINARY_DIR}/web-js")
         set(web_shell "${CMAKE_CURRENT_BINARY_DIR}/shell.html")
         add_custom_command(OUTPUT "${web_js_dir}/shell.js"
@@ -748,8 +754,18 @@ if(EMSCRIPTEN)
                 "${CMAKE_CURRENT_SOURCE_DIR}/web/inline_shell.cmake"
             COMMENT "Putting the page's script into the page"
             VERBATIM)
-        add_custom_target(dozerencore_web_shell DEPENDS "${web_shell}")
+        add_custom_command(OUTPUT "${web_js_dir}/host_lib.js"
+            COMMAND "${PORT_TSC}" -p "${CMAKE_CURRENT_SOURCE_DIR}/web/tsconfig.lib.json" --outDir "${web_js_dir}"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/tsconfig.lib.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/web/emscripten.d.ts"
+                "${CMAKE_CURRENT_SOURCE_DIR}/web/emscripten_library.d.ts"
+                "${CMAKE_CURRENT_SOURCE_DIR}/web/host_lib.ts"
+            COMMENT "Compiling the host's JavaScript library (TypeScript)"
+            VERBATIM)
+        add_custom_target(dozerencore_web_shell DEPENDS "${web_shell}" "${web_js_dir}/host_lib.js")
         add_dependencies(dozerencore dozerencore_web_shell)
+        target_link_options(dozerencore PRIVATE "--js-library=${web_js_dir}/host_lib.js")
+        set_property(TARGET dozerencore APPEND PROPERTY LINK_DEPENDS "${web_js_dir}/host_lib.js")
         target_link_options(dozerencore PRIVATE -sENVIRONMENT=web -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
             -lidbfs.js -sFORCE_FILESYSTEM -sINVOKE_RUN=0 -sEXIT_RUNTIME=0
             -sEXPORTED_RUNTIME_METHODS=callMain,FS,ENV

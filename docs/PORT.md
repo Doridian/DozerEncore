@@ -1651,7 +1651,15 @@ on Linux.
 `port/web/shell.html`, with its script, `port/web/shell.ts`, compiled by
 tsc (`npm ci` in the repository root installs it) and put into the page
 inline at build time (`port/web/inline_shell.cmake`; `npx tsc -p
-port/web --noEmit` checks it alone).  The ROM comes from a file picker (or `?rom=URL`,
+port/web --noEmit` checks it alone).  The JavaScript the host's C calls
+there (the sound's worklet, `wait_display` and `yield_now`, PORT_PERF's
+`Module.perf` and `Module.shown`, the save's sync) is TypeScript too:
+`port/web/host_lib.ts`, an emcc `--js-library` that tsc compiles in the
+same build (`port/web/tsconfig.lib.json`), each function declared to the
+C in `port/host/web.h`.  No JavaScript is written inside the C
+(`EM_JS`, `EM_ASM` and the like: CI's typecheck rejects them), so all of
+it is type-checked; the node build compiles none of those calls and needs
+no tsc.  The ROM comes from a file picker (or `?rom=URL`,
 fetched) and is kept in IndexedDB with the save (IDBFS at `/save`,
 synced after the game writes the EEPROM), so the next visit only needs
 "Play"; `?args=` and `?env=` pass options and environment (`?args=-v`,
@@ -3094,7 +3102,8 @@ neither was work.
   cost nothing and the clock's resolution doesn't matter; the next
   retrace waits until real time is there.  In the page it waits for the
   first animation frame from a quarter of a retrace before its time
-  (`wait_display`, an `EM_ASYNC_JS` promise on `requestAnimationFrame`,
+  (`wait_display`, an Asyncify promise on `requestAnimationFrame` in
+`port/web/host_lib.ts`,
   with a timer in case none comes), and the retraces follow the frames
   that show them by at most 0.2 ms a retrace (a 59.94 Hz display, or
   120 Hz); a retrace already late is delivered at once.  After each

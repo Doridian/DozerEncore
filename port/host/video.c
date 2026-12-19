@@ -6,9 +6,6 @@
  * RDP would.  With the OpenGL one, gfx_gl.c presents the GPU's copy of it.
  */
 #include <SDL.h>
-#ifdef PORT_WASM_WEB
-#include <emscripten.h>
-#endif
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +14,7 @@
 #include "fiber.h"
 #include "host.h"
 #include "gfx.h"
+#include "web.h"
 
 
 int host_max_frames;
@@ -739,7 +737,7 @@ void host_eeprom_write(int block, const void *src) {
     }
 #ifdef PORT_WASM_WEB
     /* the page's IndexedDB copy of the file (port/web/shell.html) */
-    EM_ASM(if (Module.syncSave) Module.syncSave(););
+    web_sync_save();
 #endif
 }
 
