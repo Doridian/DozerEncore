@@ -219,8 +219,17 @@ jobs:
       - name: Install the TypeScript compiler
         run: npm ci
 
-      - name: Check the TypeScript (the page's script, the node tools)
+      - name: Check the TypeScript (the page's script, the host's library, the node tools)
         run: npm run typecheck
+
+      # every line of the page's JavaScript is TypeScript (port/web/host_lib.ts):
+      # none inside the C, where tsc can't check it
+      - name: No JavaScript in the C
+        run: |
+          if git grep -nE '\b(EM_JS|EM_ASYNC_JS|EM_ASM[A-Z_]*|MAIN_THREAD_EM_ASM[A-Z_]*|emscripten_run_script[a-z_]*)\b' -- port ':!*.md'; then
+              echo "JavaScript inside C: move it to port/web/host_lib.ts (docs/PORT.md)" >&2
+              exit 1
+          fi
 
       - name: Build the WebAssembly page
         run: python3 port/build.py --wasm

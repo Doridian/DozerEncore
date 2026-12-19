@@ -28,6 +28,7 @@
 #include "pack.h"
 #include "hdtext.h"
 #include "micons.h"
+#include "web.h"
 
 /* the version this port is built from (CMake's PORT_VERSION) */
 #if defined(VERSION_US_V10)
@@ -323,40 +324,7 @@ static void yield_to_page(uint64_t ns) {
 extern unsigned long long gfx_st_images;         /* gfx_gl.c: retraces that showed a new picture */
 
 #ifdef PORT_WASM_WEB
-/* A retrace waits for the display: the first animation frame from
-   deadline - early on (the frame the picture will be shown in), or a timer
-   if none comes (a hidden page has none).  Returns when it resumed. */
-EM_ASYNC_JS(double, wait_display, (double deadline, double early), {
-    return new Promise(function (resolve) {
-        var done = false, timer = 0;
-        function fin() {
-            if (done) return;
-            done = true;
-            clearTimeout(timer);
-            resolve(performance.now());
-        }
-        function frame() {
-            if (performance.now() >= deadline - early) fin();
-            else requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-        timer = setTimeout(fin, Math.max(0, deadline - performance.now()) + 4 * early);
-    });
-});
-
-/* the page's turn now (input, sound, the frame just drawn), with none of
-   setTimeout's 4 ms clamp: a message to ourselves */
-EM_ASYNC_JS(void, yield_now, (void), {
-    if (!Module.yieldChannel) {
-        Module.yieldChannel = new MessageChannel();
-        Module.yieldChannel.port1.onmessage = function () { var r = Module.yieldResolve; Module.yieldResolve = null; r(); };
-    }
-    return new Promise(function (resolve) {
-        Module.yieldResolve = resolve;
-        Module.yieldChannel.port2.postMessage(0);
-    });
-});
-
+/* wait_display and yield_now: port/web/host_lib.ts (web.h) */
 static double last_yield_ms;     /* when the page last had its turn */
 #endif
 

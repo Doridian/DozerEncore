@@ -1,0 +1,18 @@
+{
+  // The port's JavaScript library (host_lib.ts: the page's sound, display
+  // waits, saves and PORT_PERF, for port/host's C): tsc compiles it to a
+  // plain script, which the link takes as an emcc --js-library
+  // (port/CMakeLists.txt).  A classic script: no import or export in it.
+  // Install the compiler once with `npm ci` in the repository root.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "esnext",
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": ".",
+    "outDir": "../../build/web-js"
+  },
+  "files": ["emscripten.d.ts", "emscripten_library.d.ts", "host_lib.ts"]
+}
