@@ -93,6 +93,9 @@ time and remember it (docs/PORT.md, "Packages").
   plugins).
 * CMake and Ninja, SDL2, and libepoxy for the OpenGL renderer (without it only
   the software renderer is built).
+* For the browser page only: emsdk, and node with npm (`npm ci` in the repo's
+  root installs the TypeScript compiler for the page's script,
+  `port/web/shell.ts`).
 
 ## Build it
 
@@ -115,7 +118,8 @@ if they aren't there yet, builds the decompilation for that version, then
 the port. That's about a minute on a fast machine.
 Run it again after a `git pull` and it redoes only what changed.
 `--wasm` needs emsdk: `--emsdk DIR`, `$EMSDK`, emcmake on the `PATH`, or
-`--install-emsdk` to fetch it into `.emsdk/`; `--node` builds the headless
+`--install-emsdk` to fetch it into `.emsdk/`, and the TypeScript compiler
+(`npm ci` in the repo's root, once); `--node` builds the headless
 WebAssembly build; `port/build.py --help` has the rest.  Building another version
 replaces the decompilation's output, but not the port builds already made.
 
@@ -149,9 +153,11 @@ For WebAssembly (a page that plays in a browser, or headless under node),
 install [emsdk](https://github.com/emscripten-core/emsdk) (`./emsdk install
 latest && ./emsdk activate latest`), and after the steps above but the
 last two, in its environment (`source emsdk_env.sh`; emcc compiles the
-whole port):
+whole port; `npm ci` installs tsc, which compiles the page's script,
+`port/web/shell.ts`, into the page):
 
 ```
+npm ci                                     # once: the TypeScript compiler (node_modules/)
 emcmake cmake -S port -B build/wasm-web -G Ninja -DPORT_WASM_TARGET=web
 cmake --build build/wasm-web
 cd build/wasm-web && python3 -m http.server 8000   # then open http://localhost:8000/dozerencore.html

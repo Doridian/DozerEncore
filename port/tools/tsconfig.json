@@ -1,0 +1,17 @@
+{
+  // The node tools in TypeScript (web_perf.mts): node runs them as they are
+  // (it strips the types), and this only checks them: npx tsc -p port/tools
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true
+  },
+  "files": ["web_perf.mts"]
+}

@@ -724,13 +724,38 @@ if(EMSCRIPTEN)
         target_link_options(dozerencore PRIVATE -sNODERAWFS -sEXIT_RUNTIME)
     else()
         # a page (port/web/shell.html): the ROM from a file picker, the save
-        # in IndexedDB (IDBFS), WebGL 2, main() once the ROM is there
+        # in IndexedDB (IDBFS), WebGL 2, main() once the ROM is there.  The
+        # page's script is TypeScript (port/web/shell.ts): tsc compiles it
+        # into the build folder and inline_shell.cmake puts it into the page
+        # emcc gets.  Install the compiler once with `npm ci` in the
+        # repository root.
+        find_program(PORT_TSC tsc HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../node_modules/.bin" REQUIRED
+            DOC "The TypeScript compiler (npm ci in the repository root)")
+        set(web_js_dir "${CMAKE_CURRENT_BINARY_DIR}/web-js")
+        set(web_shell "${CMAKE_CURRENT_BINARY_DIR}/shell.html")
+        add_custom_command(OUTPUT "${web_js_dir}/shell.js"
+            COMMAND "${PORT_TSC}" -p "${CMAKE_CURRENT_SOURCE_DIR}/web/tsconfig.json" --outDir "${web_js_dir}"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/tsconfig.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/web/emscripten.d.ts"
+                "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.ts"
+            COMMENT "Compiling the page's script (TypeScript)"
+            VERBATIM)
+        add_custom_command(OUTPUT "${web_shell}"
+            COMMAND "${CMAKE_COMMAND}" "-DTEMPLATE=${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html"
+                "-DJS=${web_js_dir}/shell.js" "-DOUT=${web_shell}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/web/inline_shell.cmake"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html" "${web_js_dir}/shell.js"
+                "${CMAKE_CURRENT_SOURCE_DIR}/web/inline_shell.cmake"
+            COMMENT "Putting the page's script into the page"
+            VERBATIM)
+        add_custom_target(dozerencore_web_shell DEPENDS "${web_shell}")
+        add_dependencies(dozerencore dozerencore_web_shell)
         target_link_options(dozerencore PRIVATE -sENVIRONMENT=web -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
             -lidbfs.js -sFORCE_FILESYSTEM -sINVOKE_RUN=0 -sEXIT_RUNTIME=0
             -sEXPORTED_RUNTIME_METHODS=callMain,FS,ENV
-            --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
+            --shell-file ${web_shell})
         set_target_properties(dozerencore PROPERTIES SUFFIX ".html")
-        set_property(TARGET dozerencore APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
+        set_property(TARGET dozerencore APPEND PROPERTY LINK_DEPENDS ${web_shell})
         target_compile_definitions(host PRIVATE PORT_WASM_WEB PORT_HAVE_GL)     # (gfx_gl.c on WebGL 2)
     endif()
 elseif(WIN32)

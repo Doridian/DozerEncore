@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // The page's timing in a real browser (docs/PORT.md, "Performance").
 //
-//   node port/tools/web_perf.mjs BUILD_DIR ROM [options]
+//   node port/tools/web_perf.mts BUILD_DIR ROM [options]
+//
+// (TypeScript: node 22.18 and later run it as it is, stripping the types;
+// `npm ci` in the repository root installs playwright-core, and
+// `npx tsc -p port/tools` checks the types.)
 //
 // Serves BUILD_DIR (a -DPORT_WASM_TARGET=web build) and ROM on a free local
 // port, opens dozerencore.html in headless Chromium or Firefox (Playwright),
@@ -34,31 +38,69 @@
 // playwright-core, if node can't find it), CHROMIUM (default
 // /usr/bin/chromium), FIREFOX (a Playwright Firefox, default the newest
 // under ~/.cache/ms-playwright).
+/// <reference path="../web/emscripten.d.ts" />
 import { createRequire } from 'module';
 import http from 'http';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import type { Browser } from 'playwright-core';
+
+/* what the page's init script below keeps on window, and the page's Module
+   (port/web/shell.ts) */
+interface DisplayMonitor {
+  frames: number[];
+  run?: number;
+}
+interface SdlAudioMonitor {
+  cb: number;
+  late: number;
+  minSlack: number;
+  gaps: number;
+  gapSamples: number;
+  rate: number;
+}
+declare global {
+  interface Window {
+    __mon: DisplayMonitor;
+    __aud: SdlAudioMonitor;
+    __audLast?: Partial<PortAudioStats & SdlAudioMonitor>;
+    Module?: PortModule;
+  }
+}
+
+/* the options that take a value (all kept as given, as strings) */
+type ValueOption = 'browser' | 'throttle' | 'secs' | 'args' | 'env' | 'from' | 'out' | 'profile-at' | 'profile-secs';
+const valueOptions: readonly string[] = ['browser', 'throttle', 'secs', 'args', 'env', 'from', 'out', 'profile-at', 'profile-secs'];
+function isValueOption(s: string): s is ValueOption { return valueOptions.includes(s); }
+function usage(): never {
+  console.error('usage: web_perf.mts BUILD_DIR ROM [options] (see the top of this file)');
+  process.exit(2);
+}
 
 const argv = process.argv.slice(2);
-const opt = { browser: 'chromium', gpu: false, throttle: 1, secs: 75, args: '--interpolate --widescreen',
-              env: 'PORT_AUTOSTART=3,PORT_PERF=600', from: 3000, out: 'web_perf', 'profile-at': 0, 'profile-secs': 8 };
-const pos = [];
+const opt: Record<ValueOption, string> & { gpu: boolean } = {
+  browser: 'chromium', gpu: false, throttle: '1', secs: '75', args: '--interpolate --widescreen',
+  env: 'PORT_AUTOSTART=3,PORT_PERF=600', from: '3000', out: 'web_perf', 'profile-at': '0', 'profile-secs': '8' };
+const pos: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--gpu') opt.gpu = true;
-  else if (a.startsWith('--')) opt[a.slice(2)] = argv[++i];
+  else if (a.startsWith('--')) {
+    /* (an option it doesn't know, or one without its value, is a mistake:
+       it used to be taken silently) */
+    const k = a.slice(2), v = argv[++i];
+    if (!isValueOption(k) || v === undefined) usage();
+    opt[k] = v;
+  }
   else pos.push(a);
 }
-if (pos.length < 2) {
-  console.error('usage: web_perf.mjs BUILD_DIR ROM [options] (see the top of this file)');
-  process.exit(2);
-}
+if (pos.length < 2) usage();
 const [dir, rom] = pos;
 const require = createRequire(process.env.PLAYWRIGHT_CORE ? path.resolve(process.env.PLAYWRIGHT_CORE) + '/' : import.meta.url);
-const pw = require('playwright-core');
+const pw: typeof import('playwright-core') = require('playwright-core');
 
-function firefoxPath() {
+function firefoxPath(): string | undefined {
   if (process.env.FIREFOX) return process.env.FIREFOX;
   const base = path.join(os.homedir(), '.cache', 'ms-playwright');
   const d = fs.existsSync(base) ? fs.readdirSync(base).filter(n => /^firefox-\d+$/.test(n)).sort().pop() : null;
@@ -66,9 +108,9 @@ function firefoxPath() {
 }
 
 // the files, and the ROM at /rom.z64
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
 const srv = http.createServer((q, r) => {
-  const u = new URL(q.url, 'http://x');
+  const u = new URL(q.url ?? '/', 'http://x');
   const f = u.pathname === '/rom.z64' ? rom : path.join(dir, path.normalize(u.pathname));
   fs.readFile(f, (e, d) => {
     if (e) { r.writeHead(404); r.end(); return; }
@@ -76,18 +118,33 @@ const srv = http.createServer((q, r) => {
     r.end(d);
   });
 });
-await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+await new Promise<void>(ok => srv.listen(0, '127.0.0.1', ok));
+const addr = srv.address();
+if (!addr || typeof addr === 'string') throw new Error('the server has no port');
 const log = fs.createWriteStream(opt.out + '.log');
-const perf = [], mon = [];
-function say(s) {
+/* a PORT_PERF window: [retrace, median, p95, p99, new images/s, retraces
+   in it, delivered 4 ms late or more, over 16.7 ms] */
+type PerfWindow = number[];
+/* a 5 s window of the display (frames a second) */
+interface DisplayWindow {
+  t: number;
+  fresh: number;
+  repeat: number;
+  lost: number;
+  held: number[];
+}
+const perf: PerfWindow[] = [], mon: DisplayWindow[] = [];
+function say(s: string): void {
   log.write(s + '\n');
   if (/^(perf:|\[|gl: |pacing:|fatal)/.test(s)) console.log(s);
   const m = /^perf: to retrace (\d+),.*median ([\d.]+) p95 ([\d.]+) p99 ([\d.]+).*new images ([\d.]+)\/s/.exec(s), n = /^perf: to retrace \d+, (\d+) in/.exec(s);
   const o = /over 16\.7 ms (\d+);.*\(>=4 ms (\d+)\)/.exec(s);
-  if (m) perf.push(m.slice(1).map(Number).concat([+n[1], o ? +o[2] : 0, o ? +o[1] : 0]));
+  /* (a line the first matches has the retraces in it the second wants:
+     without them, the line isn't one to count) */
+  if (m && n) perf.push(m.slice(1).map(Number).concat([+n[1], o ? +o[2] : 0, o ? +o[1] : 0]));
 }
 
-let b;
+let b: Browser;
 if (opt.browser === 'firefox') {
   b = await pw.firefox.launch({ executablePath: firefoxPath(), headless: true,
                                 firefoxUserPrefs: { 'media.autoplay.default': 0 } });
@@ -101,29 +158,30 @@ const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await ctx.newPage();
 await page.addInitScript(() => {
   /* the display's frames (their animation-frame times), to place the pictures in */
-  const m = window.__mon = { frames: [] };
-  function tick(t) { m.frames.push(t); requestAnimationFrame(tick); }
+  const m: DisplayMonitor = window.__mon = { frames: [] };
+  function tick(t: number): void { m.frames.push(t); requestAnimationFrame(tick); }
   requestAnimationFrame(tick);
   /* the sound through SDL's ScriptProcessorNode: each callback's slack (the
      time from when it ran to when its buffer starts playing: under 0 it ran
      late, and the browser played a gap) and the stretches of silence SDL
      put in when its queue ran dry (exact zeros between sound) */
-  const a = window.__aud = { cb: 0, late: 0, minSlack: 1e9, gaps: 0, gapSamples: 0, rate: 0 };
+  const a: SdlAudioMonitor = window.__aud = { cb: 0, late: 0, minSlack: 1e9, gaps: 0, gapSamples: 0, rate: 0 };
   const csp = AudioContext.prototype.createScriptProcessor;
-  if (csp) AudioContext.prototype.createScriptProcessor = function (...args) {
+  type AudioProcess = (this: ScriptProcessorNode, ev: AudioProcessingEvent) => unknown;
+  if (csp) AudioContext.prototype.createScriptProcessor = function (this: AudioContext, ...args: Parameters<typeof csp>) {
     const node = csp.apply(this, args), ctx = this;
-    let fn = null;
+    let fn: AudioProcess | null = null;
     a.rate = ctx.sampleRate;
     Object.defineProperty(node, 'onaudioprocess', {
       get() { return fn; },
-      set(f) {
+      set(f: AudioProcess | null) {
         fn = f;
         node.addEventListener('audioprocess', e => {
           const slack = e.playbackTime - ctx.currentTime;
           a.cb++;
           if (slack < 0) a.late++;
           a.minSlack = Math.min(a.minSlack, slack);
-          f.call(node, e);
+          if (f) f.call(node, e);
           const d = e.outputBuffer.getChannelData(0);
           let run = 0, sound = false;
           for (let i = 0; i < d.length; i++) {
@@ -141,12 +199,15 @@ await page.addInitScript(() => {
 page.on('console', m => say(m.text()));
 page.on('pageerror', e => say('[pageerror] ' + e.message));
 const q = new URLSearchParams({ rom: '/rom.z64', env: opt.env, args: opt.args });
-await page.goto(`http://127.0.0.1:${srv.address().port}/dozerencore.html?${q}`);
+await page.goto(`http://127.0.0.1:${addr.port}/dozerencore.html?${q}`);
 if (opt.browser === 'chromium' && +opt.throttle > 1) {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: +opt.throttle });
 }
-await page.waitForFunction(() => !document.getElementById('play').hidden, null, { timeout: 120000 });
+await page.waitForFunction(() => {
+  const play = document.getElementById('play');
+  return play !== null && !play.hidden;
+}, null, { timeout: 120000 });
 await page.click('#play');
 const t0 = Date.now();
 say(`[web_perf] ${opt.browser} ${b.version()}${opt.gpu ? ' on the GPU' : ''}, CPU throttled ${opt.throttle}x`);
@@ -156,7 +217,8 @@ for (let t = 0; t < +opt.secs; t += 5) {
     /* the port pushes each new picture's time to Module.shown (perf.c); a
        picture is on screen from the first frame that starts after it was
        drawn, or whose animation callbacks drew it (3 ms of slack) */
-    const f = window.__mon.frames, shown = (window.Module && Module.shown) || [];
+    const M = window.Module;
+    const f = window.__mon.frames, shown = (M && M.shown) || [];
     if (f.length < 4) return null;
     /* (the frames to the last but one: the last one's picture may not be
        pushed yet; it starts the next window) */
@@ -176,14 +238,14 @@ for (let t = 0; t < +opt.secs; t += 5) {
       }
       window.__mon.run = (window.__mon.run || 0) + 1;
     }
-    if (window.Module) Module.shown = shown.filter(p => p >= upto);
+    if (M) M.shown = shown.filter(p => p >= upto);
     const gaps = f.slice(1).map((x, i) => x - f[i]).sort((a, b) => a - b);
     window.__mon.frames = f.slice(L - 1);
-    const ac = window.Module && (Module.audioContext || (Module.SDL2 && Module.SDL2.audioContext));
+    const ac = M && (M.audioContext || (M.SDL2 && M.SDL2.audioContext));
     /* the sound's underruns in this window: the port's own counts where it
        has them (Module.audioStats, audio.c's worklet), else the
        ScriptProcessorNode's as watched above */
-    const au = window.__aud, st = window.Module && Module.audioStats, last = window.__audLast || {};
+    const au = window.__aud, st = M && M.audioStats, last = window.__audLast || {};
     let sound = 'none';
     if (st) {
       sound = `${st.underruns - (last.underruns || 0)} underruns (${((st.silentFrames - (last.silentFrames || 0)) / st.rate * 1000).toFixed(0)} ms silent), ` +
@@ -200,7 +262,7 @@ for (let t = 0; t < +opt.secs; t += 5) {
              audio: ac ? `${ac.state} at ${ac.currentTime.toFixed(1)} s` : 'none' };
   });
   if (s && t > 0) {
-    const r = x => (x / 5).toFixed(1);
+    const r = (x: number) => (x / 5).toFixed(1);
     mon.push({ t: (Date.now() - t0) / 1000, fresh: (s.hist[1] + s.hist[2]) / 5, repeat: s.hist[0] / 5, lost: s.hist[2] / 5,
                held: s.held });
     say(`[display] ${((Date.now() - t0) / 1000).toFixed(0)} s: ${r(s.frames)} frames/s (apart p50 ${s.gap50.toFixed(1)} ms, p99 ${s.gap99.toFixed(1)});` +
@@ -229,7 +291,7 @@ if (w.length) {
   const med = w.map(p => p[1]).sort((a, b) => a - b)[w.length >> 1];
   const first = w[0][0] - w[0][5], secsFrom = first / 60;     // (the retraces are real time: 60 a second)
   const d = mon.filter(m => m.t >= secsFrom);
-  const avg = k => d.length ? (d.reduce((a, m) => a + m[k], 0) / d.length).toFixed(1) : '?';
+  const avg = (k: 'fresh' | 'repeat' | 'lost') => d.length ? (d.reduce((a, m) => a + m[k], 0) / d.length).toFixed(1) : '?';
   console.log(`[summary] retraces ${first}-${w[w.length - 1][0]}: work per retrace median ${med} ms, ` +
               `p95 up to ${Math.max(...w.map(p => p[2]))}, p99 up to ${Math.max(...w.map(p => p[3]))}; ` +
               `drawn ${(w.reduce((a, p) => a + p[4], 0) / w.length).toFixed(1)} new pictures/s; on the display ` +

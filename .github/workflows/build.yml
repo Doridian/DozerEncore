@@ -212,6 +212,16 @@ jobs:
           version: ${{ env.EMSDK_VERSION }}
           actions-cache-folder: emsdk-cache
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install the TypeScript compiler
+        run: npm ci
+
+      - name: Check the TypeScript (the page's script, the node tools)
+        run: npm run typecheck
+
       - name: Build the WebAssembly page
         run: python3 port/build.py --wasm
 

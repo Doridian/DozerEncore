@@ -12,7 +12,7 @@ Self time from the samples' leaf nodes, by function name (the module's
 name section: the C functions' own names), with the idle and the garbage
 collector as node reports them.
 
---kinds sorts a page's profile (web_perf.mjs --profile-at, Chromium) by
+--kinds sorts a page's profile (web_perf.mts --profile-at, Chromium) by
 the kind of work, from each sample's stack: the renderer (anything under
 gfx_*), the sound (the microcode, the AI, SDL's audio or the worklet's
 glue), the input (SDL's joysticks and events), the engine, the game's C

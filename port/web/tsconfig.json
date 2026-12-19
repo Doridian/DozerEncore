@@ -1,0 +1,17 @@
+{
+  // The page's script (shell.ts): tsc compiles it to a plain script, which the
+  // build puts into the page in place of <script src="shell.js"> (CMakeLists.txt,
+  // inline_shell.cmake).  Install the compiler once with `npm ci` in the
+  // repository root.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "esnext",
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": ".",
+    "outDir": "../../build/web-js"
+  },
+  "files": ["emscripten.d.ts", "shell.ts"]
+}
