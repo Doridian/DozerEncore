@@ -5,5 +5,8 @@
   "wikidata": "Q339222",
   "system": "N64",
   "type": ["decomp", "port"],
-  "status": "playable"
+  "status": "released",
+  "links": [
+    { "label": "Play in the browser (with your own ROM)", "url": "https://doridian.github.io/DozerEncore/" }
+  ]
 }

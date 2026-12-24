@@ -439,10 +439,9 @@ and movable ones) are in "History", at its end.
   always was: a save moves between hosts and builds, and `__osContDataCrc`
   is taken of those bytes (`host_save_order` converts each block in and out).
 - **Where the data comes from.**  The executable carries the game's
-  initialized data (the C's, `asm2c.py`'s: about 260 K that is the ROM's,
-  `docs/DISTRIBUTION.md` 1a-1d); it needs the ROM at run time for the
-  assets.  Making that data from the ROM at startup instead, and so
-  publishing a binary without it, is a package of its own.
+  strings, tables and other initialized data (the C's, `asm2c.py`'s:
+  `docs/DISTRIBUTION.md` 1a-1d).  The images, palettes, vertices and models
+  aren't in it: `port_rom_fill` writes them from the ROM at startup.
 
 The game's loops are plain loops.  It busy-waits in four places on what
 another thread or an interrupt changes: `func_80244930`'s two waits for 15
@@ -1430,7 +1429,8 @@ for i386 with SDL and OpenGL, within the 32 MB ceiling.
 ### macOS
 
 **Untested**: prepared for macOS on Apple silicon (arm64) and checked from
-Linux as far as that goes (below), but not built or run on a Mac yet.
+Linux as far as that goes (below).  CI builds the app on a Mac and starts it
+once; nobody has played it on one yet.
 
 macOS takes the build as it is, with Apple's clang or Homebrew's.  With
 Homebrew:
@@ -1490,11 +1490,8 @@ snapshot on a `macos-15` runner (`port/build.py --release`) into an app
 ("Packages") and starts it once (its usage message); it runs no game there
 (no ROM).
 
-What only a Mac can tell: whether Apple's clang compiles the N64 side
-with the flags the Linux clang takes (the `-Werror` set, `-fPIE`,
-`-ftrivial-auto-var-init`), the SDK's headers against the host code (only
-musl's were tried, and `__linux__` undefined), the link with ld64 against
-the real libraries, the pthread backend with 16 KB pages, SDL's window and
+CI's build has settled Apple's clang, the SDK's headers and the link with
+ld64.  What only playing on a Mac can tell: the pthread backend with 16 KB pages, SDL's window and
 GL context on the main thread (the loop is on it, the game's threads call
 over through `fiber_call_on_loop`), and then the TAS.
 
@@ -4963,10 +4960,6 @@ read-only memory; the string is a writable array in the port now
 
 ## What's left for the port
 
-- **The game's data from the ROM at startup**, so that a binary can be
-  published without it: `asm2c.py`'s data and the C's initialized data as
-  fill operations made from the ROM's modules (docs/DISTRIBUTION.md, 1a-1d;
-  the executable carries about 260 K of it now).
 - **A real browser run of the plain build's page** ("WebAssembly"), and a
   Mac for macOS ("macOS").
 - **Real call states** for the translator's test (`tools/recomp`, a

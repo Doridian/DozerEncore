@@ -5,7 +5,7 @@
 - The port runs on:
   - **Linux** (x86-64 and arm64; also builds for i386, PowerPC, MIPS and ARM)
   - **Windows** (x86-64)
-  - **macOS** (Apple silicon; builds, not yet tested on a Mac)
+  - **macOS** (Apple silicon; built and started by CI, not yet played on a Mac)
   - **the browser** (WebAssembly, at https://doridian.github.io/DozerEncore/)
 - It plays the whole game, including a full replay of a TAS (below), and adds widescreen, high frame rates, high-resolution text, model icons, a free camera, and mouse and touch controls.  More enhancements are still being added.
 - Naming and documentation of the source code and data structures are ongoing.
@@ -30,7 +30,7 @@ https://doridian.github.io/DozerEncore/ (bring your own ROM; see
 | [docs/ASSETS.md](docs/ASSETS.md) | The ROM's assets, their formats, and how they are extracted and rebuilt |
 | [docs/DECOMPILING.md](docs/DECOMPILING.md) | Notes on matching the decompiled code: IDO quirks, the permuter, versions |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | The plan from the decompilation to the port |
-| [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) | What a built port contains, by origin, and what publishing it would take |
+| [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) | What a built port contains, by origin, and what publishing it took |
 | [docs/FONTS.md](docs/FONTS.md) | How the game draws its text, its typefaces, and the port's high-resolution text |
 | [docs/LAYOUT.md](docs/LAYOUT.md) | What depends on the N64's memory layout |
 | [docs/TYPES.md](docs/TYPES.md) | The game's structures and the memory inventory |
@@ -204,9 +204,9 @@ The ROM argument may be left out: it defaults to `baserom.us.v11.z64` (the
 other versions' builds' to `baserom.<version>.z64`) in the
 current directory.  The port reads everything else from the ROM, so the
 binary can be run from anywhere.  It must be the exact ROM the port was
-built for (its sha1, above, is checked at startup).  The executable still
-carries the game's initialized data (the ROM's, about 260 K), so don't
-publish a binary (docs/PORT.md, "The build"; docs/DISTRIBUTION.md).
+built for (its sha1, above, is checked at startup).  The images, vertices
+and models aren't in the executable, which reads them from the ROM; the
+game's strings and tables are (docs/DISTRIBUTION.md).
 
 The save (the 4 Kbit EEPROM) goes to `dozerencore.eep` in the current
 directory, or wherever `--save PATH` says (a `blastcorps.eep` there, from
@@ -308,7 +308,8 @@ says what each compares.
 **Untested**: the build is prepared for macOS on Apple silicon and checked
 from Linux as far as that goes (docs/PORT.md, "macOS": every object
 compiles for arm64-apple-macos and links, leaving only libSystem, SDL2 and
-libepoxy names undefined), but no one has run it on a Mac yet.  Reports
+libepoxy names undefined).  CI builds the app on a Mac and starts it once,
+but no one has played it on one yet.  Reports
 welcome.
 
 The simplest is the us.v11 port from the snapshot, which needs no

@@ -391,10 +391,13 @@ LP64 and movable variants, and a check build; those are gone (docs/PORT.md,
 - [x] **The TAS** plays the whole game, 57 platinum medals, with the
       gameplay digest equal to the reference (docs/PORT.md, "The gameplay
       digest").
-- [ ] **The ROM's data out of the executable:** it still carries about 260 KB
-      of it, and no binary is published until that changes
-      (docs/DISTRIBUTION.md).
-- [ ] **A real Mac:** the macOS build is untried on one.
+- [x] **The ROM's assets out of the executable** (images, palettes,
+      vertices, models): the port fills them from the user's ROM at startup.
+      The strings and tables stay, as decided (docs/DISTRIBUTION.md).
+- [x] **Packages** for Linux, Windows, macOS and the browser, built by CI and
+      attached to each `v*` release (docs/PORT.md, "Packages").
+- [ ] **A real Mac:** CI builds the macOS app and starts it once; nobody has
+      played it on one.
 - Later: mod support (resource packs are in, docs/PORT.md).
 
 ## Milestones
